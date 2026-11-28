@@ -235,6 +235,7 @@ async def list_users(
         q=None if wanted.q is MISSING else wanted.q,
         status=None if wanted.status is MISSING else wanted.status,
         role_id=None if wanted.role is MISSING else wanted.role,
+        ids=None if wanted.id is MISSING else wanted.id,
         sort=query.sort,
         window=query.page,
     )

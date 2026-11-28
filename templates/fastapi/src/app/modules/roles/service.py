@@ -170,9 +170,13 @@ async def get_role(session: AsyncSession, role_id: uuid.UUID) -> Role:
 
 
 async def list_roles(
-    session: AsyncSession, name_contains: str | None, sort: Sequence[SortField], window: Page
+    session: AsyncSession,
+    name_contains: str | None,
+    ids: Sequence[uuid.UUID] | None,
+    sort: Sequence[SortField],
+    window: Page,
 ) -> tuple[list[Role], int]:
-    return await repository.page(session, name_contains, sort, window)
+    return await repository.page(session, name_contains, ids, sort, window)
 
 
 async def create_role(
@@ -295,10 +299,21 @@ def permission_resource(permission: Permission) -> PermissionResource:
     )
 
 
+def get_permission(registry: PermissionRegistry, code: str) -> Permission:
+    for permission in registry.all():
+        if permission.code == code:
+            return permission
+    raise ApiError(404, ErrorCode.RESOURCE_NOT_FOUND, f"Permission {code} does not exist.")
+
+
 def list_permissions(
-    registry: PermissionRegistry, sort: Sequence[SortField], window: Page
+    registry: PermissionRegistry,
+    ids: Sequence[str] | None,
+    sort: Sequence[SortField],
+    window: Page,
 ) -> tuple[list[Permission], int]:
     """등록된 권한 한 페이지와 전체 개수. 정렬할 수 있는 것은 id(권한 코드)뿐이다."""
     descending = bool(sort) and sort[0].descending
-    ordered = sorted(registry.all(), key=lambda permission: permission.code, reverse=descending)
+    found = [p for p in registry.all() if ids is None or p.code in ids]
+    ordered = sorted(found, key=lambda permission: permission.code, reverse=descending)
     return ordered[window.offset : window.offset + window.size], len(ordered)

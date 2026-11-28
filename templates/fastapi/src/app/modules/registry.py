@@ -37,6 +37,7 @@ PERMISSIONS: tuple[Permission, ...] = (
     *users.PERMISSIONS,
     *audit_logs.PERMISSIONS,
     *posts.PERMISSIONS,
+    *files.PERMISSIONS,
 )
 JOBS: tuple[Job[...], ...] = (*auth.JOBS, *files.JOBS)
 AUTHENTICATOR: Authenticator = auth.authenticate

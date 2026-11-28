@@ -115,6 +115,18 @@ async def test_filter_role_takes_a_role_id(api: httpx.AsyncClient, accounts: Acc
     assert error_sources(response) == [{"parameter": "filter[role]"}]
 
 
+async def test_list_users_by_ids(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    reader = await accounts.sign_in(await accounts.create(permissions={"users:read"}))
+    wanted = await accounts.create()
+    other = await accounts.create()
+    params = {"filter[id]": f"{wanted.id},{uuid.uuid4()}"}
+    body = (await api.get(USERS, params=params, headers=reader)).json()
+    assert [user["id"] for user in body["data"]] == [str(wanted.id)]
+    assert str(other.id) not in {user["id"] for user in body["data"]}
+    bad = await api.get(USERS, params={"filter[id]": "admin"}, headers=reader)
+    assert (bad.status_code, error_sources(bad)) == (400, [{"parameter": "filter[id]"}])
+
+
 async def test_get_shows_the_full_user(api: httpx.AsyncClient, accounts: Accounts) -> None:
     reader = await accounts.sign_in(await accounts.create(permissions={"users:read"}))
     user = await accounts.create()

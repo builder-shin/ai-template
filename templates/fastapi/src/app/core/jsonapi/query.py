@@ -5,12 +5,22 @@
 
 import math
 import re
+import uuid
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from typing import Annotated, Any
 
 from fastapi import Request
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    TypeAdapter,
+    ValidationError,
+    WithJsonSchema,
+)
 from pydantic.alias_generators import to_camel
+from pydantic_core import PydanticCustomError
 
 from app.core.jsonapi.error_codes import ErrorCode
 from app.core.jsonapi.errors import ApiError
@@ -40,6 +50,39 @@ class FilterModel(BaseModel):
 
 class NoFilter(FilterModel):
     """필터가 없는 컬렉션의 선언."""
+
+
+ID_LIST_MAX = 100
+_ID_LIST_PROBLEM = "Input should be a comma-separated list of 1 to 100 ids"
+_UUID = TypeAdapter(uuid.UUID)
+
+
+def _id_list(parse: Any) -> BeforeValidator:
+    """쉼표로 나눈 id 1~100개. 개수는 중복을 없애기 전에 센다. 틀리면 항상 같은 문구다."""
+
+    def validate(raw: object) -> tuple[Any, ...]:
+        items = raw.split(",") if isinstance(raw, str) else []
+        if not 1 <= len(items) <= ID_LIST_MAX:
+            raise PydanticCustomError("id_list", _ID_LIST_PROBLEM)
+        try:
+            return tuple(dict.fromkeys(parse(item) for item in items))
+        except ValidationError, ValueError:
+            raise PydanticCustomError("id_list", _ID_LIST_PROBLEM) from None
+
+    return BeforeValidator(validate)
+
+
+def _code(item: str) -> str:
+    if not item:
+        raise ValueError(item)
+    return item
+
+
+# filter[id]. uuid 항목은 filter[role] 같은 필터와 같은 Pydantic UUID 규칙으로 읽는다.
+IdList = Annotated[
+    tuple[uuid.UUID, ...], _id_list(_UUID.validate_python), WithJsonSchema({"type": "string"})
+]
+CodeList = Annotated[tuple[str, ...], _id_list(_code), WithJsonSchema({"type": "string"})]
 
 
 @dataclass(frozen=True, slots=True)

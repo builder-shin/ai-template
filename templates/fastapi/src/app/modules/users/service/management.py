@@ -31,12 +31,13 @@ async def list_users(
     q: str | None,
     status: UserStatus | None,
     role_id: uuid.UUID | None,
+    ids: Sequence[uuid.UUID] | None,
     sort: Sequence[SortField],
     window: Page,
 ) -> tuple[list[User], int]:
     """사용자 한 페이지와 전체 개수. 탈퇴한 사용자도 status deleted로 들어 있다."""
     return await repository.page(
-        session, q=q, status=status, role_id=role_id, sort=sort, window=window
+        session, q=q, status=status, role_id=role_id, ids=ids, sort=sort, window=window
     )
 
 

@@ -94,6 +94,7 @@ async def list_posts(
     status: PostStatus | None,
     author: uuid.UUID | None,
     q: str | None,
+    ids: Sequence[uuid.UUID] | None,
     sort: Sequence[SortField],
     window: Page,
 ) -> tuple[list[Post], int]:
@@ -101,7 +102,7 @@ async def list_posts(
     visible = set(PostStatus) if policies.sees_drafts(viewer, author) else {PostStatus.PUBLISHED}
     statuses = visible if status is None else visible & {status}
     return await repository.page(
-        session, statuses=statuses, author=author, q=q, sort=sort, window=window
+        session, statuses=statuses, author=author, q=q, ids=ids, sort=sort, window=window
     )
 
 

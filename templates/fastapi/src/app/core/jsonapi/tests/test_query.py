@@ -1,5 +1,6 @@
 """쿼리 파서: 선언에 없거나 틀린 파라미터는 400이고 source.parameter가 그 이름을 가리킨다."""
 
+import uuid
 from datetime import datetime
 
 import httpx
@@ -9,7 +10,15 @@ from pydantic.experimental.missing_sentinel import MISSING
 
 from app.core.jsonapi.errors import ApiError
 from app.core.jsonapi.models import Omittable
-from app.core.jsonapi.query import FilterModel, SortField, parse_filter, parse_include, parse_sort
+from app.core.jsonapi.query import (
+    CodeList,
+    FilterModel,
+    IdList,
+    SortField,
+    parse_filter,
+    parse_include,
+    parse_sort,
+)
 from app.core.jsonapi.rendering import load_included
 from app.core.jsonapi.tests.sample import (
     ADA,
@@ -123,3 +132,37 @@ def test_filters_take_only_the_camel_case_name() -> None:
     with pytest.raises(ApiError) as caught:
         parse_filter(_request("filter[created_from]=2026-09-27T00:00:00Z"), SinceFilter)
     assert caught.value.parameter == "filter[created_from]"
+
+
+class IdFilter(FilterModel):
+    id: Omittable[IdList] = MISSING
+
+
+ID_LIST_DETAIL = "Input should be a comma-separated list of 1 to 100 ids"
+FIRST = "019200000000-7000-8000-000000000001"  # 하이픈 없는 첫 그룹: Pydantic UUID가 거절한다
+UPPER = "0192A000-0000-7000-8000-000000000001"
+
+
+def test_id_list_parses_unique_uuids() -> None:
+    parsed = parse_filter(_request(f"filter[id]={UPPER},{UPPER.lower()},{KNOWN_ID}"), IdFilter)
+    assert parsed.id == (uuid.UUID(UPPER), uuid.UUID(KNOWN_ID))
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", f"{KNOWN_ID},", f",{KNOWN_ID}", "nope", FIRST, ",".join([str(KNOWN_ID)] * 101)],
+)
+def test_id_list_rejects_empty_item_over_100_and_bad_uuid(value: str) -> None:
+    with pytest.raises(ApiError) as caught:
+        parse_filter(_request(f"filter[id]={value}"), IdFilter)
+    assert caught.value.detail == ID_LIST_DETAIL
+    assert caught.value.parameter == "filter[id]"
+
+
+def test_code_list_accepts_any_non_empty_item() -> None:
+    class CodeFilter(FilterModel):
+        id: Omittable[CodeList] = MISSING
+
+    assert parse_filter(_request("filter[id]=a:b,a:b,c"), CodeFilter).id == ("a:b", "c")
+    with pytest.raises(ApiError):
+        parse_filter(_request("filter[id]=a,,b"), CodeFilter)

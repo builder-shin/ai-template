@@ -44,6 +44,7 @@ async def page(
     q: str | None,
     status: UserStatus | None,
     role_id: uuid.UUID | None,
+    ids: Sequence[uuid.UUID] | None,
     sort: Sequence[SortField],
     window: Page,
 ) -> tuple[list[User], int]:
@@ -63,6 +64,8 @@ async def page(
         query = query.where(
             User.id.in_(select(UserRole.user_id).where(UserRole.role_id == role_id))
         )
+    if ids is not None:
+        query = query.where(User.id.in_(ids))
     order = ordering(sort, SORT_COLUMNS, default=DEFAULT_SORT, tiebreak=User.id)
     return await fetch_page(session, query.order_by(*order), window)
 

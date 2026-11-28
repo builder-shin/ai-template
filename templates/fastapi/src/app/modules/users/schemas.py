@@ -24,7 +24,7 @@ from app.core.jsonapi.models import (
     UpdateDocumentWithRelationships,
     included_field,
 )
-from app.core.jsonapi.query import FilterModel
+from app.core.jsonapi.query import FilterModel, IdList
 from app.modules.files import FileResource
 from app.modules.roles import PermissionCode, RoleResource
 from app.modules.users.models import Locale, UserStatus
@@ -134,6 +134,7 @@ class UserFilter(FilterModel):
     q: Omittable[str] = MISSING
     status: Omittable[UserStatus] = MISSING
     role: Omittable[uuid.UUID] = MISSING
+    id: Omittable[IdList] = MISSING
 
 
 # 실시간 이벤트의 페이로드(계약의 realtime.tsp). 보내는 곳은 events.py다.

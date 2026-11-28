@@ -32,6 +32,7 @@ async def page(
     statuses: Collection[PostStatus],
     author: uuid.UUID | None,
     q: str | None,
+    ids: Sequence[uuid.UUID] | None,
     sort: Sequence[SortField],
     window: Page,
 ) -> tuple[list[Post], int]:
@@ -44,6 +45,8 @@ async def page(
         query = query.where(
             or_(Post.title.ilike(pattern, escape=ESCAPE), Post.body.ilike(pattern, escape=ESCAPE))
         )
+    if ids is not None:
+        query = query.where(Post.id.in_(ids))
     order = ordering(sort, SORT_COLUMNS, default=DEFAULT_SORT, tiebreak=Post.id)
     return await fetch_page(session, query.order_by(*order), window)
 

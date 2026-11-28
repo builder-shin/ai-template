@@ -19,7 +19,7 @@ from app.core.jsonapi.models import (
     UpdateDocumentWithRelationships,
     included_field,
 )
-from app.core.jsonapi.query import FilterModel
+from app.core.jsonapi.query import FilterModel, IdList
 from app.modules.files import FileResource
 from app.modules.posts.models import Post, PostStatus
 from app.modules.users import UserPublicResource
@@ -145,3 +145,4 @@ class PostFilter(FilterModel):
     status: Omittable[PostStatus] = MISSING
     author: Annotated[Omittable[uuid.UUID], Field(description="작성자(사용자) id.")] = MISSING
     q: Omittable[str] = MISSING
+    id: Omittable[IdList] = MISSING

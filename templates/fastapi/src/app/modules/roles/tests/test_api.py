@@ -279,3 +279,45 @@ async def test_permissions_are_listed_by_code(api: httpx.AsyncClient, accounts: 
     }
     reverse = (await api.get("/api/v1/permissions", params={"sort": "-id"}, headers=auth)).json()
     assert [permission["id"] for permission in reverse["data"]] == codes[::-1]
+
+
+async def test_get_permission_by_code(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    auth = await signed_in(accounts, {"roles:read"})
+    response = await api.get("/api/v1/permissions/files:read", headers=auth)
+    assert response.status_code == 200, response.text
+    assert response.json()["data"] == {
+        "type": "permissions",
+        "id": "files:read",
+        "attributes": {"description": "Read every user's files.", "group": "files"},
+    }
+
+
+async def test_get_unknown_permission_is_404(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    auth = await signed_in(accounts, {"roles:read"})
+    response = await api.get("/api/v1/permissions/nope:code", headers=auth)
+    assert (response.status_code, error_codes(response)) == (404, ["resource.not_found"])
+
+
+async def test_get_permission_requires_roles_read(
+    api: httpx.AsyncClient, accounts: Accounts
+) -> None:
+    url = "/api/v1/permissions/files:read"
+    assert (await api.get(url)).status_code == 401
+    assert (await api.get(url, headers=await signed_in(accounts, set()))).status_code == 403
+
+
+async def test_list_permissions_by_ids(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    auth = await signed_in(accounts, {"roles:read"})
+    params = {"filter[id]": "posts:manage,files:read,gone:code,files:read"}
+    body = (await api.get("/api/v1/permissions", params=params, headers=auth)).json()
+    assert [permission["id"] for permission in body["data"]] == ["files:read", "posts:manage"]
+    assert body["meta"]["page"]["total"] == 2
+
+
+async def test_list_roles_by_ids(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    auth = await signed_in(accounts, MANAGER)
+    first = await create(api, auth, "ids-first", [])
+    await create(api, auth, "ids-second", [])
+    params = {"filter[id]": f"{first},{uuid.uuid4()}"}
+    body = (await api.get(ROLES, params=params, headers=auth)).json()
+    assert [role["id"] for role in body["data"]] == [first]
