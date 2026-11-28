@@ -118,6 +118,23 @@ it("FilterButton으로 숨은 필터를 보이게 하고 다시 숨긴다", asyn
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "제목" })).toBeNull());
 });
 
+it("FilterButton으로 보인 필터는 react-admin처럼 50ms 뒤 그 입력에 초점이 간다", async () => {
+  const { user } = setup(
+    <List filters={[<SearchInput key="q" alwaysOn />, <TextInput key="title" source="title" />]}>
+      {table}
+    </List>,
+  );
+
+  await user.click(await screen.findByRole("button", { name: "필터 추가" }));
+  await user.click(await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true }));
+
+  const input = await screen.findByRole("textbox", { name: "제목" });
+  await waitFor(() => expect(document.activeElement).toBe(input));
+  // 메뉴가 닫히며 트리거로 돌려주는 초점이 나중에 덮어쓰지 않는다.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  expect(document.activeElement).toBe(input);
+});
+
 it("Pagination에서 다음 쪽을 누르면 page 2로 부른다", async () => {
   const { getList, user } = setup(<List>{table}</List>);
 

@@ -133,6 +133,27 @@ it("FilterList의 항목을 누르면 필터를 켜고 다시 누르면 끈다",
   expect(getList).toHaveBeenLastCalledWith("posts", expect.objectContaining({ filter: {} }));
 });
 
+it("FilterListItem 기본 판정은 lodash matches처럼 배열 필터가 값의 항목을 담으면 고른 것이다", async () => {
+  const Aside = () => (
+    <FilterList label="Tags" icon={null}>
+      <FilterListItem label="A" value={{ tags: ["a"] }} />
+      <FilterListItem label="AC" value={{ tags: ["a", "c"] }} />
+      <FilterListItem label="Object" value={{ tags: { 0: "b" } }} />
+    </FilterList>
+  );
+  setup(
+    <List aside={<Aside />} filterDefaultValues={{ tags: ["b", "a"] }}>
+      <SimpleList primaryText={(record) => record.title} />
+    </List>,
+    [],
+  );
+  const selected = async (name: string) =>
+    (await screen.findByRole("button", { name })).getAttribute("aria-current");
+  expect(await selected("A")).toBe("true");
+  expect(await selected("AC")).toBeNull();
+  expect(await selected("Object")).toBeNull();
+});
+
 it("FilterLiveSearch는 입력하면 q 필터를 건다", async () => {
   const { getList, user } = setup(
     <List aside={<FilterLiveSearch />}>

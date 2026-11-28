@@ -19,8 +19,13 @@ import {
   testDataProvider,
   type GetListParams,
 } from "..";
+import { Icon } from "@astryxdesign/core/Icon";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // 본문의 단언이 실패해도 console.error spy가 다음 시험에 남지 않는다.
+  vi.restoreAllMocks();
+});
 
 const posts = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, title: `글 ${i + 1}`, views: i }));
 
@@ -273,5 +278,61 @@ it("FilterButton은 resource가 없고 저장을 끄지 않으면 오류를 던�
   expect(
     await screen.findAllByText(/<FilterButton> must be called inside a ResourceContextProvider/),
   ).not.toHaveLength(0);
-  vi.restoreAllMocks();
+});
+
+const lucide = (element: Element) => element.querySelector("svg")?.getAttribute("class");
+
+it("FilterButton 저장·지우기 항목과 머리 버튼은 react-admin과 같은 뜻의 아이콘이다", async () => {
+  const { user } = setup(
+    <List filters={filters} actions={<FilterButton />} aside={<Aside />}>
+      <SimpleList primaryText={(record) => record.title} />
+    </List>,
+    [saved("넷", 4)],
+  );
+  await screen.findByText("글 2");
+  await user.click(screen.getByRole("button", { name: "Three" }));
+  await waitFor(() => expect(screen.queryByText("글 2")).toBeNull());
+  // ra AddCircleOutline·RemoveCircleOutline
+  expect(lucide(screen.getByRole("button", { name: "현재 검색 저장..." }))).toContain(
+    "lucide-circle-plus",
+  );
+  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  // ra BookmarkAdd
+  expect(
+    lucide(await screen.findByRole("menuitem", { name: "현재 검색 저장...", hidden: true })),
+  ).toContain("lucide-bookmark-plus");
+  await user.keyboard("{Escape}");
+
+  await user.click(screen.getByRole("button", { name: "넷" }));
+  expect(lucide(await screen.findByRole("button", { name: "저장한 검색 제거" }))).toContain(
+    "lucide-circle-minus",
+  );
+  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  // ra BookmarkRemove
+  expect(
+    lucide(await screen.findByRole("menuitem", { name: '검색 "넷" 제거', hidden: true })),
+  ).toContain("lucide-bookmark-minus");
+});
+
+it("SavedQueriesList 문서 예제(icon): 머리 왼쪽에 준 아이콘을 보인다", async () => {
+  // MUI BookmarkBorder 대신 Astryx Icon, Card 대신 기본 요소다. "..."는 항목 하나로 채웠다.
+  const SongFilterSidebar = () => (
+    <aside>
+      <SavedQueriesList icon={<Icon icon="ra:savedQuery" />} />
+      <FilterList label="Record Company" icon={null}>
+        <FilterListItem label="Tech" value={{ views: 3 }} />
+      </FilterList>
+      <FilterList label="Released" icon={null}>
+        <FilterListItem label="2026" value={{ views: 4 }} />
+      </FilterList>
+    </aside>
+  );
+  setup(
+    <List aside={<SongFilterSidebar />}>
+      <SimpleList primaryText={(record) => record.title} />
+    </List>,
+  );
+  const heading = await screen.findByText("저장한 검색");
+  expect(screen.getByText("Released")).toBeTruthy();
+  expect(heading.closest("[class]")?.parentElement?.querySelector(".lucide-bookmark")).toBeTruthy();
 });

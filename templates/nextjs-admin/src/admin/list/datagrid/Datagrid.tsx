@@ -1,5 +1,12 @@
 import { useResourceContext, type RaRecord } from "ra-core";
-import { Children, createContext, isValidElement, useContext, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { DataTable, type DataTableProps } from "../DataTable";
 import { DataTableColumn } from "../datatable/DataTableColumn";
 import {
@@ -53,10 +60,12 @@ export function Datagrid<RecordType extends RaRecord = RaRecord>({
         {field}
       </DataTableColumn>
     ));
+  const slots = useMemo(
+    () => ({ header, body: body ?? (optimized ? PureDatagridBody : DatagridBody) }),
+    [header, body, optimized],
+  );
   return (
-    <SlotsContext.Provider
-      value={{ header, body: body ?? (optimized ? PureDatagridBody : DatagridBody) }}
-    >
+    <SlotsContext.Provider value={slots}>
       {/* DataTable의 열 숨김 키(<resource>.datatable)를 나누지 않는다. Datagrid는 열 선택기가 따로다. */}
       <DataTable<RecordType>
         {...props}

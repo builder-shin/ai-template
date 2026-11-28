@@ -392,6 +392,9 @@ it("SavedQueriesList 문서 예제: 사이드바에 저장한 검색 목록과 �
       <FilterList label="Record Company" icon={null}>
         <FilterListItem label="Tech" value={{ category: "tech" }} />
       </FilterList>
+      <FilterList label="Released" icon={null}>
+        <FilterListItem label="2026" value={{ published_at: "2026-01-02T00:00:00Z" }} />
+      </FilterList>
     </aside>
   );
   const SongList = () => (
@@ -404,6 +407,7 @@ it("SavedQueriesList 문서 예제: 사이드바에 저장한 검색 목록과 �
   renderPosts(SongList);
   expect(await screen.findByText("Hello")).toBeTruthy();
   expect(screen.getByText("저장한 검색")).toBeTruthy();
+  expect(screen.getByText("Released")).toBeTruthy();
   expect(
     screen.getByRole("img", { name: "목록을 필터링한 뒤 이 검색을 저장해 두세요" }),
   ).toBeTruthy();
@@ -451,13 +455,16 @@ it("FilterListItem 문서 예제: isSelected·toggleFilter로 분류를 여러 �
   renderPosts(PostList);
   const user = userEvent.setup();
 
+  const selected = (name: string) =>
+    screen.getByRole("button", { name }).getAttribute("aria-current");
   await user.click(await screen.findByRole("button", { name: "Tests" }));
+  // ra-core setFilters는 setTimeout(0) 뒤에 URL을 바꾼다. 그 전에 News를 누르면 항목이 옛 filterValues로
+  // 새 필터를 만들어 Tests가 빠진다(사람은 그 사이에 못 누른다). 화면이 바뀐 것을 본 뒤 누른다.
+  await waitFor(() => expect(selected("Tests")).toBe("true"));
   await user.click(screen.getByRole("button", { name: "News" }));
 
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "News" }).getAttribute("aria-current")).toBe("true"),
-  );
-  expect(screen.getByRole("button", { name: "Tests" }).getAttribute("aria-current")).toBe("true");
+  await waitFor(() => expect(selected("News")).toBe("true"));
+  expect(selected("Tests")).toBe("true");
   expect(screen.getByRole("button", { name: "Deals" }).getAttribute("aria-current")).toBeNull();
 });
 

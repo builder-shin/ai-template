@@ -17,7 +17,7 @@ export function RemoveSavedQueryIconButton({ className }: RemoveSavedQueryIconBu
       <IconButton
         {...(className ? { className } : {})}
         label={translate("ra.saved_queries.remove_label", { _: "Remove saved query" })}
-        icon={<Icon icon="ra:close" />}
+        icon={<Icon icon="ra:remove" />}
         variant="ghost"
         size="sm"
         onClick={() => setConfirmationOpen(true)}

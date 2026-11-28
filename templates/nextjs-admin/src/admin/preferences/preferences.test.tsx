@@ -54,13 +54,13 @@ it("InspectorButton을 누르면 편집 모드가 되고 Configurable에 편집 
   );
   const user = userEvent.setup();
   expect(screen.getByText("글자 색 흰색")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull();
 
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
 
-  expect(await screen.findByRole("button", { name: "사용자 지정" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: /^사용자 지정/ })).toBeTruthy();
   expect(within(drawer()).getByText("설정할 앱 UI 요소 위에 마우스를 올리세요")).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "사용자 지정" }));
+  await user.click(screen.getByRole("button", { name: /^사용자 지정/ }));
   // 편집기는 Configurable의 preference 키 문맥에서 그린다.
   await user.click(
     within(drawer()).getByRole("button", { name: "흰색에서 검정으로", hidden: true }),
@@ -68,7 +68,7 @@ it("InspectorButton을 누르면 편집 모드가 되고 Configurable에 편집 
   expect(await screen.findByText("글자 색 검정")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull());
 });
 
 it("Inspector를 닫으면 편집 모드가 꺼진다", async () => {
@@ -83,11 +83,11 @@ it("Inspector를 닫으면 편집 모드가 꺼진다", async () => {
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
-  await screen.findByRole("button", { name: "사용자 지정" });
+  await screen.findByRole("button", { name: /^사용자 지정/ });
 
   await user.click(within(drawer()).getByRole("button", { name: "닫기", hidden: true }));
 
-  await waitFor(() => expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull());
 });
 
 const post = { id: 1, title: "첫 글", author: "Alice" };
@@ -112,7 +112,7 @@ function renderForm(store = memoryStore()) {
 
 async function openEditor(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
-  await user.click(await screen.findByRole("button", { name: "사용자 지정" }));
+  await user.click(await screen.findByRole("button", { name: /^사용자 지정/ }));
 }
 
 it("SimpleFormConfigurable에서 입력을 끄면 폼에서 사라지고 store에 남는다", async () => {
@@ -224,5 +224,5 @@ it("Title의 preferenceKey={false}는 편집 모드에서도 편집 버튼이 �
 
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
   await screen.findByRole("dialog", { name: "검사기", hidden: true });
-  expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull();
 });

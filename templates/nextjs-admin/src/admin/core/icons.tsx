@@ -10,6 +10,8 @@ import {
   Baseline,
   Bold,
   Bookmark,
+  BookmarkMinus,
+  BookmarkPlus,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -85,6 +87,9 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   columns: Columns3,
   configure: Settings,
   savedQuery: Bookmark,
+  // react-admin FilterButton 메뉴의 BookmarkAdd·BookmarkRemove
+  savedQueryAdd: BookmarkPlus,
+  savedQueryRemove: BookmarkMinus,
   filter: Filter,
   close: X,
   prev: ChevronLeft,

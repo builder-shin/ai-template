@@ -31,3 +31,31 @@
     flex-direction: column;
   }
 }
+
+/*
+ * Configurable(M2 Task 16): 편집 모드에서 react-admin처럼 영역에 경고색 윤곽을 그린다. 감싸는 요소를 두지 않아
+ * (제목 말줄임·다시 마운트를 지킨다) 편집 버튼 바로 뒤의 형제, 곧 영역의 첫 요소에 그린다. 고른 영역은 진하다.
+ */
+.RaConfigurable-editMode + * {
+  outline: 0.125em solid color-mix(in srgb, var(--color-warning), transparent 30%);
+  transition: outline-color 0.2s;
+}
+
+.RaConfigurable-editMode + *:hover {
+  outline-color: color-mix(in srgb, var(--color-warning), transparent 50%);
+}
+
+.RaConfigurable-editorActive + *,
+.RaConfigurable-editorActive + *:hover {
+  outline-color: var(--color-warning);
+}
+
+/* 앱 바 제목(TitlePortal)은 한 줄 말줄임으로 넘침을 자르므로 윤곽을 안쪽에 그린다. */
+#react-admin-title > .RaConfigurable-editMode + * {
+  outline-offset: -0.125em;
+}
+
+/* 세로 flex 부모(폼·목록 화면) 안에서도 편집 버튼이 줄 너비로 늘어나지 않는다. */
+.RaConfigurable-editMode {
+  align-self: flex-start;
+}

@@ -2,6 +2,7 @@ import { VStack } from "@astryxdesign/core/Stack";
 import {
   FilterContext,
   ListContextProvider,
+  sanitizeInputRestProps,
   useChoicesContext,
   useInput,
   type ChoicesProps,
@@ -92,7 +93,8 @@ export function DatagridInput(props: DatagridInputProps) {
         ) : null}
         {!error && (
           <>
-            <Datagrid {...(rest as DatagridProps)} />
+            {/* react-admin처럼 입력 props(label·validate·onChange 등)는 Datagrid로 넘기지 않는다. */}
+            <Datagrid {...(sanitizeInputRestProps(rest) as DatagridProps)} />
             {pagination !== false && pagination}
           </>
         )}

@@ -56,12 +56,12 @@ it("편집 모드를 켜고 꺼도 SimpleFormConfigurable에 입력하던 값이
   await user.type(input, " 고침");
 
   await toggleMode(user);
-  await screen.findByRole("button", { name: "사용자 지정" });
+  await screen.findByRole("button", { name: "사용자 지정 (posts.simpleForm)" });
   expect(screen.getByRole("textbox", { name: "제목" })).toBe(input);
   expect((input as HTMLInputElement).value).toBe("첫 글 고침");
 
   await toggleMode(user);
-  await waitFor(() => expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull());
   expect((screen.getByRole("textbox", { name: "제목" }) as HTMLInputElement).value).toBe(
     "첫 글 고침",
   );
@@ -79,12 +79,12 @@ it("Esc로 검사기를 닫으면 편집 모드가 꺼진다", async () => {
   );
   const user = userEvent.setup();
   await toggleMode(user);
-  await user.click(await screen.findByRole("button", { name: "사용자 지정" }));
+  await user.click(await screen.findByRole("button", { name: /^사용자 지정/ }));
   await user.click(within(drawer()).getByText("편집기"));
 
   await user.keyboard("{Escape}");
 
-  await waitFor(() => expect(screen.queryByRole("button", { name: "사용자 지정" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^사용자 지정/ })).toBeNull());
 });
 
 it("편집기가 열린 Configurable이 사라지면 검사기는 기본 내용으로 돌아간다", async () => {
@@ -106,7 +106,7 @@ it("편집기가 열린 Configurable이 사라지면 검사기는 기본 내용�
   renderAdmin(<Page />);
   const user = userEvent.setup();
   await toggleMode(user);
-  await user.click(await screen.findByRole("button", { name: "사용자 지정" }));
+  await user.click(await screen.findByRole("button", { name: /^사용자 지정/ }));
   expect(within(drawer()).getByText("편집기")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "감추기" }));
@@ -156,8 +156,11 @@ it("편집 화면에서 바꾼 제목은 posts.edit.title에 남아 다른 레�
   const user = userEvent.setup();
   await screen.findByDisplayValue("첫 글");
   await toggleMode(user);
-  const [titleButton] = await screen.findAllByRole("button", { name: "사용자 지정" });
-  await user.click(titleButton!);
+  // react-admin은 모든 영역이 같은 이름이다. 화면 읽기에서 영역을 가르도록 preferenceKey를 붙인다.
+  const titleButton = await screen.findByRole("button", {
+    name: "사용자 지정 (posts.edit.title)",
+  });
+  await user.click(titleButton);
   const input = await within(drawer()).findByRole("textbox", { name: "title", hidden: true });
   await user.type(input, "글 고치기{Enter}");
   await waitFor(() => expect(title()).toContain("글 고치기"));
@@ -195,7 +198,7 @@ it("편집 모드 밖의 제목은 앱 바 h6의 인라인 내용이라 말줄�
 
   // 편집 모드에서는 제목 앞에 편집 버튼이 붙고, 끄면 다시 제목만 남는다.
   await toggleMode(user);
-  expect(await within(heading).findByRole("button", { name: "사용자 지정" })).toBeTruthy();
+  expect(await within(heading).findByRole("button", { name: /^사용자 지정/ })).toBeTruthy();
   expect(heading.querySelector("div")).toBeNull();
   await toggleMode(user);
   await waitFor(() => expect(heading.children).toHaveLength(1));

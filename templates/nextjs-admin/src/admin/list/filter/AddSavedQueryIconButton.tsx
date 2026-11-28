@@ -17,7 +17,7 @@ export function AddSavedQueryIconButton({ className }: AddSavedQueryIconButtonPr
       <IconButton
         {...(className ? { className } : {})}
         label={translate("ra.saved_queries.new_label", { _: "Save current query..." })}
-        icon={<Icon icon="ra:savedQuery" />}
+        icon={<Icon icon="ra:add" />}
         variant="ghost"
         size="sm"
         onClick={() => setOpen(true)}

@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { shallowEqual } from "ra-core";
 import { DataTableBody } from "../datatable/DataTableBody";
 import { DataTableCell, joinClass } from "../datatable/DataTableCell";
 import type { DataTableColumnProps } from "../datatable/DataTableColumn";
@@ -97,7 +98,12 @@ export type DatagridRowProps = DataTableRowProps;
 export function DatagridRow(props: DatagridRowProps) {
   return <DataTableRow {...props} />;
 }
-export const PureDatagridRow = memo(DatagridRow);
+// react-admin areEqual: optimized의 요점은 열(children)·expand가 새로 만들어져도 행을 다시 그리지 않는 것이다.
+const areEqual = (
+  { children: _1, expand: _2, ...previous }: DatagridRowProps & { expand?: unknown },
+  { children: _3, expand: _4, ...next }: DatagridRowProps & { expand?: unknown },
+) => shallowEqual(previous, next);
+export const PureDatagridRow = memo(DatagridRow, areEqual);
 
 export type DatagridLoadingProps = DataTableLoadingProps;
 export function DatagridLoading(props: DatagridLoadingProps) {

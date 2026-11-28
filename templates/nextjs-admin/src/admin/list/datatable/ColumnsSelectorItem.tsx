@@ -12,14 +12,16 @@ import {
   useTranslate,
   useTranslateLabel,
 } from "ra-core";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect } from "react";
+import { moveLabel } from "../../core/moveLabel";
 import type { DataTableColumnProps } from "./DataTableColumn";
 
 /** ColumnsSelector가 항목에 주는 보이는 열 순서(rank 목록)와 옮기기. */
 export const ColumnsMoveContext = createContext<{
   visible: number[];
   move: (from: number, to: number) => void;
-}>({ visible: [], move: () => {} });
+  register: (rank: number) => () => void;
+}>({ visible: [], move: () => {}, register: () => () => {} });
 
 /** 열 선택기에 보일 이름. source도 문자열 label도 없는 열은 null이라 선택기에 없다. */
 export function useColumnLabel() {
@@ -53,17 +55,20 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
   const [hiddenColumns, setHiddenColumns] = useStore<string[]>(storeKey, defaultHiddenColumns);
   const columnRank = useDataTableColumnRankContext();
   const columnFilter = useDataTableColumnFilterContext();
-  const { visible, move } = useContext(ColumnsMoveContext);
+  const { visible, move, register } = useContext(ColumnsMoveContext);
   const translate = useTranslate();
   const fieldLabel = useColumnLabel()(props);
-  if (fieldLabel == null || columnRank == null || !labelMatchesFilter(fieldLabel, columnFilter)) {
-    return null;
-  }
+  const isShown =
+    fieldLabel != null && columnRank != null && labelMatchesFilter(fieldLabel, columnFilter);
+  useLayoutEffect(
+    () => (isShown && columnRank != null ? register(columnRank) : undefined),
+    [isShown, columnRank, register],
+  );
+  if (!isShown) return null;
   const sourceOrLabel = source || (label as string);
   const isColumnHidden = hiddenColumns.includes(sourceOrLabel);
   const index = visible.indexOf(columnRank);
   const moveTo = (to: number | undefined) => to != null && move(columnRank, to);
-  // ra에는 없는 버튼이다. 항목마다, 그리고 Astryx 순서 바꾸기 안내 버튼과 이름이 겹치지 않게 열 이름을 붙인다.
 
   return (
     <ListItem
@@ -84,7 +89,7 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
       endContent={
         <HStack gap={0.5}>
           <IconButton
-            label={`${translate("ra.action.move_up")} (${fieldLabel})`}
+            label={moveLabel(translate, "up", fieldLabel)}
             icon={<Icon icon="ra:up" />}
             variant="ghost"
             size="sm"
@@ -92,7 +97,7 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
             onClick={() => moveTo(visible[index - 1])}
           />
           <IconButton
-            label={`${translate("ra.action.move_down")} (${fieldLabel})`}
+            label={moveLabel(translate, "down", fieldLabel)}
             icon={<Icon icon="ra:down" />}
             variant="ghost"
             size="sm"

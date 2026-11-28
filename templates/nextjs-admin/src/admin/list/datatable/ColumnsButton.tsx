@@ -22,7 +22,9 @@ export function ColumnsButton({
   const storeKey = storeKeyProp || `${resource}.datatable`;
   const translate = useTranslate();
   const container = useCallback(
-    (element: HTMLElement | null) => setColumnsSelectorContainer(storeKey, element),
+    // React 19 ref 정리 함수로 이 버튼의 자리만 지운다.
+    (element: HTMLElement | null) =>
+      element ? setColumnsSelectorContainer(storeKey, element) : undefined,
     [storeKey],
   );
   return (

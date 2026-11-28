@@ -104,9 +104,13 @@ export function FilterButton({
             key={filter.props.source}
             filter={filter}
             displayed={!!displayedFilters[filter.props.source]}
-            onShow={({ source, defaultValue }) =>
-              showFilter(source, defaultValue === "" ? undefined : defaultValue)
-            }
+            onShow={({ source, defaultValue }) => {
+              showFilter(source, defaultValue === "" ? undefined : defaultValue);
+              // react-admin처럼 새로 보인 필터 입력은 자기가 막 보였는지 모르므로 여기서 초점을 준다.
+              setTimeout(() => {
+                document.querySelector<HTMLInputElement>(`input[name='${source}']`)?.focus();
+              }, 50);
+            }}
             onHide={({ source }) => hideFilter(source)}
             {...(resource ? { resource } : {})}
           />
@@ -116,7 +120,7 @@ export function FilterButton({
           isCurrentQuery(savedQuery.value) ? (
             <DropdownMenuItem
               key={index}
-              icon="ra:remove"
+              icon="ra:savedQueryRemove"
               label={translate("ra.saved_queries.remove_label_with_name", {
                 _: 'Remove query "%{name}"',
                 name: savedQuery.label,
@@ -145,7 +149,7 @@ export function FilterButton({
         )}
         {hasFilterValues && !hasSavedCurrentQuery && !disableSaveQuery && (
           <DropdownMenuItem
-            icon="ra:add"
+            icon="ra:savedQueryAdd"
             label={translate("ra.saved_queries.new_label", { _: "Save current query..." })}
             onClick={() => setAddSavedQueryDialogOpen(true)}
           />

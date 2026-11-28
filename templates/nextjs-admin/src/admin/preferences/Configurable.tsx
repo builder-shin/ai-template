@@ -25,7 +25,7 @@ export function Configurable({
   children,
   editor,
   preferenceKey,
-  openButtonLabel = "ra.configurable.customize",
+  openButtonLabel,
   className,
 }: ConfigurableProps) {
   const prefixedPreferenceKey = `preferences.${preferenceKey}`;
@@ -73,7 +73,15 @@ export function Configurable({
     <PreferenceKeyContextProvider value={prefixedPreferenceKey}>
       {isEnabled ? (
         <IconButton
-          label={translate(openButtonLabel, { _: openButtonLabel })}
+          label={
+            openButtonLabel
+              ? translate(openButtonLabel, { _: openButtonLabel })
+              : // ra는 모든 버튼이 "Customize"다. 한 쪽의 여러 영역을 화면 읽기에서 가르도록 키를 붙인다.
+                translate("ra.configurable.customize_with_name", {
+                  name: preferenceKey,
+                  _: `${translate("ra.configurable.customize")} (%{name})`,
+                })
+          }
           icon={<Icon icon="ra:configure" />}
           variant={isEditorOpen ? "primary" : "secondary"}
           size="sm"

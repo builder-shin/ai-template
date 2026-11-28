@@ -5,6 +5,7 @@ import { ListItem } from "@astryxdesign/core/List";
 import { HStack } from "@astryxdesign/core/Stack";
 import { useResourceContext, useTranslate, useTranslateLabel } from "ra-core";
 import { createContext, useContext, type ChangeEvent, type ReactNode } from "react";
+import { moveLabel } from "../core/moveLabel";
 
 /** FieldsSelector가 항목에 주는 보이는 순서(index 목록). 위·아래 버튼의 이웃을 찾는다. */
 export const FieldsOrderContext = createContext<string[]>([]);
@@ -58,7 +59,7 @@ export function FieldToggle({
             endContent: (
               <HStack gap={0.5}>
                 <IconButton
-                  label={`${translate("ra.action.move_up")} (${text})`}
+                  label={moveLabel(translate, "up", text)}
                   icon={<Icon icon="ra:up" />}
                   variant="ghost"
                   size="sm"
@@ -66,7 +67,7 @@ export function FieldToggle({
                   onClick={() => moveTo(order[position - 1])}
                 />
                 <IconButton
-                  label={`${translate("ra.action.move_down")} (${text})`}
+                  label={moveLabel(translate, "down", text)}
                   icon={<Icon icon="ra:down" />}
                   variant="ghost"
                   size="sm"
