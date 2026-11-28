@@ -32,6 +32,9 @@ function matches(row: Row, where: Row): boolean {
     if (key === "OR") return (value as Row[]).some((part) => matches(row, part));
     if (key === "AND") return (value as Row[]).every((part) => matches(row, part));
     const actual = row[key];
+    // PostgreSQL uuid 열처럼 UUID 문자열은 대소문자를 가리지 않고 비교한다.
+    if (typeof actual === "string" && typeof value === "string" && z.regexes.uuid().test(value))
+      return actual.toLowerCase() === value.toLowerCase();
     if (value === null || typeof value !== "object" || value instanceof Date)
       return actual === value;
     const rule = record(value);

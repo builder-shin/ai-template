@@ -379,6 +379,24 @@ it("delete blocks a missing user 404, a deleted user 409, self 403, then a stron
   });
   expect(f.state.audits.map((a) => a.action)).toEqual(["user.deleted"]);
 });
+it("delete and update treat the actor's own id in upper case as self with 403", async () => {
+  const { f, service } = setup();
+  // 다른 활성 admin(uid)이 있어 422에 걸리지 않아도 대문자로 쓴 자기 id는 403이다.
+  const selfId = "01900000-0000-7000-8000-00000000abcd";
+  const actor = { ...admin, userId: selfId };
+  const source = f.state.users.find((u) => u.id === uid);
+  if (!source) throw new Error("관리자가 없다");
+  f.state.users.push({ ...source, id: selfId, email: "self@example.test" });
+  f.state.assignments.push({ userId: selfId, roleId: adminId });
+  const before = structuredClone(f.state);
+  await expect(service.delete(actor, selfId.toUpperCase())).rejects.toMatchObject({
+    init: { status: 403, code: "permission.denied" },
+  });
+  await expect(
+    service.update(actor, selfId.toUpperCase(), { attributes: { status: "deactivated" } }),
+  ).rejects.toMatchObject({ init: { status: 403, code: "permission.denied" } });
+  expect(f.state).toEqual(before);
+});
 it("delete keeps the last active admin with 422", async () => {
   const { f, service } = setup();
   // 자기 삭제와 권한 검사의 403을 통과하도록 다른 사용자가 일반 역할로 같은 실제 권한을 가진다.

@@ -94,8 +94,9 @@ export class UsersAdminService {
           code: "resource.conflict",
           title: "탈퇴한 사용자는 관리 작업으로 바꿀 수 없다",
         });
+      // 경로 id는 대문자일 수 있으므로 저장된 id로 자기 자신을 가린다.
       if (
-        principal.userId === id ||
+        user.id === principal.userId ||
         !canGrant(principal.permissions, await this.roles.permissionsOf(tx, id))
       )
         throw new ApiError({
@@ -228,7 +229,7 @@ export class UsersAdminService {
           title: "탈퇴한 사용자는 관리 작업으로 바꿀 수 없다",
           detail: `User ${id} has left and cannot be changed.`,
         });
-      if (principal.userId === id)
+      if (user.id === principal.userId)
         throw new ApiError({
           status: 403,
           code: "permission.denied",
