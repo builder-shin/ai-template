@@ -28,6 +28,7 @@ import {
   Filter,
   Highlighter,
   Image,
+  Inbox,
   Italic,
   Languages,
   LayoutDashboard,
@@ -93,6 +94,7 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   false: X,
   visibility: Eye,
   visibilityOff: EyeOff,
+  inbox: Inbox,
   // ra-input-rich-text 툴바(M2 Task 11)
   bold: Bold,
   italic: Italic,

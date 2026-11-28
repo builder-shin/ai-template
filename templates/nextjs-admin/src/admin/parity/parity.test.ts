@@ -5,18 +5,7 @@ import * as admin from "../index";
 import list from "./react-admin-5.15.7.json";
 
 // 아직 @/admin이 내지 않는 1:1 이름이다. 각 Task가 이름을 내면서 자기 줄을 지운다(D3).
-const pendingNames: string[] = [
-  // Task 19
-  "EditGuesser",
-  "EditGuesserView",
-  "ListGuesser",
-  "ListGuesserView",
-  "ShowGuesser",
-  "ShowGuesserView",
-  "editFieldTypes",
-  "listFieldTypes",
-  "showFieldTypes",
-];
+const pendingNames: string[] = [];
 
 // 문서 예제 테스트가 아직 없는 컴포넌트다(D4). 예제를 더하면서 이름을 지운다.
 const pendingExamples: string[] = [];

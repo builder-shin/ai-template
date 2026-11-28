@@ -386,6 +386,15 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | AuthCallback·LoadingPage       | ra처럼 AdminUI의 기본 `authCallbackPage`·`loading`이다                                                                                                                                                                                                                                                                                                                                                                                          |
 | LoginWithEmail                 | ra와 같은 `TextInput source="email"`·`PasswordInput`의 `LoginForm`이다. authProvider `login`은 `email ?? username`을 보낸다(D20). M1 `LoginForm` 기본 비밀번호 칸은 아직 `PasswordInput`이 아니라 `TextInput type="password"`다                                                                                                                                                                                                                 |
 
+### 추측기(M2 Task 19)
+
+| 부품                                         | 다른 점                                                                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ListGuesser·ShowGuesser·EditGuesser          | 콘솔 코드의 import는 `'react-admin'` 대신 `"@/admin"`이고 따옴표는 큰따옴표다. 출력 횟수·조건(`enableLog` 기본 development, 리소스마다 한 번)과 형 대응은 ra와 같다 |
+| 출력 이름                                    | ra의 inflection `singularize` 대신 흔한 영어 규칙(`ies`→`y`, `s·x·z·ch·sh`+`es`, 끝 `s`)만 쓴다. 불규칙 복수(`people` 등)는 그대로 둔다                             |
+| ListGuesserEmpty                             | MUI `Inbox` 아이콘·Typography 대신 Astryx `EmptyState`와 `ra:inbox`(lucide `Inbox`) 아이콘이다. 문구 키(`ra.guesser.empty.*`)는 ra와 같다                           |
+| listFieldTypes·showFieldTypes·editFieldTypes | ra와 같은 키·부품·표현이다. 참조 부품에는 추측한 `reference`를 그대로 넘긴다. `image` 형은 ra처럼 대응이 없어 빠진다                                                |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.

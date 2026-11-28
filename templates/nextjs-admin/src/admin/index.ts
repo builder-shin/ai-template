@@ -7,6 +7,7 @@ export { AuthError, type AuthErrorProps } from "./auth/AuthError";
 export { AuthLayout, type AuthLayoutProps } from "./auth/AuthLayout";
 export { LoginWithEmail } from "./auth/LoginWithEmail";
 export * from "./layout/helpers";
+export * from "./guesser/guessers";
 export {
   Admin,
   AdminContext,
