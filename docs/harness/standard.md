@@ -34,18 +34,18 @@
 
 ## 명령 어휘
 
-| 명령         | 의미                                                                              | 대상   |
-| ------------ | --------------------------------------------------------------------------------- | ------ |
-| `setup`      | 의존성 설치, 인프라 기동, 마이그레이션, 시드. 여러 번 실행해도 안전하다           | 모두   |
-| `dev`        | 개발 서버. 백엔드는 api·worker·scheduler, 프론트는 단독 모드에서 목 서버도        | 모두   |
-| `check`      | 포맷, 린트, 타입, 테스트(E2E 제외), 생성물 최신 여부, 계약 린트, 하네스 검사      | 모두   |
-| `fix`        | 포맷과 자동 수정 가능한 린트                                                      | 모두   |
-| `test`       | 테스트(E2E 제외)                                                                  | 모두   |
-| `test:e2e`   | E2E                                                                               | 모두   |
-| `e2e:serve`  | E2E 백엔드를 띄우고 받은 명령을 실행한 뒤 내린다. 조합 프로젝트의 web·admin E2E용 | 백엔드 |
-| `gen`        | 코드 생성(OpenAPI 내보내기, 클라이언트·타입, ORM 클라이언트)                      | 모두   |
-| `db:migrate` | 마이그레이션 적용                                                                 | 백엔드 |
-| `db:reset`   | 로컬 DB를 마이그레이션과 시드 상태로 되돌린다                                     | 백엔드 |
+| 명령         | 의미                                                                           | 대상   |
+| ------------ | ------------------------------------------------------------------------------ | ------ |
+| `setup`      | 의존성 설치, 인프라 기동, 마이그레이션, 시드. 여러 번 실행해도 안전하다        | 모두   |
+| `dev`        | 개발 서버. 백엔드는 api·worker·scheduler, 프론트는 단독 모드에서 목 서버도     | 모두   |
+| `check`      | 포맷, 린트, 타입, 테스트(E2E 제외), 생성물 최신 여부, 계약 린트, 하네스 검사   | 모두   |
+| `fix`        | 포맷과 자동 수정 가능한 린트                                                   | 모두   |
+| `test`       | 테스트(E2E 제외)                                                               | 모두   |
+| `test:e2e`   | E2E                                                                            | 모두   |
+| `e2e:serve`  | E2E 백엔드를 띄우고 받은 명령을 실행한 뒤 내린다. 조합 프로젝트의 프론트 E2E용 | 백엔드 |
+| `gen`        | 코드 생성(OpenAPI 내보내기, 클라이언트·타입, ORM 클라이언트)                   | 모두   |
+| `db:migrate` | 마이그레이션 적용                                                              | 백엔드 |
+| `db:reset`   | 로컬 DB를 마이그레이션과 시드 상태로 되돌린다                                  | 백엔드 |
 
 - 완료 기준은 `check` 통과 하나다.
 - `check`의 빠른 경로(포맷, 린트, 타입, 변경 관련 테스트, 생성물 최신 여부)는 Stop hook이 쓰고, 전체 `check`는 pre-push와 CI가 돌린다.
@@ -111,11 +111,9 @@
 
 - 골든 모듈 `posts`는 모든 계층, 테스트, 권한, 실시간, 다국어의 정답 예시다.
 - 생성기(`gen:module <name>` 등)는 골든 모듈을 복사해 이름을 바꾸고 등록 작업(라우터·모듈 등록, 권한 문자열, i18n 키, 마이그레이션 초안, 테스트)까지 처리한다.
-- admin의 `gen:resource <type>`은 계약에서 선언·ko/en 자리표시자·등록을 만든다. 범용 화면은 복사하지 않는다. 목록 없는 type과 기존 리소스·문구·등록은 쓰기 전에 거절한다. 글 골든에는 목록·상세·상태 변경·삭제·실시간이 있고 작성·수정 폼은 없다. 제품 등록은 posts·users·roles·permissions·audit-logs이며 사용자·역할이 폼의 예시를 맡는다.
 - 골든 모듈은 생성기가 읽는 표시를 주석으로 단다(복사하지 않을 줄, 이름을 바꾸지 않을 줄, 새 모듈에서 고칠 곳). 생성기는 만든 뒤 고칠 곳을 목록으로 알린다.
 - 절차의 원본은 `docs/recipes/*.md`다. Claude Code skill(`.claude/skills/<이름>/SKILL.md`)은 레시피를 불러오고 생성기를 호출하는 얇은 포장이다.
 - 공식 제공 skill이 있으면 넣는다(FastAPI 공식 에이전트 skill, Next.js `next-dev-loop`, Playwright CLI skill).
-- admin은 `docs/recipes/add-resource.md`, `add-field-kind.md`, `add-action.md`와 `.claude/skills/add-resource/SKILL.md`를 둔다. 자체 check는 `resource-messages`를 포함한 10단계이며 등록 선언의 동적 메시지 키·enum values를 ko/en 양쪽에서 검사한다.
 
 ## 외부 도구 연결
 
@@ -126,19 +124,19 @@
 
 ## 저장소의 FastAPI E2E
 
-`pnpm web-e2e fastapi`와 `pnpm admin-e2e fastapi`는 같은 실행기를 앱 설정으로 넓혀 쓴다. 각 앱의 전용 compose·프로젝트·실행 이미지와 새 볼륨만 소유하며 포트·기존 자원을 먼저 검사한다. 옵션은 --smoke·--print·--keep·--run-id·--down이다. admin은 3101·API 18101·S3 28434·Mailpit 28126을 쓰고 OAuth 서비스를 띄우지 않는다. 시드 관리자 두 변수를 admin E2E에 전달하며 가입·메일 인증 뒤 매 시나리오의 새 계정으로 검사한다. Docker 검증은 PR CI에서만 실행한다. [실행기 규칙](../../scripts/src/web-e2e/README.md)을 따른다.
+`pnpm web-e2e fastapi`는 web의 전용 compose·프로젝트·실행 이미지와 새 볼륨만 소유하며 포트·기존 자원을 먼저 검사한다. 옵션은 --smoke·--print·--keep·--run-id·--down이다. Docker 검증은 PR CI에서만 실행한다. [실행기 규칙](../../scripts/src/web-e2e/README.md)을 따른다.
 
 ## 최종 안전망
 
 - lefthook: pre-commit에서 스테이징된 파일을 포맷·린트하고 Betterleaks로 비밀을 스캔한다. pre-push에서 `check`를 돌린다.
-- CI: `check`, `test:e2e`, Docker 이미지 빌드. 생성 프로젝트도 자기 CI에서 같은 검사를 돈다. create-standalone은 fastapi·nextjs·nextjs-admin의 setup·check를 확인하며 create-combo는 루트 계약 하나를 쓰는 FastAPI+web+admin의 실제 백엔드 E2E와 이미지·컨테이너를 확인한다.
-- 저장소의 Expo 추가 후 필수 CI는 기존 15개와 `expo`, `expo-android`, `expo-ios`, `expo-e2e-fastapi`, `expo-e2e-nestjs`, `create-expo`를 합친 21개다. Expo의 JS 검사, 양 플랫폼 실제 UI·release 컴파일, 두 생성 백엔드의 실제 저장소·메일·OAuth 흐름, 세 생성 조합을 각각 확인한다. 모바일 의존성은 독립 workspace로 설치하며 생성 조합 CI의 기기 없는 집계 E2E는 모바일만 명시적으로 제외하고 별도 Android/iOS 작업을 둔다.
+- CI: `check`, `test:e2e`, Docker 이미지 빌드. 생성 프로젝트도 자기 CI에서 같은 검사를 돈다. create-standalone은 fastapi·nextjs의 setup·check를 확인하며 create-combo는 루트 계약을 쓰는 FastAPI+web의 실제 백엔드 E2E와 이미지·컨테이너를 확인한다.
+- 저장소의 Expo 추가 후 필수 CI는 기존 12개와 `expo`, `expo-android`, `expo-ios`, `expo-e2e-fastapi`, `expo-e2e-nestjs`, `create-expo`를 합친 18개다. Expo의 JS 검사, 양 플랫폼 실제 UI·release 컴파일, 두 생성 백엔드의 실제 저장소·메일·OAuth 흐름, 세 생성 조합을 각각 확인한다. 모바일 의존성은 독립 workspace로 설치하며 생성 조합 CI의 기기 없는 집계 E2E는 모바일만 명시적으로 제외하고 별도 Android/iOS 작업을 둔다.
 
 ## 공유 자산
 
 - 템플릿은 저장소의 다른 폴더를 참조하지 않는다. 공유 자산은 사본으로 들어간다.
 - 원본과 사본 위치는 `scripts/shared-assets.json`에 적는다. `pnpm sync`가 파일·폴더를 복사하며 `mode: "overlay"`는 원본 파일만 대상의 같은 상대 경로에 덮는다. 다른 앱 파일은 보존한다.
-- Next.js 공통 코드·테스트·하네스의 원본은 `shared/nextjs/`다. 대상은 `templates/nextjs`와 `templates/nextjs-admin`이다. 덮어 놓기는 git 인덱스의 원본만 복사하며 항목·대상의 `managedFiles`로 삭제된 사본까지 추적한다. 새 대상은 기존 대상의 기록을 물려받지 않는다. 기록은 생성 프로젝트에 들어가지 않는다.
+- Next.js 공통 코드·테스트·하네스의 원본은 `shared/nextjs/`다. 대상은 `templates/nextjs`다. 덮어 놓기는 git 인덱스의 원본만 복사하며 항목·대상의 `managedFiles`로 삭제된 사본까지 추적한다. 새 대상은 기존 대상의 기록을 물려받지 않는다. 기록은 생성 프로젝트에 들어가지 않는다.
 - 공유 원본은 별도 프로젝트가 아니다. 루트 포맷·린트에서 제외하고 템플릿 사본의 check로 검사한다. 새 원본은 `git add` → `pnpm sync` → `pnpm fix:shared <파일...>` → `pnpm sync` 순서로 맞춘다. 새 원본끼리 import하면 사본 경로에서 검사하는 ESLint가 대상을 찾도록 첫 동기화가 필요하다. 기존 원본의 자동 수정은 루트 `pnpm fix:shared [원본 파일...]` 뒤 `pnpm sync`로 한다. 저장소 사본 검사는 누락·내용 차이·삭제 사본 잔존을 거절한다.
 - 사본을 직접 고치지 않는다. 원본을 고치고 `pnpm sync`를 돌린다.
 
@@ -152,4 +150,3 @@
 4. `.claude/settings.json`에 `PostToolUse`, `Stop`, `PreToolUse`, `SessionStart` hook이 exec form으로 있다.
 5. `.env.example`, `.github/workflows/ci.yml`, `.gitattributes`, `docs/recipes/*.md`, 골든 모듈 폴더가 있다.
 6. 공유 자산 사본이 원본과 같다.
-7. web·admin의 공통 dependencies·devDependencies·overrides는 같은 버전이다. 차이가 있으면 두 버전과 잠금 파일 갱신 방법을 안내한다. 두 pnpm-workspace.yaml의 minimumReleaseAge·allowBuilds·overrides도 같아야 하며 차이가 있으면 두 값과 설정·잠금 파일을 맞추는 방법을 안내한다.

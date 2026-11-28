@@ -68,7 +68,7 @@ BuildKit이 필요하며 프로젝트 루트를 빌드 문맥으로 쓴다. 있�
 
 {{FRONTEND_IMAGES}}
 
-호출 환경에 `API_BASE_URL`(컨테이너에서 닿는 api의 `/api/v1`), `APP_URL`(브라우저 앱 Origin), `NEXT_PUBLIC_REALTIME_URL`(브라우저에서 닿는 api Origin), `TIME_ZONE`(예: `Asia/Seoul`), `SESSION_SECRET`(32바이트 이상의 난수 비밀)을 설정한다. 비밀은 이미지에 넣지 않는다. {{FRONTEND_HEALTHCHECK}}
+호출 환경에 `API_BASE_URL`(컨테이너에서 닿는 api의 `/api/v1`), `APP_URL`(브라우저 앱 Origin), `NEXT_PUBLIC_REALTIME_URL`(브라우저에서 닿는 api Origin), `TIME_ZONE`(예: `Asia/Seoul`), `SESSION_SECRET`(32바이트 이상의 난수 비밀)을 설정한다. 비밀은 이미지에 넣지 않는다.
 
 ## 하네스
 

@@ -2,7 +2,12 @@
   "assets": [
     {
       "source": ".prettierrc.json",
-      "targets": [{ "template": "expo", "path": ".prettierrc.json" }]
+      "targets": [
+        {
+          "template": "expo",
+          "path": ".prettierrc.json"
+        }
+      ]
     },
     {
       "source": "contract/mock/src/core/oauth-callback.ts",
@@ -34,10 +39,6 @@
           "path": ".gitattributes"
         },
         {
-          "template": "nextjs-admin",
-          "path": ".gitattributes"
-        },
-        {
           "template": "nestjs",
           "path": ".gitattributes"
         },
@@ -56,10 +57,6 @@
         },
         {
           "template": "nextjs",
-          "path": ".editorconfig"
-        },
-        {
-          "template": "nextjs-admin",
           "path": ".editorconfig"
         },
         {
@@ -93,10 +90,6 @@
           "path": "contract/mock"
         },
         {
-          "template": "nextjs-admin",
-          "path": "contract/mock"
-        },
-        {
           "template": "expo",
           "path": "contract/mock"
         }
@@ -107,10 +100,6 @@
       "targets": [
         {
           "template": "nextjs",
-          "path": "contract/typespec"
-        },
-        {
-          "template": "nextjs-admin",
           "path": "contract/typespec"
         },
         {
@@ -127,10 +116,6 @@
           "path": "contract/openapi.yaml"
         },
         {
-          "template": "nextjs-admin",
-          "path": "contract/openapi.yaml"
-        },
-        {
           "template": "expo",
           "path": "contract/openapi.yaml"
         }
@@ -141,10 +126,6 @@
       "targets": [
         {
           "template": "nextjs",
-          "path": "docs/conventions/jsonapi.md"
-        },
-        {
-          "template": "nextjs-admin",
           "path": "docs/conventions/jsonapi.md"
         },
         {
@@ -161,10 +142,6 @@
           "path": "docs/conventions/error-codes.md"
         },
         {
-          "template": "nextjs-admin",
-          "path": "docs/conventions/error-codes.md"
-        },
-        {
           "template": "expo",
           "path": "docs/conventions/error-codes.md"
         }
@@ -176,161 +153,6 @@
       "targets": [
         {
           "template": "nextjs",
-          "path": ".",
-          "managedFiles": [
-            ".claude/hooks/common.mjs",
-            ".claude/hooks/post-tool-use.mjs",
-            ".claude/hooks/pre-tool-use.mjs",
-            ".claude/hooks/session-start.mjs",
-            ".claude/hooks/stop-check.mjs",
-            "docs/recipes/client-address.md",
-            "e2e/targets/fastapi.ts",
-            "e2e/targets/index.ts",
-            "e2e/targets/mock.ts",
-            "messages/shared/en.json",
-            "messages/shared/ko.json",
-            "scripts/api-types.test.ts",
-            "scripts/app-config.test.ts",
-            "scripts/check/cli.ts",
-            "scripts/check/files.ts",
-            "scripts/check/harness.test.ts",
-            "scripts/check/harness.ts",
-            "scripts/check/i18n.test.ts",
-            "scripts/check/i18n.ts",
-            "scripts/check/loading-copy.test.ts",
-            "scripts/check/loading-copy.ts",
-            "scripts/check/runner.test.ts",
-            "scripts/check/runner.ts",
-            "scripts/check/skills.test.ts",
-            "scripts/check/skills.ts",
-            "scripts/check/types.test.ts",
-            "scripts/check/types.ts",
-            "scripts/dev-mode.mjs",
-            "scripts/dev.mjs",
-            "scripts/dev.test.ts",
-            "scripts/e2e-build.test.ts",
-            "scripts/e2e-runtime.test.ts",
-            "scripts/e2e-runtime.ts",
-            "scripts/e2e-server.ts",
-            "scripts/envfile.mjs",
-            "scripts/envfile.test.ts",
-            "scripts/fastapi-target.test.ts",
-            "scripts/gen-config.mjs",
-            "scripts/gen-config.test.ts",
-            "scripts/gen-input-light.test.ts",
-            "scripts/gen-input.test.ts",
-            "scripts/gen-input.ts",
-            "scripts/gen.test.ts",
-            "scripts/gen.ts",
-            "scripts/generate.ts",
-            "scripts/git-environment.mjs",
-            "scripts/hooks/fixtures/post-tool.json",
-            "scripts/hooks/fixtures/pre-tool.json",
-            "scripts/hooks/fixtures/session-start.json",
-            "scripts/hooks/fixtures/stop.json",
-            "scripts/hooks/hooks.test.ts",
-            "scripts/hooks/settings.test.ts",
-            "scripts/http/server.ts",
-            "scripts/i18n-types.test.ts",
-            "scripts/lint/boundaries.mjs",
-            "scripts/lint/rules.test.ts",
-            "scripts/process-tree.mjs",
-            "scripts/process-tree.test.ts",
-            "scripts/process.mjs",
-            "scripts/process.test.ts",
-            "scripts/refresh-address.integration.test.ts",
-            "scripts/session-core.test.ts",
-            "scripts/session-refresh.integration.test.ts",
-            "scripts/setup.mjs",
-            "scripts/setup.test.ts",
-            "scripts/skills/sources.json",
-            "scripts/skills/sync.ts",
-            "scripts/test/browser.test.ts",
-            "scripts/test/browser.ts",
-            "scripts/test/dependency-links.ts",
-            "scripts/test/mock-server.test.ts",
-            "scripts/test/mock-server.ts",
-            "scripts/test/server-action.test.ts",
-            "scripts/test/server-action.ts",
-            "scripts/test/server-only.ts",
-            "scripts/test/session.ts",
-            "scripts/testing-account.integration.test.ts",
-            "scripts/testing-account.types.test.ts",
-            "scripts/tools/betterleaks.test.ts",
-            "scripts/tools/betterleaks.ts",
-            "scripts/tools/cli.ts",
-            "scripts/workspace-root.test.ts",
-            "scripts/workspace-root.ts",
-            "src/components/common.test.tsx",
-            "src/components/error-boundary.tsx",
-            "src/components/locale-switcher.tsx",
-            "src/components/spinner.tsx",
-            "src/components/submit-button.tsx",
-            "src/components/ui/badge.tsx",
-            "src/components/ui/button.tsx",
-            "src/components/ui/checkbox.tsx",
-            "src/components/ui/dialog.tsx",
-            "src/components/ui/dropdown-menu.tsx",
-            "src/components/ui/input.tsx",
-            "src/components/ui/label.tsx",
-            "src/components/ui/resource-primitives.test.tsx",
-            "src/components/ui/select.tsx",
-            "src/components/ui/sheet.tsx",
-            "src/components/ui/skeleton.tsx",
-            "src/components/ui/table.tsx",
-            "src/components/ui/tabs.test.tsx",
-            "src/components/ui/tabs.tsx",
-            "src/lib/api/client-address.integration.test.ts",
-            "src/lib/api/client-ip.test.ts",
-            "src/lib/api/client-ip.ts",
-            "src/lib/api/client.integration.test.ts",
-            "src/lib/api/client.ts",
-            "src/lib/api/errors.test.ts",
-            "src/lib/api/errors.ts",
-            "src/lib/api/jsonapi.test.ts",
-            "src/lib/api/jsonapi.ts",
-            "src/lib/api/openapi-fetch.integration.test.ts",
-            "src/lib/api/paths.ts",
-            "src/lib/api/request-client.integration.test.ts",
-            "src/lib/api/request-client.ts",
-            "src/lib/api/schema.d.ts",
-            "src/lib/api/session-client.ts",
-            "src/lib/api/trace.ts",
-            "src/lib/app-config.mjs",
-            "src/lib/env/startup.test.ts",
-            "src/lib/env/startup.ts",
-            "src/lib/generated/error-codes.ts",
-            "src/lib/generated/realtime.ts",
-            "src/lib/i18n/catalogs.ts",
-            "src/lib/i18n/merge.test.ts",
-            "src/lib/i18n/merge.ts",
-            "src/lib/i18n/navigation.ts",
-            "src/lib/i18n/request.test.tsx",
-            "src/lib/i18n/request.ts",
-            "src/lib/i18n/routing.ts",
-            "src/lib/i18n/types.d.ts",
-            "src/lib/realtime/actions.ts",
-            "src/lib/realtime/channel.test.tsx",
-            "src/lib/realtime/channel.ts",
-            "src/lib/realtime/index.ts",
-            "src/lib/realtime/mutations.tsx",
-            "src/lib/realtime/provider.test.tsx",
-            "src/lib/realtime/provider.tsx",
-            "src/lib/realtime/test-socket.ts",
-            "src/lib/session/cookie.test.ts",
-            "src/lib/session/cookie.ts",
-            "src/lib/session/key.ts",
-            "src/lib/session/redirect.test.ts",
-            "src/lib/session/redirect.ts",
-            "src/lib/session/refresh.ts",
-            "src/lib/session/request.ts",
-            "src/lib/session/user.ts",
-            "src/lib/testing/account.ts",
-            "src/lib/utils.ts"
-          ]
-        },
-        {
-          "template": "nextjs-admin",
           "path": ".",
           "managedFiles": [
             ".claude/hooks/common.mjs",

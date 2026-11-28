@@ -32,8 +32,7 @@ interface FrontendModule {
 
 const assets = resolve(import.meta.dirname, "../assets/combo");
 const workflow = ".github/workflows/ci.yml";
-const original = () =>
-  selectFrontendSteps(readFileSync(join(assets, workflow), "utf8"), ["web", "admin"]);
+const original = () => selectFrontendSteps(readFileSync(join(assets, workflow), "utf8"), ["web"]);
 it("자산 교체문의 달러 패턴을 문자 그대로 넣는다", () => {
   const path = "literal-fixture";
   Object.defineProperty(NESTJS_ASSET_EDITS, path, {
@@ -52,7 +51,6 @@ it("FastAPI 자산은 원문 바이트를 유지하고 NestJS는 선택 뒤 API 
   const changed = applyAssetEdits(workflow, source, "nestjs");
   expect(changed).not.toContain("astral-sh/setup-uv");
   expect(changed).toContain("docker build -f apps/api/Dockerfile .");
-  expect(changed).toContain("docker build -f apps/admin/Dockerfile .");
 });
 it.each(["missing", "duplicate"])(
   "NestJS 편집 기준이 유일하지 않으면 경로를 포함해 실패한다: %s",

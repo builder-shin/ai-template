@@ -373,66 +373,65 @@ it.each(["install", "gen", "--version"])(
   },
 );
 
-it.each([
-  { label: "web", names: ["web"] },
-  { label: "admin", names: ["admin"] },
-  { label: "web, admin", names: ["web", "admin"] },
-])("조합 입력은 fixture 프론트 목록의 경로·하네스·gen을 따른다 ($label)", ({ names }) => {
-  const repository = comboFixture();
-  const root = temporaryFolder();
-  cpSync(join(repository, "templates/fastapi"), join(root, "apps/api"), { recursive: true });
-  const frontends: ComboFrontend[] = names.map((name) => ({
-    name,
-    template: name === "web" ? "nextjs" : "nextjs-admin",
-  }));
-  for (const { name } of frontends)
-    cpSync(join(repository, "templates/nextjs"), join(root, "apps", name), { recursive: true });
-  const calls: string[][] = [];
-  writeCombo(
-    root,
-    "fixture-combo",
-    readComboInputs(repository, join(repository, "create/assets/combo")),
-    (_cwd, args) => {
-      calls.push(args);
-    },
-    frontends,
-  );
-  expect(calls.filter((args) => args.includes("gen"))).toEqual(
-    names.map((name) => ["--filter", name, "run", "gen"]),
-  );
-  expect(parse(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"))).toMatchObject({
-    packages: ["apps/api", ...names.map((name) => `apps/${name}`), "contract/*"],
-  });
-  for (const name of names) {
-    expect(
-      JSON.parse(readFileSync(join(root, "apps", name, "package.json"), "utf8")),
-    ).toMatchObject({ name });
-    expect(readFileSync(join(root, "apps", name, "README.md"), "utf8")).toContain(
-      `# fixture-combo ${name}`,
+it.each([{ label: "web", names: ["web"] }])(
+  "조합 입력은 fixture 프론트 목록의 경로·하네스·gen을 따른다 ($label)",
+  ({ names }) => {
+    const repository = comboFixture();
+    const root = temporaryFolder();
+    cpSync(join(repository, "templates/fastapi"), join(root, "apps/api"), { recursive: true });
+    const frontends: ComboFrontend[] = names.map((name) => ({
+      name,
+      template: "nextjs",
+    }));
+    for (const { name } of frontends)
+      cpSync(join(repository, "templates/nextjs"), join(root, "apps", name), { recursive: true });
+    const calls: string[][] = [];
+    writeCombo(
+      root,
+      "fixture-combo",
+      readComboInputs(repository, join(repository, "create/assets/combo")),
+      (_cwd, args) => {
+        calls.push(args);
+      },
+      frontends,
     );
-    expect(
-      JSON.parse(readFileSync(join(root, "apps", name, "gen.config.json"), "utf8")),
-    ).toMatchObject({ contract: "../../contract" });
-    expect(existsSync(join(root, "apps", name, ".github"))).toBe(false);
-  }
-  expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(
-    `--filter ${names[0] ?? ""} run -s tool betterleaks`,
-  );
-  for (const file of ["README.md", "AGENTS.md"]) {
-    const content = readFileSync(join(root, file), "utf8");
-    expect(content).not.toMatch(/\{\{\w+\}\}/);
-    for (const app of ["web", "admin"]) {
-      if (names.includes(app)) {
-        expect(content).toContain(`apps/${app}/`);
-        expect(content).toContain(app === "admin" ? "3101" : "3100");
-      } else {
-        expect(content).not.toContain(`apps/${app}/`);
-        expect(content.replaceAll("--web-url", "--frontend-url")).not.toMatch(
-          new RegExp(`\\b${app}\\b`),
-        );
-        expect(content).not.toContain(app === "admin" ? "3101" : "3100");
-      }
+    expect(calls.filter((args) => args.includes("gen"))).toEqual(
+      names.map((name) => ["--filter", name, "run", "gen"]),
+    );
+    expect(parse(readFileSync(join(root, "pnpm-workspace.yaml"), "utf8"))).toMatchObject({
+      packages: ["apps/api", ...names.map((name) => `apps/${name}`), "contract/*"],
+    });
+    for (const name of names) {
+      expect(
+        JSON.parse(readFileSync(join(root, "apps", name, "package.json"), "utf8")),
+      ).toMatchObject({ name });
+      expect(readFileSync(join(root, "apps", name, "README.md"), "utf8")).toContain(
+        `# fixture-combo ${name}`,
+      );
+      expect(
+        JSON.parse(readFileSync(join(root, "apps", name, "gen.config.json"), "utf8")),
+      ).toMatchObject({ contract: "../../contract" });
+      expect(existsSync(join(root, "apps", name, ".github"))).toBe(false);
     }
-    expect(content).toContain("동시 실행은 지원하지 않는다");
-  }
-});
+    expect(readFileSync(join(root, "lefthook.yml"), "utf8")).toContain(
+      `--filter ${names[0] ?? ""} run -s tool betterleaks`,
+    );
+    for (const file of ["README.md", "AGENTS.md"]) {
+      const content = readFileSync(join(root, file), "utf8");
+      expect(content).not.toMatch(/\{\{\w+\}\}/);
+      for (const app of ["web"]) {
+        if (names.includes(app)) {
+          expect(content).toContain(`apps/${app}/`);
+          expect(content).toContain("3100");
+        } else {
+          expect(content).not.toContain(`apps/${app}/`);
+          expect(content.replaceAll("--web-url", "--frontend-url")).not.toMatch(
+            new RegExp(`\\b${app}\\b`),
+          );
+          expect(content).not.toContain("3100");
+        }
+      }
+      expect(content).toContain("동시 실행은 지원하지 않는다");
+    }
+  },
+);

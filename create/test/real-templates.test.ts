@@ -56,56 +56,57 @@ beforeEach(() => {
   );
 });
 
-it.each([
-  { label: "web", frontends: ["web"] },
-  { label: "admin", frontends: ["admin"] },
-  { label: "web, admin", frontends: ["web", "admin"] },
-] as const)("실제 조합의 프론트 환경·계약·잠금·gen 커밋을 확인한다 ($label)", ({ frontends }) => {
-  const target = join(temporaryFolder(), "aitpl-real-combo");
-  createProject(
-    { target, name: "aitpl-real-combo", template: "combo", frontends, git: true },
-    source,
-    {
-      pnpm: (cwd, args) => {
-        if (args.includes("gen"))
-          write(cwd, `apps/${args[1] ?? "missing"}/generated.txt`, "gen 대역\n");
+it.each([{ label: "web", frontends: ["web"] }] as const)(
+  "실제 조합의 프론트 환경·계약·잠금·gen 커밋을 확인한다 ($label)",
+  ({ frontends }) => {
+    const target = join(temporaryFolder(), "aitpl-real-combo");
+    createProject(
+      { target, name: "aitpl-real-combo", template: "combo", frontends, git: true },
+      source,
+      {
+        pnpm: (cwd, args) => {
+          if (args.includes("gen"))
+            write(cwd, `apps/${args[1] ?? "missing"}/generated.txt`, "gen 대역\n");
+        },
       },
-    },
-  );
-  for (const app of frontends) {
-    const example = readFileSync(join(target, `apps/${app}/.env.example`), "utf8");
-    expect(example).toMatch(/^API_BASE_URL=http:\/\/127\.0\.0\.1:8000\/api\/v1$/m);
-    expect(example).toMatch(/^NEXT_PUBLIC_REALTIME_URL=http:\/\/127\.0\.0\.1:8000$/m);
-    expect(JSON.parse(readFileSync(join(target, `apps/${app}/gen.config.json`), "utf8"))).toEqual({
-      openapi: "../api/openapi.json",
-      contract: "../../contract",
-    });
-    expect(existsSync(join(target, `apps/${app}/contract`))).toBe(false);
-    expect(git(target, "show", `HEAD:apps/${app}/generated.txt`)).toBe("gen 대역\n");
-  }
-  const template = frontends[0] === "web" ? "nextjs" : "nextjs-admin";
-  const contractFiles = git(source, "ls-files", "-z", "--", `templates/${template}/contract`)
-    .split("\0")
-    .filter(Boolean);
-  for (const file of contractFiles) {
-    const moved = file.slice(`templates/${template}/`.length);
-    expect(readFileSync(join(target, moved))).toEqual(readFileSync(join(source, file)));
-    expect(git(target, "ls-files", "--", moved).trim()).toBe(moved);
-  }
-  const settings = JSON.parse(readFileSync(join(target, ".claude/settings.json"), "utf8")) as {
-    permissions: { deny: string[] };
-  };
-  for (const app of frontends) {
-    expect(settings.permissions.deny).toContain(`Read(./apps/${app}/.env)`);
-    expect(readFileSync(join(target, "lefthook.yml"), "utf8")).toContain(`root: apps/${app}/`);
-  }
-  expect(settings.permissions.deny).toContain("Edit(./contract/openapi.yaml)");
-  expect(git(target, "status", "--porcelain")).toBe("");
-});
+    );
+    for (const app of frontends) {
+      const example = readFileSync(join(target, `apps/${app}/.env.example`), "utf8");
+      expect(example).toMatch(/^API_BASE_URL=http:\/\/127\.0\.0\.1:8000\/api\/v1$/m);
+      expect(example).toMatch(/^NEXT_PUBLIC_REALTIME_URL=http:\/\/127\.0\.0\.1:8000$/m);
+      expect(JSON.parse(readFileSync(join(target, `apps/${app}/gen.config.json`), "utf8"))).toEqual(
+        {
+          openapi: "../api/openapi.json",
+          contract: "../../contract",
+        },
+      );
+      expect(existsSync(join(target, `apps/${app}/contract`))).toBe(false);
+      expect(git(target, "show", `HEAD:apps/${app}/generated.txt`)).toBe("gen 대역\n");
+    }
+    const template = "nextjs";
+    const contractFiles = git(source, "ls-files", "-z", "--", `templates/${template}/contract`)
+      .split("\0")
+      .filter(Boolean);
+    for (const file of contractFiles) {
+      const moved = file.slice(`templates/${template}/`.length);
+      expect(readFileSync(join(target, moved))).toEqual(readFileSync(join(source, file)));
+      expect(git(target, "ls-files", "--", moved).trim()).toBe(moved);
+    }
+    const settings = JSON.parse(readFileSync(join(target, ".claude/settings.json"), "utf8")) as {
+      permissions: { deny: string[] };
+    };
+    for (const app of frontends) {
+      expect(settings.permissions.deny).toContain(`Read(./apps/${app}/.env)`);
+      expect(readFileSync(join(target, "lefthook.yml"), "utf8")).toContain(`root: apps/${app}/`);
+    }
+    expect(settings.permissions.deny).toContain("Edit(./contract/openapi.yaml)");
+    expect(git(target, "status", "--porcelain")).toBe("");
+  },
+);
 
 it("실제 단독 템플릿의 파일 목록·이름·나머지 바이트와 git 상태를 확인한다", () => {
   const parent = temporaryFolder();
-  for (const template of ["fastapi", "nextjs", "nextjs-admin", "expo"] as const) {
+  for (const template of ["fastapi", "nextjs", "expo"] as const) {
     const name = `aitpl-real-${template}`;
     const target = join(parent, name);
     createProject({ target, name, template, git: true }, source);
@@ -150,33 +151,30 @@ it("실제 단독 템플릿의 파일 목록·이름·나머지 바이트와 git
   }
 });
 
-it.each(["nextjs", "nextjs-admin", "expo"])(
-  "실제 CLI의 도움말·오류·git 생략을 확인한다: %s",
-  (template) => {
-    const parent = temporaryFolder();
-    const run = (args: string[], env: NodeJS.ProcessEnv = process.env) => runCli(args, parent, env);
-    const help = run(["--help"], { ...process.env, PATH: "" });
-    expect(help.status, help.stderr).toBe(0);
-    expect(help.stdout).toContain("사용법");
-    expect(help.stdout).toContain("--template <fastapi|nestjs|nextjs|nextjs-admin|expo>");
-    expect(help.stdout).toContain("--api <fastapi|nestjs> [--web] [--admin]");
-    expect(help.stdout).toContain("조합은 --web, --admin, --mobile 가운데 하나 이상이 필요하다");
-    const usage = run(["--template", "bad"]);
-    expect(usage.status).toBe(2);
-    expect(usage.stderr).toMatch(/pnpm new: .+ — .+/);
-    const failure = run([source, "--template", "nextjs", "--name", "my-web"]);
-    expect(failure.status).toBe(1);
-    expect(failure.stderr).toMatch(/pnpm new: .*저장소.* — .+/);
-    const success = run(["aitpl-cli", "--template", template, "--no-git"], {
-      ...process.env,
-      INIT_CWD: parent,
-    });
-    expect(success.status, success.stderr).toBe(0);
-    expect(success.stdout).toContain(join(parent, "aitpl-cli"));
-    expect(success.stdout).toContain("pnpm setup");
-    expect(readdirSync(join(parent, "aitpl-cli"))).not.toContain(".git");
-  },
-);
+it.each(["nextjs", "expo"])("실제 CLI의 도움말·오류·git 생략을 확인한다: %s", (template) => {
+  const parent = temporaryFolder();
+  const run = (args: string[], env: NodeJS.ProcessEnv = process.env) => runCli(args, parent, env);
+  const help = run(["--help"], { ...process.env, PATH: "" });
+  expect(help.status, help.stderr).toBe(0);
+  expect(help.stdout).toContain("사용법");
+  expect(help.stdout).toContain("--template <fastapi|nestjs|nextjs|expo>");
+  expect(help.stdout).toContain("--api <fastapi|nestjs> [--web] [--mobile]");
+  expect(help.stdout).toContain("조합은 --web, --mobile 가운데 하나 이상이 필요하다");
+  const usage = run(["--template", "bad"]);
+  expect(usage.status).toBe(2);
+  expect(usage.stderr).toMatch(/pnpm new: .+ — .+/);
+  const failure = run([source, "--template", "nextjs", "--name", "my-web"]);
+  expect(failure.status).toBe(1);
+  expect(failure.stderr).toMatch(/pnpm new: .*저장소.* — .+/);
+  const success = run(["aitpl-cli", "--template", template, "--no-git"], {
+    ...process.env,
+    INIT_CWD: parent,
+  });
+  expect(success.status, success.stderr).toBe(0);
+  expect(success.stdout).toContain(join(parent, "aitpl-cli"));
+  expect(success.stdout).toContain("pnpm setup");
+  expect(readdirSync(join(parent, "aitpl-cli"))).not.toContain(".git");
+});
 
 it.each([
   ["fastapi 단독 --name", "aitpl-reserved", "--template", "fastapi", "--name", "fastapi"],

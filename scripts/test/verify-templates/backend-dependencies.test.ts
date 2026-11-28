@@ -12,7 +12,7 @@ afterEach(() => {
 function fixture(values: Record<string, unknown> = {}) {
   const root = mkdtempSync(join(tmpdir(), "aitpl-backend-dependencies-"));
   repos.push(root);
-  for (const name of ["nestjs", "nextjs", "nextjs-admin"]) {
+  for (const name of ["nestjs", "nextjs"]) {
     const dir = join(root, "templates", name);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "package.json"), JSON.stringify(values[name] ?? {}));
@@ -41,24 +41,24 @@ it("공통 직접 의존성 버전이 다르면 알린다", () => {
     'typescript: nestjs devDependencies="6.0.3", nextjs devDependencies="6.0.2" — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.',
   );
 });
-it("의존성 구역이 달라도 admin과 같은 패키지를 비교한다", () => {
+it("의존성 구역이 달라도 프론트와 같은 패키지를 비교한다", () => {
   expect(
     verifyBackendDependencies(
       fixture({
         nestjs: { dependencies: { zod: "4.6.5" } },
-        "nextjs-admin": { devDependencies: { zod: "4.6.6" } },
+        nextjs: { devDependencies: { zod: "4.6.6" } },
       }),
     ),
   ).toEqual([
-    'zod: nestjs dependencies="4.6.5", nextjs-admin devDependencies="4.6.6" — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.',
+    'zod: nestjs dependencies="4.6.5", nextjs devDependencies="4.6.6" — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.',
   ]);
 });
-it.each(["nestjs", "nextjs", "nextjs-admin"])(
+it.each(["nestjs", "nextjs"])(
   "workspace %s가 없으면 정책 비교만 생략하고 패키지 버전을 비교한다",
   (name) => {
     const root = fixture({
       nestjs: { dependencies: { zod: "4.6.5" } },
-      "nextjs-admin": { devDependencies: { zod: "4.6.6" } },
+      nextjs: { devDependencies: { zod: "4.6.6" } },
       nextjsWorkspace: {
         minimumReleaseAge: 0,
         overrides: { typescript: "6.0.4" },
@@ -68,15 +68,13 @@ it.each(["nestjs", "nextjs", "nextjs-admin"])(
     expect(verifyBackendDependencies(root)).toHaveLength(3);
     unlinkSync(join(root, "templates", name, "pnpm-workspace.yaml"));
     expect(verifyBackendDependencies(root)).toEqual([
-      'zod: nestjs dependencies="4.6.5", nextjs-admin devDependencies="4.6.6" — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.',
+      'zod: nestjs dependencies="4.6.5", nextjs devDependencies="4.6.6" — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.',
     ]);
   },
 );
-it("같은 직접 버전과 세 workspace의 TS override는 통과한다", () => {
+it("같은 직접 버전과 두 workspace의 TS override는 통과한다", () => {
   const pkg = { devDependencies: { typescript: "6.0.3" } };
-  expect(
-    verifyBackendDependencies(fixture({ nestjs: pkg, nextjs: pkg, "nextjs-admin": pkg })),
-  ).toEqual([]);
+  expect(verifyBackendDependencies(fixture({ nestjs: pkg, nextjs: pkg }))).toEqual([]);
 });
 it("allowBuilds는 합집합을 허용하고 같은 키의 충돌만 알린다", () => {
   expect(
@@ -136,7 +134,7 @@ it("override의 없음과 선언도 다르다", () => {
     ),
   ).toHaveLength(1);
 });
-it.each(["nestjs", "nextjs", "nextjs-admin"])("패키지 %s가 없으면 초기 등록을 허용한다", (name) => {
+it.each(["nestjs", "nextjs"])("패키지 %s가 없으면 초기 등록을 허용한다", (name) => {
   const root = fixture();
   unlinkSync(join(root, "templates", name, "package.json"));
   expect(verifyBackendDependencies(root)).toEqual([]);

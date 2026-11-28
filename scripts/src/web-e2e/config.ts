@@ -1,5 +1,5 @@
 import { parse } from "yaml";
-import { ADMIN_SEED, STACKS, type Plan, projectName } from "./plan.ts";
+import { STACKS, type Plan, projectName } from "./plan.ts";
 
 export function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -26,7 +26,7 @@ export function validateCompose(text: string, plan: Plan): void {
     valkey: "valkey/valkey:9.1.2",
     seaweedfs: "chrislusf/seaweedfs:4.47",
     mailpit: "axllent/mailpit:v1.31.2",
-    ...(urls.oauth ? { oauth: "ghcr.io/navikt/mock-oauth2-server:6.0.3" } : {}),
+    oauth: "ghcr.io/navikt/mock-oauth2-server:6.0.3",
   };
   const apps = ["migrate", "storage-init", "api", "worker", "scheduler"];
   equal(Object.keys(services).sort(), [...Object.keys(infra), ...apps].sort(), "서비스 목록");
@@ -39,7 +39,7 @@ export function validateCompose(text: string, plan: Plan): void {
     api: [`127.0.0.1:${new URL(urls.api).port}:8000`],
     seaweedfs: [`127.0.0.1:${new URL(urls.s3).port}:8333`],
     mailpit: [`127.0.0.1:${new URL(urls.mail).port}:8025`],
-    ...(urls.oauth ? { oauth: [`127.0.0.1:${new URL(urls.oauth).port}:8080`] } : {}),
+    oauth: [`127.0.0.1:${new URL(urls.oauth).port}:8080`],
   };
   const mounts: Record<string, string[]> = {
     postgres: ["postgres-data:/var/lib/postgresql"],
@@ -89,26 +89,9 @@ export function validateCompose(text: string, plan: Plan): void {
       };
       for (const provider of ["google", "kakao", "naver"]) {
         const prefix = `OAUTH_${provider.toUpperCase()}`;
-        settings[`${prefix}_AUTHORIZE_URL`] =
-          `${urls.oauth ?? "https://unused-oauth.example.com"}/${provider}/authorize`;
-        settings[`${prefix}_TOKEN_URL`] =
-          `${urls.oauth ? "http://oauth:8080" : "https://unused-oauth.example.com"}/${provider}/token`;
-        settings[`${prefix}_PROFILE_URL`] =
-          `${urls.oauth ? "http://oauth:8080" : "https://unused-oauth.example.com"}/${provider}/userinfo`;
-      }
-      if (plan.app === "admin") {
-        settings.SEED_ADMIN_EMAIL = ADMIN_SEED.email;
-        settings.SEED_ADMIN_PASSWORD = ADMIN_SEED.password;
-        for (const key of [
-          "GLOBAL",
-          "LOGIN_IP",
-          "LOGIN_IDENTIFIER",
-          "REGISTRATION_IP",
-          "MAIL_IP",
-          "MAIL_EMAIL",
-          "PASSWORD_CHANGE_USER",
-        ])
-          settings[`RATE_LIMIT_${key}`] = "1000000";
+        settings[`${prefix}_AUTHORIZE_URL`] = `${urls.oauth}/${provider}/authorize`;
+        settings[`${prefix}_TOKEN_URL`] = `http://oauth:8080/${provider}/token`;
+        settings[`${prefix}_PROFILE_URL`] = `http://oauth:8080/${provider}/userinfo`;
       }
       for (const [key, expected] of Object.entries(settings))
         equal(env[key], expected, `${name}.${key}`);

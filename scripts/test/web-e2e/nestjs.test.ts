@@ -20,25 +20,11 @@ const cases = [
     image: "ai-template-web-e2e-fastapi:offline-nest-23",
   },
   {
-    app: "admin",
-    backend: "fastapi",
-    project: "ai-template-admin-e2e-offline-nest-23",
-    compose: "scripts/compose/nextjs-admin-e2e-fastapi.yaml",
-    image: "ai-template-admin-e2e-fastapi:offline-nest-23",
-  },
-  {
     app: "web",
     backend: "nestjs",
     project: "ai-template-web-nestjs-e2e-offline-nest-23",
     compose: "scripts/compose/nextjs-e2e-nestjs.yaml",
     image: "ai-template-web-e2e-nestjs:offline-nest-23",
-  },
-  {
-    app: "admin",
-    backend: "nestjs",
-    project: "ai-template-admin-nestjs-e2e-offline-nest-23",
-    compose: "scripts/compose/nextjs-admin-e2e-nestjs.yaml",
-    image: "ai-template-admin-e2e-nestjs:offline-nest-23",
   },
 ] as const;
 
@@ -131,7 +117,7 @@ describe.each(cases)("프론트 전용 스택 $app × $backend", (entry) => {
   });
 });
 
-describe.each(["web", "admin"] as const)("NestJS 실행의 안전 경계 (%s)", (app) => {
+describe.each(["web"] as const)("NestJS 실행의 안전 경계 (%s)", (app) => {
   const plan = createPlan(runId, root, app, "nestjs");
   it("다른 백엔드의 프로젝트 이름은 의존성을 하나도 부르지 않고 거절한다", async () => {
     const fixture = harness(plan);
@@ -196,7 +182,7 @@ describe.each(["web", "admin"] as const)("NestJS 실행의 안전 경계 (%s)", 
         "-p",
         `ai-template-${app}-nestjs-e2e-${runId}`,
         "-f",
-        `scripts/compose/nextjs${app === "admin" ? "-admin" : ""}-e2e-nestjs.yaml`,
+        "scripts/compose/nextjs-e2e-nestjs.yaml",
         "down",
         "--volumes",
         "--remove-orphans",
@@ -213,10 +199,7 @@ describe.each(["web", "admin"] as const)("NestJS 실행의 안전 경계 (%s)", 
     expect(() => projectName("nestjs", app, "nestjs")).toThrow("보호 이름");
   });
   it("compose는 독립 NestJS 빌드·시드·worker와 정확한 환경 키를 쓴다", () => {
-    const text = readFileSync(
-      resolve(root, `scripts/compose/nextjs${app === "admin" ? "-admin" : ""}-e2e-nestjs.yaml`),
-      "utf8",
-    );
+    const text = readFileSync(resolve(root, "scripts/compose/nextjs-e2e-nestjs.yaml"), "utf8");
     expect(() => {
       validateCompose(text, plan);
     }).not.toThrow();
@@ -268,10 +251,7 @@ describe.each(["web", "admin"] as const)("NestJS 실행의 안전 경계 (%s)", 
     ["FORWARDED_ALLOW_IPS", "*"],
     ["RECENT_LOGIN_SECONDS", "600"],
   ])("잘못된 NestJS 설정을 Docker 전에 거절한다 (%s)", (key, value) => {
-    const text = readFileSync(
-      resolve(root, `scripts/compose/nextjs${app === "admin" ? "-admin" : ""}-e2e-nestjs.yaml`),
-      "utf8",
-    );
+    const text = readFileSync(resolve(root, "scripts/compose/nextjs-e2e-nestjs.yaml"), "utf8");
     const doc = record(parse(text, { merge: true }));
     record(record(record(doc.services).api).environment)[key] = value;
     expect(() => {
@@ -280,13 +260,13 @@ describe.each(["web", "admin"] as const)("NestJS 실행의 안전 경계 (%s)", 
   });
 });
 
-it.each(["web", "admin"] as const)(
+it.each(["web"] as const)(
   "%s NestJS CI는 실행 ID를 고정하고 실패해도 같은 스택을 정리한다",
   (app) => {
     const doc = record(parse(readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8")));
     const jobs = record(doc.jobs);
-    const job = record(jobs[app === "web" ? "nextjs-e2e-nestjs" : "nextjs-admin-e2e-nestjs"]);
-    const variable = app === "web" ? "WEB_E2E_RUN_ID" : "ADMIN_E2E_RUN_ID";
+    const job = record(jobs["nextjs-e2e-nestjs"]);
+    const variable = "WEB_E2E_RUN_ID";
     expect(record(job.env)[variable]).toBe("ci-${{ github.run_id }}-${{ github.run_attempt }}");
     const steps = job.steps as Record<string, unknown>[];
     const run = steps.find((step) => step.run === `pnpm ${app}-e2e nestjs --run-id "$${variable}"`);
@@ -296,7 +276,7 @@ it.each(["web", "admin"] as const)(
     expect(run).toBeDefined();
     expect(down?.if).toBe("${{ always() && steps.install-root.outcome == 'success' }}");
     expect(down?.["timeout-minutes"]).toBe(5);
-    expect(Object.keys(jobs)).toHaveLength(21);
+    expect(Object.keys(jobs)).toHaveLength(18);
     expect(Object.keys(jobs)).toEqual(
       expect.arrayContaining([
         "expo",

@@ -18,7 +18,7 @@ function generated() {
       name: "isolated-api",
       template: "combo",
       backend: "nestjs",
-      frontends: ["web", "admin"],
+      frontends: ["web"],
       git: false,
     },
     repository,
@@ -42,13 +42,12 @@ it("R124 생성은 실제 API 잠금·workspace 원문과 실행 권한을 독�
     );
   }
   verifyAppResolutions(
-    ["web", "admin"].map((app) => ({
-      app,
-      source: sourceText(
-        repository,
-        `templates/${app === "web" ? "nextjs" : "nextjs-admin"}/pnpm-lock.yaml`,
-      ),
-    })),
+    [
+      {
+        app: "web",
+        source: sourceText(repository, "templates/nextjs/pnpm-lock.yaml"),
+      },
+    ],
     sourceText(target, "pnpm-lock.yaml"),
     { typescriptPin: "6.0.3" },
   );
@@ -57,7 +56,7 @@ it("R124 루트 그래프는 API 실제 의존성 대신 의존성 없는 api �
   const { target } = generated();
   expect(
     (parse(sourceText(target, "pnpm-workspace.yaml")) as { packages: string[] }).packages,
-  ).toEqual(["tools/api", "apps/web", "apps/admin", "contract/*"]);
+  ).toEqual(["tools/api", "apps/web", "contract/*"]);
   const lock = dependency(sourceText(target, "pnpm-lock.yaml"));
   expect(Object.keys(lock.importers)).not.toContain("apps/api");
   expect(lock.importers["tools/api"]).toEqual({});
@@ -67,7 +66,7 @@ it("R124 루트 그래프는 API 실제 의존성 대신 의존성 없는 api �
   for (const key of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"])
     expect(proxy[key]).toBeUndefined();
 });
-it("R124 생성은 루트와 실제 API frozen 설치 뒤에만 web·admin gen을 실행한다", () => {
+it("R124 생성은 루트와 실제 API frozen 설치 뒤에만 web gen을 실행한다", () => {
   const { target, calls } = generated();
   const installs = calls.filter(({ args }) => args.includes("install"));
   expect(
@@ -84,10 +83,7 @@ it("R124 생성은 루트와 실제 API frozen 설치 뒤에만 web·admin gen�
   const gens = calls
     .map(({ args }, index) => ({ args, index }))
     .filter(({ args }) => args.includes("gen"));
-  expect(gens.map(({ args }) => args)).toEqual([
-    ["--filter", "web", "run", "gen"],
-    ["--filter", "admin", "run", "gen"],
-  ]);
+  expect(gens.map(({ args }) => args)).toEqual([["--filter", "web", "run", "gen"]]);
   expect(gens.every(({ index }) => index > apiInstall)).toBe(true);
   expect(existsSync(join(target, "apps/api/pnpm-lock.yaml"))).toBe(true);
 });
@@ -106,7 +102,7 @@ it("R124 Turbo는 실제 API 입력과 비캐시 작업을 선언하고 기존 g
     });
   }
   expect(turbo.tasks["api#dev"]?.persistent).toBe(true);
-  for (const app of ["web", "admin"]) {
+  for (const app of ["web"]) {
     expect(turbo.tasks[`${app}#gen`]?.dependsOn).toEqual(["api#gen"]);
     expect(turbo.tasks[`${app}#gen`]?.inputs).toContain("$TURBO_ROOT$/apps/api/openapi.json");
     expect(sourceText(target, `apps/${app}/Dockerfile`)).toContain(

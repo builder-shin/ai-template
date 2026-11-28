@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { matchesGlob, resolve } from "node:path";
 import { expect, it } from "vitest";
 
-it.each(["web", "admin"])("이미지는 앱 루트의 문서·하네스만 제외한다: %s", (app) => {
+it.each(["web"])("이미지는 앱 루트의 문서·하네스만 제외한다: %s", (app) => {
   for (const folder of ["docs", ".claude", ".agents"]) {
     const patterns = readFileSync(
       resolve(import.meta.dirname, `../assets/combo/apps/${app}/Dockerfile.dockerignore`),

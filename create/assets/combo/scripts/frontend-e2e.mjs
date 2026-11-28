@@ -8,7 +8,6 @@ export function frontendEnvironment(app, source) {
     "E2E_MAILPIT_URL",
     "E2E_RECENT_LOGIN_SECONDS",
     ...(app === "web" ? ["E2E_OAUTH_URL"] : []),
-    ...(app === "admin" ? ["E2E_SEED_ADMIN_EMAIL", "E2E_SEED_ADMIN_PASSWORD"] : []),
   ]) {
     if (!source[key]?.trim()) throw new Error(`${key} 설정이 없다 — api e2e:serve로 실행한다.`);
   }

@@ -18,12 +18,6 @@ export const NESTJS_ASSET_EDITS: Readonly<Record<string, readonly AssetEdit[]>> 
       replace: "COPY tools/api/package.json ./tools/api/package.json",
     },
   ],
-  "apps/admin/Dockerfile": [
-    {
-      find: "COPY apps/api/package.json ./apps/api/package.json",
-      replace: "COPY tools/api/package.json ./tools/api/package.json",
-    },
-  ],
   "scripts/apps.mjs": [
     {
       find: "export function appNames(root) {",

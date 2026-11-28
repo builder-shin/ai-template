@@ -195,31 +195,6 @@ jobs:
       - name: Build the web image
         run: docker build --tag ai-template-nextjs:ci .
 
-  nextjs-admin:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: templates/nextjs-admin
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: "12.6.0"
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: templates/nextjs-admin/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm check
-      - run: pnpm test:e2e
-        env:
-          E2E_TARGET: mock
-      - name: Build the admin image
-        run: docker build --tag ai-template-nextjs-admin:ci .
-
   nextjs-e2e-fastapi:
     runs-on: ubuntu-latest
     # 2 CPU·8 GB에서 FastAPI 이미지·web 빌드와 E2E, 실패 뒤 정리 시간을 둔다.
@@ -249,36 +224,6 @@ jobs:
         if: ${{ always() && steps.install-root.outcome == 'success' }}
         timeout-minutes: 5
         run: pnpm web-e2e fastapi --run-id "$WEB_E2E_RUN_ID" --down
-
-  nextjs-admin-e2e-fastapi:
-    runs-on: ubuntu-latest
-    # 2 CPU·8 GB에서 FastAPI 이미지·admin 빌드와 E2E, 실패 뒤 정리 시간을 둔다.
-    timeout-minutes: 60
-    env:
-      ADMIN_E2E_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: "12.6.0"
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            templates/nextjs-admin/pnpm-lock.yaml
-      - id: install-root
-        run: pnpm install --frozen-lockfile
-      - run: pnpm --dir templates/nextjs-admin install --frozen-lockfile
-      - run: pnpm --dir templates/nextjs-admin exec playwright install --with-deps chromium
-      - name: Run the admin E2E against FastAPI
-        timeout-minutes: 45
-        run: pnpm admin-e2e fastapi --run-id "$ADMIN_E2E_RUN_ID"
-      - name: Clean up the dedicated FastAPI stack
-        if: ${{ always() && steps.install-root.outcome == 'success' }}
-        timeout-minutes: 5
-        run: pnpm admin-e2e fastapi --run-id "$ADMIN_E2E_RUN_ID" --down
 
   nextjs-e2e-nestjs:
     runs-on: ubuntu-latest
@@ -312,39 +257,6 @@ jobs:
         if: ${{ always() && steps.install-root.outcome == 'success' }}
         timeout-minutes: 5
         run: pnpm web-e2e nestjs --run-id "$WEB_E2E_RUN_ID" --down
-
-  nextjs-admin-e2e-nestjs:
-    runs-on: ubuntu-latest
-    # 2 CPU·8 GB에서 NestJS 이미지·admin 빌드와 E2E, 실패 뒤 정리 시간을 둔다.
-    timeout-minutes: 60
-    env:
-      npm_config_verify_deps_before_run: error
-      PNPM_VERIFY_DEPS_BEFORE_RUN: error
-      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: error
-      ADMIN_E2E_RUN_ID: ci-${{ github.run_id }}-${{ github.run_attempt }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: "12.6.0"
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            templates/nextjs-admin/pnpm-lock.yaml
-      - id: install-root
-        run: pnpm install --frozen-lockfile
-      - run: pnpm --dir templates/nextjs-admin install --frozen-lockfile
-      - run: pnpm --dir templates/nextjs-admin exec playwright install --with-deps chromium
-      - name: NestJS 대상 admin E2E 실행
-        timeout-minutes: 45
-        run: pnpm admin-e2e nestjs --run-id "$ADMIN_E2E_RUN_ID"
-      - name: NestJS 전용 스택 정리
-        if: ${{ always() && steps.install-root.outcome == 'success' }}
-        timeout-minutes: 5
-        run: pnpm admin-e2e nestjs --run-id "$ADMIN_E2E_RUN_ID" --down
 
   conformance-fastapi:
     runs-on: ubuntu-latest
@@ -414,19 +326,7 @@ jobs:
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@example.com"
-      - run: pnpm new "$RUNNER_TEMP/aitpl-combo" --api fastapi --web --admin --name ci-combo
-      - name: web 단독 조합 생성
-        run: pnpm new "$RUNNER_TEMP/aitpl-combo-web" --api fastapi --web --name ci-combo-web-only
-      - run: node --test scripts/*.test.mjs .claude/hooks/*.test.mjs
-        working-directory: ${{ runner.temp }}/aitpl-combo-web
-      - run: pnpm exec turbo run check --dry=json
-        working-directory: ${{ runner.temp }}/aitpl-combo-web
-      - name: admin 단독 조합 생성
-        run: pnpm new "$RUNNER_TEMP/aitpl-combo-admin" --api fastapi --admin --name ci-combo-admin-only
-      - run: node --test scripts/*.test.mjs .claude/hooks/*.test.mjs
-        working-directory: ${{ runner.temp }}/aitpl-combo-admin
-      - run: pnpm exec turbo run check --dry=json
-        working-directory: ${{ runner.temp }}/aitpl-combo-admin
+      - run: pnpm new "$RUNNER_TEMP/aitpl-combo" --api fastapi --web --name ci-combo
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           version: "0.12.19"
@@ -436,8 +336,6 @@ jobs:
       - run: pnpm db:migrate
         working-directory: ${{ runner.temp }}/aitpl-combo
       - run: pnpm --filter web exec playwright install-deps chromium
-        working-directory: ${{ runner.temp }}/aitpl-combo
-      - run: pnpm --filter admin exec playwright install-deps chromium
         working-directory: ${{ runner.temp }}/aitpl-combo
       - run: pnpm check
         working-directory: ${{ runner.temp }}/aitpl-combo
@@ -457,8 +355,6 @@ jobs:
       - run: docker build apps/api
         working-directory: ${{ runner.temp }}/aitpl-combo
       - run: docker build --tag ci-combo-web:ci -f apps/web/Dockerfile .
-        working-directory: ${{ runner.temp }}/aitpl-combo
-      - run: docker build --tag ci-combo-admin:ci -f apps/admin/Dockerfile .
         working-directory: ${{ runner.temp }}/aitpl-combo
       - name: 조합 web 컨테이너 시작 확인
         shell: bash
@@ -491,37 +387,6 @@ jobs:
             done
           '
 
-      - name: 조합 admin 컨테이너 시작 확인
-        shell: bash
-        run: |
-          container="aitpl-combo-admin-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          if docker container inspect "$container" >/dev/null 2>&1; then
-            echo "컨테이너가 이미 있다 — 다른 실행 이름을 사용하거나 소유한 컨테이너를 먼저 정리한다." >&2
-            exit 1
-          fi
-          cleanup() {
-            status=$?
-            if [ "$status" -ne 0 ]; then
-              docker logs "$container" || true
-            fi
-            docker rm -f "$container" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-          session_secret=$(openssl rand -hex 32)
-          docker run --detach --name "$container" \
-            --publish 127.0.0.1:3201:3001 \
-            --env API_BASE_URL=http://127.0.0.1:8000/api/v1 \
-            --env APP_URL=http://127.0.0.1:3201 \
-            --env NEXT_PUBLIC_REALTIME_URL=http://127.0.0.1:8000 \
-            --env TIME_ZONE=Asia/Seoul \
-            --env SESSION_SECRET="$session_secret" \
-            ci-combo-admin:ci
-          timeout 60s bash -c '
-            until [ "$(curl --location --silent --output /dev/null --write-out "%{http_code}" --max-time 2 http://127.0.0.1:3201/)" = 200 ]; do
-              sleep 1
-            done
-          '
-
   create-combo-nestjs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -532,10 +397,8 @@ jobs:
       NEST_COMPOSE: ci-nest-${{ github.run_id }}-${{ github.run_attempt }}
       API_IMAGE: aitpl-ci-nest-api:${{ github.run_id }}-${{ github.run_attempt }}
       WEB_IMAGE: aitpl-ci-nest-web:${{ github.run_id }}-${{ github.run_attempt }}
-      ADMIN_IMAGE: aitpl-ci-nest-admin:${{ github.run_id }}-${{ github.run_attempt }}
       API_CONTAINER: aitpl-ci-nest-api-${{ github.run_id }}-${{ github.run_attempt }}
       WEB_CONTAINER: aitpl-ci-nest-web-${{ github.run_id }}-${{ github.run_attempt }}
-      ADMIN_CONTAINER: aitpl-ci-nest-admin-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -563,13 +426,13 @@ jobs:
             echo "조합 스택이 이미 있다 — 새 실행 이름을 사용한다." >&2
             exit 1
           fi
-          for image in "$API_IMAGE" "$WEB_IMAGE" "$ADMIN_IMAGE" "$NEST_COMPOSE-api:latest"; do
+          for image in "$API_IMAGE" "$WEB_IMAGE" "$NEST_COMPOSE-api:latest"; do
             if docker image inspect "$image" >/dev/null 2>&1; then
               echo "실행 이미지가 이미 있다 — 소유하지 않은 이미지를 보존한다." >&2
               exit 1
             fi
           done
-          for container in "$API_CONTAINER" "$WEB_CONTAINER" "$ADMIN_CONTAINER"; do
+          for container in "$API_CONTAINER" "$WEB_CONTAINER"; do
             if docker container inspect "$container" >/dev/null 2>&1; then
               echo "실행 컨테이너가 이미 있다 — 소유하지 않은 컨테이너를 보존한다." >&2
               exit 1
@@ -579,29 +442,15 @@ jobs:
           printf '%s\n' "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > "$NEST_ROOT/.task24-owned"
           printf 'NEST_ROOT=%s\n' "$NEST_ROOT" >> "$GITHUB_ENV"
           printf 'owned=true\n' >> "$GITHUB_OUTPUT"
-      - name: 두 프론트 NestJS 조합 생성
+      - name: NestJS web 조합 생성
         run: |
-          pnpm new "$NEST_ROOT/work/both" --api nestjs --web --admin --name "$NEST_COMPOSE"
+          pnpm new "$NEST_ROOT/work/both" --api nestjs --web --name "$NEST_COMPOSE"
           test ! -e "$NEST_ROOT/work/both/apps/api/src/generated"
-      - name: web만 있는 NestJS 조합 생성
-        run: pnpm new "$NEST_ROOT/work/web" --api nestjs --web --name "$NEST_COMPOSE-web"
-      - run: node --test scripts/*.test.mjs .claude/hooks/*.test.mjs
-        working-directory: ${{ env.NEST_ROOT }}/work/web
-      - run: pnpm exec turbo run check --dry=json
-        working-directory: ${{ env.NEST_ROOT }}/work/web
-      - name: admin만 있는 NestJS 조합 생성
-        run: pnpm new "$NEST_ROOT/work/admin" --api nestjs --admin --name "$NEST_COMPOSE-admin"
-      - run: node --test scripts/*.test.mjs .claude/hooks/*.test.mjs
-        working-directory: ${{ env.NEST_ROOT }}/work/admin
-      - run: pnpm exec turbo run check --dry=json
-        working-directory: ${{ env.NEST_ROOT }}/work/admin
       - run: pnpm setup
         working-directory: ${{ env.NEST_ROOT }}/work/both
       - run: pnpm db:migrate
         working-directory: ${{ env.NEST_ROOT }}/work/both
       - run: pnpm --filter web exec playwright install-deps chromium
-        working-directory: ${{ env.NEST_ROOT }}/work/both
-      - run: pnpm --filter admin exec playwright install-deps chromium
         working-directory: ${{ env.NEST_ROOT }}/work/both
       - run: pnpm check
         working-directory: ${{ env.NEST_ROOT }}/work/both
@@ -621,8 +470,6 @@ jobs:
       - run: docker build --tag "$API_IMAGE" -f apps/api/Dockerfile .
         working-directory: ${{ env.NEST_ROOT }}/work/both
       - run: docker build --tag "$WEB_IMAGE" -f apps/web/Dockerfile .
-        working-directory: ${{ env.NEST_ROOT }}/work/both
-      - run: docker build --tag "$ADMIN_IMAGE" -f apps/admin/Dockerfile .
         working-directory: ${{ env.NEST_ROOT }}/work/both
       - name: API 이미지의 격리·UID·크기와 실제 시작 확인
         working-directory: ${{ env.NEST_ROOT }}/work/both
@@ -648,16 +495,12 @@ jobs:
             docker logs "$API_CONTAINER" || true
             exit 1
           fi
-      - name: 조합 web·admin 컨테이너 시작 확인
+      - name: 조합 web 컨테이너 시작 확인
         shell: bash
         run: |
           session_secret=$(openssl rand -hex 32)
-          for app in web admin; do
-            if [ "$app" = web ]; then
-              image="$WEB_IMAGE"; container="$WEB_CONTAINER"; host=3200; port=3000
-            else
-              image="$ADMIN_IMAGE"; container="$ADMIN_CONTAINER"; host=3201; port=3001
-            fi
+          for app in web; do
+            image="$WEB_IMAGE"; container="$WEB_CONTAINER"; host=3200; port=3000
             docker run --detach --name "$container" --publish "127.0.0.1:$host:$port" \
               --env API_BASE_URL=http://127.0.0.1:8000/api/v1 \
               --env "APP_URL=http://127.0.0.1:$host" \
@@ -714,7 +557,7 @@ jobs:
           const changes = importerResolutionDiff(
             readFileSync(join(root, "before-r1-lock.yaml"), "utf8"),
             readFileSync(join(root, "work/both/pnpm-lock.yaml"), "utf8"),
-            ["apps/web", "apps/admin"],
+            ["apps/web"],
           );
           writeFileSync(join(root, "reports/resolution-drift.json"), JSON.stringify(changes, null, 2) + "\n");
           console.log(JSON.stringify(changes, null, 2));
@@ -730,8 +573,6 @@ jobs:
           AI_AGENT: "1"
       - run: pnpm --filter web build
         working-directory: ${{ env.NEST_ROOT }}/work/both
-      - run: pnpm --filter admin build
-        working-directory: ${{ env.NEST_ROOT }}/work/both
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ always() && steps.allocate.outputs.owned == 'true' }}
         with:
@@ -745,7 +586,7 @@ jobs:
           test "$NEST_ROOT" = "$RUNNER_TEMP/aitpl-ci-nest-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           test "$(cat "$NEST_ROOT/.task24-owned")" = "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           status=0
-          for container in "$API_CONTAINER" "$WEB_CONTAINER" "$ADMIN_CONTAINER"; do
+          for container in "$API_CONTAINER" "$WEB_CONTAINER"; do
             if docker container inspect "$container" >/dev/null 2>&1; then
               docker rm -f "$container" || status=1
             fi
@@ -754,7 +595,7 @@ jobs:
             docker compose -p "$NEST_COMPOSE" -f "$NEST_ROOT/work/both/apps/api/compose.yaml" \
               --profile app down --volumes --remove-orphans || status=1
           fi
-          for image in "$API_IMAGE" "$WEB_IMAGE" "$ADMIN_IMAGE" "$NEST_COMPOSE-api:latest"; do
+          for image in "$API_IMAGE" "$WEB_IMAGE" "$NEST_COMPOSE-api:latest"; do
             if docker image inspect "$image" >/dev/null 2>&1; then
               docker image rm "$image" || status=1
             fi
@@ -801,15 +642,6 @@ jobs:
         working-directory: ${{ runner.temp }}/aitpl-nextjs
       - run: pnpm check
         working-directory: ${{ runner.temp }}/aitpl-nextjs
-      - run: pnpm new "$RUNNER_TEMP/aitpl-admin" --template nextjs-admin --name ci-admin
-      - run: pnpm install --frozen-lockfile
-        working-directory: ${{ runner.temp }}/aitpl-admin
-      - run: pnpm setup
-        working-directory: ${{ runner.temp }}/aitpl-admin
-      - run: pnpm exec playwright install-deps chromium
-        working-directory: ${{ runner.temp }}/aitpl-admin
-      - run: pnpm check
-        working-directory: ${{ runner.temp }}/aitpl-admin
       - name: 단독 FastAPI 소유 인프라 정리
         if: ${{ always() }}
         run: |

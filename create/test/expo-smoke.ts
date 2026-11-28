@@ -32,12 +32,7 @@ for (const scenario of ["standalone", "fastapi-mobile", "nestjs-all"] as const) 
       owned.project,
       ...(scenario === "standalone"
         ? ["--template", "expo"]
-        : [
-            "--api",
-            backend,
-            "--mobile",
-            ...(scenario === "nestjs-all" ? ["--web", "--admin"] : []),
-          ]),
+        : ["--api", backend, "--mobile", ...(scenario === "nestjs-all" ? ["--web"] : [])]),
       "--name",
       name,
     ]);
@@ -65,8 +60,7 @@ for (const scenario of ["standalone", "fastapi-mobile", "nestjs-all"] as const) 
     setupAttempted = true;
     runPnpm(owned.project, ["setup"]);
     if (scenario === "nestjs-all")
-      for (const app of ["web", "admin"])
-        runPnpm(owned.project, ["--filter", app, "exec", "playwright", "install-deps", "chromium"]);
+      runPnpm(owned.project, ["--filter", "web", "exec", "playwright", "install-deps", "chromium"]);
     runPnpm(owned.project, ["check"]);
     if (scenario !== "standalone") {
       process.env.E2E_SKIP_MOBILE = "1";
@@ -77,7 +71,7 @@ for (const scenario of ["standalone", "fastapi-mobile", "nestjs-all"] as const) 
     runPnpm(mobile, ["export", "--platform", "android"]);
     runPnpm(mobile, ["export", "--platform", "ios"]);
     console.log(
-      `Generated Expo ${scenario}: frozen boundaries, setup/check, selected API/web/admin E2E and native exports passed.`,
+      `Generated Expo ${scenario}: frozen boundaries, setup/check, selected API/web E2E and native exports passed.`,
     );
   } catch (error) {
     failure = error;

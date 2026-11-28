@@ -26,69 +26,36 @@ function versions(file: string) {
 }
 
 function compareDeclarations(
-  left: ReturnType<typeof versions>,
-  right: ReturnType<typeof versions>,
-  leftName: "nextjs" | "nestjs",
-  rightName: string,
+  backend: ReturnType<typeof versions>,
+  frontend: ReturnType<typeof versions>,
+  frontendName: string,
 ): string[] {
-  const backend = leftName === "nestjs";
   const problems: string[] = [];
-  for (const [name, declarations] of left) {
-    const other = right.get(name);
+  for (const [name, declarations] of backend) {
+    const other = frontend.get(name);
     if (!other) continue;
     for (const a of declarations)
       for (const b of other) {
-        const aOverride = a.section.includes("overrides");
-        const bOverride = b.section.includes("overrides");
-        if (backend ? aOverride || bOverride : aOverride !== bOverride) continue;
-        if (
-          backend
-            ? isDeepStrictEqual(a.version, b.version)
-            : JSON.stringify(a.version) === JSON.stringify(b.version)
-        )
-          continue;
+        if (a.section.includes("overrides") || b.section.includes("overrides")) continue;
+        if (isDeepStrictEqual(a.version, b.version)) continue;
         problems.push(
-          `${name}: ${leftName} ${a.section}=${JSON.stringify(a.version)}, ${rightName} ${b.section}=${JSON.stringify(b.version)} — ${backend ? "백엔드와 프론트" : "두 package.json"}의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.`,
+          `${name}: nestjs ${a.section}=${JSON.stringify(a.version)}, ${frontendName} ${b.section}=${JSON.stringify(b.version)} — 백엔드와 프론트의 공통 의존성을 같은 버전으로 고치고 잠금 파일을 갱신한다.`,
         );
       }
   }
   return problems;
 }
 
-/** 앱에만 필요한 의존성은 허용하고 공통 패키지의 모든 선언을 비교한다. */
-export function verifyFrontendDependencies(repoRoot: string): string[] {
-  const files = ["nextjs", "nextjs-admin"].map((name) =>
-    join(repoRoot, "templates", name, "package.json"),
-  );
-  if (files.some((file) => !existsSync(file))) return [];
-  const [web, admin] = [versions(files[0] ?? ""), versions(files[1] ?? "")] as const;
-  const problems = compareDeclarations(web, admin, "nextjs", "nextjs-admin");
-  const workspaceFiles = ["nextjs", "nextjs-admin"].map((name) =>
-    join(repoRoot, "templates", name, "pnpm-workspace.yaml"),
-  );
-  if (workspaceFiles.every((file) => existsSync(file))) {
-    const [left, right] = workspaceFiles.map(
-      (file) => parse(readFileSync(file, "utf8")) as Record<string, unknown>,
-    );
-    for (const key of ["minimumReleaseAge", "allowBuilds", "overrides"])
-      if (!isDeepStrictEqual(left?.[key], right?.[key]))
-        problems.push(
-          `${key}: nextjs=${JSON.stringify(left?.[key])}, nextjs-admin=${JSON.stringify(right?.[key])} — 두 pnpm-workspace.yaml의 설정을 맞추고 잠금 파일을 갱신한다.`,
-        );
-  }
-  return problems;
-}
-
 /** 백엔드와 각 프론트의 공통 직접 의존성과 설치 정책을 비교한다. */
 export function verifyBackendDependencies(repoRoot: string): string[] {
-  const names = ["nestjs", "nextjs", "nextjs-admin"];
+  const names = ["nestjs", "nextjs"];
   const files = names.map((name) => join(repoRoot, "templates", name, "package.json"));
   if (files.some((file) => !existsSync(file))) return [];
   const backend = versions(files[0] ?? "");
   const problems: string[] = [];
   for (const [index, frontend] of names.slice(1).entries()) {
     const declarations = versions(files[index + 1] ?? "");
-    problems.push(...compareDeclarations(backend, declarations, "nestjs", frontend));
+    problems.push(...compareDeclarations(backend, declarations, frontend));
   }
   const workspaceFiles = names.map((name) =>
     join(repoRoot, "templates", name, "pnpm-workspace.yaml"),

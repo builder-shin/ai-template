@@ -54,9 +54,6 @@ function repository(backend = "fastapi") {
     `templates/${backend}/.env.example`,
     "OAUTH_REDIRECT_URIS=http://localhost:3000/oauth/callback\nREALTIME_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001\n",
   );
-  cpSync(join(root, "templates/nextjs"), join(root, "templates/nextjs-admin"), { recursive: true });
-  for (const file of ["untracked.txt", "contract/untracked.txt"])
-    rmSync(join(root, "templates/nextjs-admin", file), { force: true });
   git(root, "add", "templates");
   git(
     root,
@@ -66,21 +63,12 @@ function repository(backend = "fastapi") {
     "templates/nextjs/contract/untracked.txt",
   );
   git(root, "update-index", "--chmod=+x", "templates/expo/contract/mock/bin/start.sh");
-  git(
-    root,
-    "update-index",
-    "--chmod=+x",
-    "templates/nextjs-admin/contract/mock/bin/start.sh",
-    "templates/nextjs-admin/bin/start.sh",
-  );
   git(root, "commit", "-m", "chore: mobile fixture");
   return root;
 }
 it.each(
   ["fastapi", "nestjs"].flatMap((backend) =>
-    [["mobile"], ["web", "mobile"], ["admin", "mobile"], ["web", "admin", "mobile"]].map(
-      (apps) => ({ backend, apps }),
-    ),
+    [["mobile"], ["web", "mobile"]].map((apps) => ({ backend, apps })),
   ),
 )("keeps mobile's independent importer and root contract: $backend $apps", ({ backend, apps }) => {
   const root = repository(backend),
@@ -166,7 +154,7 @@ it.each(
 });
 it.each([
   { backend: "fastapi", apps: ["mobile"] },
-  { backend: "nestjs", apps: ["web", "admin", "mobile"] },
+  { backend: "nestjs", apps: ["web", "mobile"] },
 ])(
   "formats every adapted mobile runner with the actual pinned formatter: $backend",
   async ({ backend, apps }) => {

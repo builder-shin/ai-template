@@ -16,7 +16,6 @@ const workflow = parse(
 
 it.each([
   "aitpl-nextjs",
-  "aitpl-admin",
   "aitpl-ci-nest-standalone-${{ github.run_id }}-${{ github.run_attempt }}/project",
 ])("단독 CI는 frozen 설치를 마친 뒤 오류 보호를 유지한 채 준비한다: %s", (project) => {
   const job = workflow.jobs["create-standalone"];

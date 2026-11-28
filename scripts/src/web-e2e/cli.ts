@@ -10,8 +10,8 @@ import { smoke, waitForServices } from "./smoke.ts";
 
 /** 루트에서만 스택을 소유한다. 프론트 템플릿은 주소와 설정만 받는다. */
 async function main(): Promise<number> {
-  const app: App = process.argv[2] === "admin" ? "admin" : "web";
-  const args = process.argv.slice(process.argv[2] === "admin" ? 3 : 2);
+  const app: App = "web";
+  const args = process.argv.slice(2);
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,

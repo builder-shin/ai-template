@@ -15,9 +15,8 @@ it("hooks만 선언한 Nest API도 프론트 deny와 루트 보안 hook을 보�
   const merged = mergeSettings({
     api: settings("nestjs"),
     web: settings("nextjs"),
-    admin: settings("nextjs-admin"),
   });
-  for (const app of ["web", "admin"]) {
+  for (const app of ["web"]) {
     expect(merged.permissions.deny).toContain(`Read(./apps/${app}/.env)`);
     expect(merged.permissions.deny).toContain(`Write(./apps/${app}/**/generated/**)`);
   }

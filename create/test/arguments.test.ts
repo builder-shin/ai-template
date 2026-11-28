@@ -21,7 +21,7 @@ describe("CLI 입력", () => {
         );
   });
 
-  it.each(["nextjs", "nextjs-admin"])("%s 단독 프로젝트는 두 백엔드 이름을 받는다", (template) => {
+  it.each(["nextjs"])("%s 단독 프로젝트는 두 백엔드 이름을 받는다", (template) => {
     for (const name of ["fastapi", "nestjs"])
       for (const args of [[name], ["target", "--name", name]])
         expect(parseArguments([...args, "--template", template], {})).toMatchObject({
@@ -30,7 +30,7 @@ describe("CLI 입력", () => {
         });
   });
 
-  it.each(["api", "web", "admin"])("조합 예약 이름은 두 입력 경로 모두 오류 2다: %s", (name) => {
+  it.each(["api", "web", "mobile"])("조합 예약 이름은 두 입력 경로 모두 오류 2다: %s", (name) => {
     for (const args of [[name], ["target", "--name", name]]) {
       try {
         parseArguments([...args, "--api", "fastapi", "--web"], {});
@@ -45,8 +45,8 @@ describe("CLI 입력", () => {
     }
   });
 
-  it.each(["api", "web", "admin"])("단독은 %s 이름을 두 입력 경로 모두 받는다", (name) => {
-    for (const template of ["fastapi", "nextjs", "nextjs-admin"]) {
+  it.each(["api", "web", "mobile"])("단독은 %s 이름을 두 입력 경로 모두 받는다", (name) => {
+    for (const template of ["fastapi", "nextjs"]) {
       for (const args of [[name], ["target", "--name", name]]) {
         expect(parseArguments([...args, "--template", template], {})).toMatchObject({ name });
       }
@@ -69,15 +69,6 @@ describe("CLI 입력", () => {
       target: resolve("Some Folder"),
       name: "my-api",
       template: "fastapi",
-      git: false,
-    });
-  });
-
-  it("admin 단독은 이름 변경과 git 생략을 받는다", () => {
-    expect(parseArguments(["admin", "--template", "nextjs-admin", "--no-git"], {})).toEqual({
-      target: resolve("admin"),
-      name: "admin",
-      template: "nextjs-admin",
       git: false,
     });
   });
@@ -158,26 +149,18 @@ describe("CLI 입력", () => {
     });
   });
 
-  it.each([["--admin"], ["--web", "--admin"]])("admin 조합의 앱 목록을 받는다: %j", (...flags) => {
-    expect(parseArguments(["my-app", "--api", "fastapi", ...flags], {})).toMatchObject({
-      template: "combo",
-      frontends: flags.map((flag) => flag.slice(2)),
-    });
-  });
-
   it.each([
     ["my-app", "--admin"],
-    ["my-app", "--template", "nextjs-admin", "--admin"],
-    ["my-app", "--api", "express", "--admin"],
-    ["my-app", "--api", "fastapi", "--admin", "--admin"],
-  ])("admin의 틀린 조합 인자는 오류 2다: %j", (...args) => {
+    ["my-app", "--api", "fastapi", "--admin"],
+    ["my-app", "--template", "nextjs-admin"],
+  ])("제거된 admin 인자는 오류 2다: %j", (...args) => {
     expect(() => parseArguments(args, {})).toThrow(expect.objectContaining({ exitCode: 2 }));
   });
 
-  it.each(["fastapi", "api", "web", "admin"])(
+  it.each(["fastapi", "api", "web", "mobile"])(
     "모든 조합 모양의 예약 이름을 거절한다: %s",
     (name) => {
-      for (const flags of [["--web"], ["--admin"], ["--web", "--admin"]])
+      for (const flags of [["--web"], ["--mobile"], ["--web", "--mobile"]])
         for (const args of [[name], ["target", "--name", name]])
           expect(() => parseArguments([...args, "--api", "fastapi", ...flags], {})).toThrow(
             expect.objectContaining({ exitCode: 2 }),

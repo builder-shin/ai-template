@@ -19,7 +19,7 @@ it("프론트 전용 해석 뒤 API 정책·잠금을 복원하고 frozen 전후
       name: "nest-phases",
       template: "combo",
       backend: "nestjs",
-      frontends: ["web", "admin"],
+      frontends: ["web"],
       git: false,
     },
     root,
@@ -41,17 +41,16 @@ it("프론트 전용 해석 뒤 API 정책·잠금을 복원하고 frozen 전후
     "install --frozen-lockfile",
     "exec prettier --write .claude/settings.json lefthook.yml .mcp.json package.json turbo.json .github/workflows/ci.yml AGENTS.md README.md",
     "--filter web run gen",
-    "--filter admin run gen",
   ]);
   expect(workspaces[0]).toMatchObject({
-    packages: ["tools/api", "apps/web", "apps/admin", "contract/*"],
+    packages: ["tools/api", "apps/web", "contract/*"],
     allowBuilds: { lefthook: false },
   });
   expect(
     (requiredFixture(workspaces[0]).allowBuilds as Record<string, unknown>).argon2,
   ).toBeUndefined();
   expect(workspaces[1]).toMatchObject({
-    packages: ["tools/api", "apps/web", "apps/admin", "contract/*"],
+    packages: ["tools/api", "apps/web", "contract/*"],
     allowBuilds: { lefthook: false },
     overrides: { typescript: "6.0.3" },
   });
@@ -99,16 +98,12 @@ it.each(["--lockfile-only", "--frozen-lockfile"])(
     expect(readdirSync(parent)).toEqual([]);
   },
 );
-it("실제 세 원본 잠금을 그대로 병합하고 도구 문서 원문·모든 원본 레코드를 보존한다", () => {
+it("실제 두 원본 잠금을 그대로 병합하고 도구 문서 원문·모든 원본 레코드를 보존한다", () => {
   const source = (name: string) =>
     readFileSync(join(import.meta.dirname, "fixtures", name, "pnpm-lock.yaml"), "utf8");
   const api = source("nestjs"),
-    web = source("nextjs"),
-    admin = source("nextjs-admin");
-  const frontend = mergeFrontendLocks([
-    { app: "web", source: web },
-    { app: "admin", source: admin },
-  ]);
+    web = source("nextjs");
+  const frontend = mergeFrontendLocks([{ app: "web", source: web }]);
   const combined = mergeApiLock(frontend, api, { typescriptPin: "6.0.3" });
   expect(combined.slice(0, 4556)).toBe(api.slice(0, 4556));
   expect(() => {
@@ -116,7 +111,6 @@ it("실제 세 원본 잠금을 그대로 병합하고 도구 문서 원문·모
       [
         { app: "api", source: api },
         { app: "web", source: web },
-        { app: "admin", source: admin },
       ],
       combined,
       { typescriptPin: "6.0.3" },

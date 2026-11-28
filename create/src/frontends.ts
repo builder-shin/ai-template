@@ -1,5 +1,4 @@
-export type Frontend = "web" | "admin" | "mobile";
-export function frontendTemplate(app: Frontend): "nextjs" | "nextjs-admin" | "expo" {
-  return { web: "nextjs", admin: "nextjs-admin", mobile: "expo" }[app] as
-    "nextjs" | "nextjs-admin" | "expo";
+export type Frontend = "web" | "mobile";
+export function frontendTemplate(app: Frontend): "nextjs" | "expo" {
+  return ({ web: "nextjs", mobile: "expo" } as const)[app];
 }
