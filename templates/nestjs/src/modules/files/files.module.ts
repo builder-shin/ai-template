@@ -25,10 +25,11 @@ export class FilesModule {
               provide: FilesService,
               useValue: {
                 create: unavailable,
+                list: unavailable,
                 get: unavailable,
                 complete: unavailable,
                 delete: unavailable,
-              } satisfies Pick<FilesService, "create" | "get" | "complete" | "delete">,
+              } satisfies Pick<FilesService, "create" | "list" | "get" | "complete" | "delete">,
             },
           ],
       exports: [FilesService],

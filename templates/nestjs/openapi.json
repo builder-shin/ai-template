@@ -65,6 +65,157 @@
       }
     },
     "/api/v1/files": {
+      "get": {
+        "operationId": "Files_list",
+        "summary": "모든 사용자의 파일 목록을 조회한다",
+        "tags": ["files"],
+        "parameters": [
+          {
+            "name": "page[number]",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "default": 1
+            },
+            "explode": false
+          },
+          {
+            "name": "page[size]",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "explode": false
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          },
+          {
+            "name": "fields[files]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          },
+          {
+            "name": "filter[q]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          },
+          {
+            "name": "filter[status]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["pending", "ready"] },
+            "explode": false
+          },
+          {
+            "name": "filter[owner]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" },
+            "explode": false
+          },
+          {
+            "name": "filter[id]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "파일 목록이다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileCollectionDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "401": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "403": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "406": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "429": {
+            "description": "요청에 실패했다",
+            "headers": {
+              "Retry-After": {
+                "schema": { "type": "integer", "format": "int32" },
+                "required": true
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "500": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "503": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-permission": "files:read",
+        "x-jsonapi-sort": ["createdAt", "filename", "size"]
+      },
       "post": {
         "operationId": "Files_create",
         "summary": "파일 업로드를 준비한다",
@@ -4653,6 +4804,43 @@
         },
         "required": ["status", "checks"]
       },
+      "PaginationLinks": {
+        "type": "object",
+        "properties": {
+          "first": { "type": "string", "format": "uri-reference" },
+          "prev": {
+            "anyOf": [
+              { "type": "string", "format": "uri-reference" },
+              { "type": "null" }
+            ],
+            "format": "uri-reference"
+          },
+          "next": {
+            "anyOf": [
+              { "type": "string", "format": "uri-reference" },
+              { "type": "null" }
+            ],
+            "format": "uri-reference"
+          },
+          "last": { "type": "string", "format": "uri-reference" }
+        },
+        "required": ["first", "prev", "next", "last"]
+      },
+      "PageMeta": {
+        "type": "object",
+        "properties": {
+          "number": { "type": "integer", "format": "int32" },
+          "size": { "type": "integer", "format": "int32" },
+          "total": { "type": "integer", "format": "int32" },
+          "totalPages": { "type": "integer", "format": "int32" }
+        },
+        "required": ["number", "size", "total", "totalPages"]
+      },
+      "CollectionMeta": {
+        "type": "object",
+        "properties": { "page": { "$ref": "#/components/schemas/PageMeta" } },
+        "required": ["page"]
+      },
       "FileStatus": { "type": "string", "enum": ["pending", "ready"] },
       "FileAttributes": {
         "type": "object",
@@ -4742,6 +4930,18 @@
         },
         "required": ["data"]
       },
+      "FileCollectionDocument": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FileResource" }
+          },
+          "links": { "$ref": "#/components/schemas/PaginationLinks" },
+          "meta": { "$ref": "#/components/schemas/CollectionMeta" }
+        },
+        "required": ["data", "links", "meta"]
+      },
       "FileCreateDocument": {
         "type": "object",
         "properties": {
@@ -4807,43 +5007,6 @@
           "role.deleted",
           "post.deleted_by_admin"
         ]
-      },
-      "PaginationLinks": {
-        "type": "object",
-        "properties": {
-          "first": { "type": "string", "format": "uri-reference" },
-          "prev": {
-            "anyOf": [
-              { "type": "string", "format": "uri-reference" },
-              { "type": "null" }
-            ],
-            "format": "uri-reference"
-          },
-          "next": {
-            "anyOf": [
-              { "type": "string", "format": "uri-reference" },
-              { "type": "null" }
-            ],
-            "format": "uri-reference"
-          },
-          "last": { "type": "string", "format": "uri-reference" }
-        },
-        "required": ["first", "prev", "next", "last"]
-      },
-      "PageMeta": {
-        "type": "object",
-        "properties": {
-          "number": { "type": "integer", "format": "int32" },
-          "size": { "type": "integer", "format": "int32" },
-          "total": { "type": "integer", "format": "int32" },
-          "totalPages": { "type": "integer", "format": "int32" }
-        },
-        "required": ["number", "size", "total", "totalPages"]
-      },
-      "CollectionMeta": {
-        "type": "object",
-        "properties": { "page": { "$ref": "#/components/schemas/PageMeta" } },
-        "required": ["page"]
       },
       "PermissionAttributes": {
         "type": "object",

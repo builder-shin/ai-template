@@ -45,7 +45,7 @@ const sessionOverlaps = () =>
 it("앱의 모든 등록 라우트에 허용 목록 밖의 겹침이 없다", async () => {
   const { app } = await testApp([]);
   const routes = registeredRoutes(app);
-  expect(routes).toHaveLength(40);
+  expect(routes).toHaveLength(41);
   expect(routes).toEqual(
     expect.arrayContaining([
       { method: "GET", path: "/api/v1/posts" },
@@ -74,6 +74,7 @@ it("앱의 모든 등록 라우트에 허용 목록 밖의 겹침이 없다", as
       { method: "PATCH", path: "/api/v1/me" },
       { method: "DELETE", path: "/api/v1/me" },
       { method: "POST", path: "/api/v1/files" },
+      { method: "GET", path: "/api/v1/files" },
       { method: "POST", path: "/api/v1/password-reset-requests" },
       { method: "POST", path: "/api/v1/password-resets" },
       { method: "POST", path: "/api/v1/password-changes" },

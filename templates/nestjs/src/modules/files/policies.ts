@@ -15,6 +15,8 @@ export async function readableFileIds(
   viewer: Principal | undefined,
   files: readonly FileRecord[],
 ): Promise<ReadonlySet<string>> {
+  // files:read는 남의 파일도 읽는다. 쓰기는 소유자만 하므로 service.visible이 따로 막는다.
+  if (viewer?.permissions.has("files:read")) return new Set(files.map((file) => file.id));
   const result = new Set(
     files.filter((file) => viewer?.userId === file.ownerId).map((file) => file.id),
   );
