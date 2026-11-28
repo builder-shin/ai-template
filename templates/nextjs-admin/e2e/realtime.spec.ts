@@ -1,7 +1,7 @@
 import { admin, expect, login, test, translator } from "./fixtures";
 import { observeRealtime } from "./realtime";
 
-test("역할의 권한을 빼면 화면 이동 없이 메뉴에서 사라진다", async ({ request, page }) => {
+test("역할의 권한을 빼면 화면 이동 없이 만들기 버튼이 사라진다", async ({ request, page }) => {
   const t = await translator();
   const { account, seed, roleId } = await admin(request, "ko", [
     "admin:access",

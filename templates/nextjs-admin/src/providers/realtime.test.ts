@@ -130,3 +130,36 @@ it("해제하면 처리기를 떼고 연결을 끊는다", async () => {
   expect(onMeUpdated).not.toHaveBeenCalled();
   expect(onSessionEnded).not.toHaveBeenCalled();
 });
+
+it("서버가 끊으면 새 티켓으로 다시 연결하고, 전송 단절은 socket.io에 맡긴다", async () => {
+  vi.useFakeTimers();
+  const { socket, fetch, onSessionEnded, stop } = setup([201, 401]);
+  socket.fire("disconnect", "transport close");
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(socket.connect).toHaveBeenCalledTimes(1);
+  socket.fire("disconnect", "io server disconnect");
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(socket.connect).toHaveBeenCalledTimes(2);
+  // 다시 붙을 때 세션이 끝났으면 티켓 401로 세션 확인에 넘긴다.
+  socket.auth(() => {});
+  socket.auth(() => {});
+  await vi.waitFor(() => expect(onSessionEnded).toHaveBeenCalledTimes(1));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  stop();
+});
+
+it("실패가 이어지면 다시 연결 간격을 30초까지 두 배로 늘리고 연결되면 1초로 돌린다", async () => {
+  vi.useFakeTimers();
+  const { socket } = setup();
+  const reject = async (delay: number) => {
+    const before = socket.connect.mock.calls.length;
+    socket.fire("connect_error", new Error("rejected"));
+    await vi.advanceTimersByTimeAsync(delay - 1);
+    expect(socket.connect, `${delay}ms 전`).toHaveBeenCalledTimes(before);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(socket.connect, `${delay}ms`).toHaveBeenCalledTimes(before + 1);
+  };
+  for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) await reject(delay);
+  socket.fire("connect");
+  await reject(1000);
+});

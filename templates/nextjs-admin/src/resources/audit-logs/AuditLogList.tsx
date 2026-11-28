@@ -2,6 +2,7 @@ import {
   DataTable,
   DateField,
   DateTimeInput,
+  defaultExporter,
   FunctionField,
   Link,
   List,
@@ -11,6 +12,7 @@ import {
   SelectInput,
   useCreatePath,
   useTranslate,
+  type Exporter,
   type RaRecord,
 } from "@/admin";
 import { actionChoices, noTargetKey, targetTypeChoices, toIsoDateTime } from "./choices";
@@ -42,9 +44,16 @@ export function TargetField({ source = "targetId" }: { source?: string }) {
   return <FunctionField source={source} render={render} />;
 }
 
+/** metadata는 상세 화면에만 보이는 보안 기록이라 CSV에 싣지 않는다. 목록 열(ipAddress 포함)은 싣는다. */
+export const exporter: Exporter = (records, ...rest) =>
+  defaultExporter(
+    records.map(({ metadata: _metadata, ...record }) => record),
+    ...rest,
+  );
+
 export function AuditLogList() {
   return (
-    <List filters={filters} sort={{ field: "createdAt", order: "DESC" }}>
+    <List filters={filters} sort={{ field: "createdAt", order: "DESC" }} exporter={exporter}>
       <DataTable rowClick="show" bulkActionButtons={false}>
         <DataTable.Col source="createdAt">
           <DateField source="createdAt" showTime />

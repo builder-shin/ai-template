@@ -24,7 +24,7 @@ export type OpenApi = {
 };
 
 /** BFF가 세션·인증 흐름으로 맡는 경로다. 브라우저 프록시에 열지 않는다(G13). */
-const bffOwned = [
+export const bffOwned = [
   "POST /sessions",
   "* /sessions/current",
   "* /me",
@@ -107,13 +107,18 @@ export function declarationFromContract(contract: OpenApi, name: string) {
     ["delete", item, "DELETE"],
   ] as const) {
     const target = operation(path, method);
-    const permission = (action === "show" || action === "export" ? list : target)?.["x-permission"];
     const where = `${method} /api/v1${path}`;
-    if (!target)
+    // 계약에 없는 동작은 키를 빼 버튼이 405로 끝나지 않게 한다.
+    if (!target) {
       review.push(`${action}: 브라우저가 부를 계약 동작이 없다(${where}). 화면과 버튼을 지운다.`);
+      continue;
+    }
+    // 읽기는 그 동작의 x-permission을 먼저 보고, 없으면 GET 목록의 것을 쓴다.
+    const permission =
+      target["x-permission"] ?? (method === "GET" ? list["x-permission"] : undefined);
     if (permission !== undefined) access[action] = [permission].flat();
     else if (method === "GET") access[action] = [];
-    else if (target)
+    else
       review.push(
         `${action}: x-permission이 없다(${where}). 권한 코드를 정하고 src/bff/routes.ts에 ${method}를 연다. 키가 없으면 canAccess가 거부한다.`,
       );

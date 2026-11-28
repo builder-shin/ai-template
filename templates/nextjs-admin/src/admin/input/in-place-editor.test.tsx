@@ -98,7 +98,8 @@ it("RichTextInput은 검증 오류를 칸 아래에 보인다", async () => {
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "저장" }));
-  expect(await screen.findByText("필수 항목")).toBeTruthy();
+  // Tiptap 편집기 준비가 전체 검사 부하에서 1초를 넘을 수 있다.
+  expect(await screen.findByText("필수 항목", {}, { timeout: 5000 })).toBeTruthy();
   // rich-text.css가 오류 테두리를 거는 자리(.ra-input.RaRichTextInput-root:has(.astryx-field-status))다.
   expect(
     document.querySelector(".ra-input.RaRichTextInput-root .astryx-field-status"),

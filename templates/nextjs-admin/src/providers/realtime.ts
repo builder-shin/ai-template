@@ -22,15 +22,20 @@ export function connectRealtime(options: RealtimeOptions): () => void {
   // 새 인증 시도가 이전 티켓 응답을 무효화한다.
   let generation = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
 
+  // web provider의 1초 재시도에 더해, 거절(티켓 403·5xx 등)이 이어지면 간격을 30초까지 늘린다.
   const retry = () => {
     if (!active || retryTimer) return;
     generation++;
     socket.disconnect();
-    retryTimer = setTimeout(() => {
-      retryTimer = undefined;
-      if (active) socket.connect();
-    }, 1000);
+    retryTimer = setTimeout(
+      () => {
+        retryTimer = undefined;
+        if (active) socket.connect();
+      },
+      Math.min(1000 * 2 ** failures++, 30000),
+    );
   };
   const stop = () => {
     active = false;
@@ -40,6 +45,8 @@ export function connectRealtime(options: RealtimeOptions): () => void {
     socket.off("me.updated", updated);
     socket.off("session.revoked", ended);
     socket.off("connect_error", failed);
+    socket.off("connect", connected);
+    socket.off("disconnect", disconnected);
     socket.disconnect();
   };
 
@@ -81,6 +88,17 @@ export function connectRealtime(options: RealtimeOptions): () => void {
     // 전송 단절은 socket.io가 다시 붙고(active), 서버 거절만 새 티켓으로 다시 연결한다.
     if (!socket.active) retry();
   };
+  const connected = () => {
+    failures = 0;
+  };
+  // 서버가 끊으면(세션 무효 등) socket.io는 다시 붙지 않으므로 web처럼 새 티켓으로 다시 연결한다.
+  // 세션이 끝났으면 티켓 401이 onSessionEnded로 넘긴다. 전송 단절은 socket.io가 다시 붙는다.
+  const disconnected = (reason: string) => {
+    generation++;
+    if (reason === "io server disconnect") retry();
+  };
+  socket.on("connect", connected);
+  socket.on("disconnect", disconnected);
   socket.on("me.updated", updated);
   socket.on("session.revoked", ended);
   socket.on("connect_error", failed);

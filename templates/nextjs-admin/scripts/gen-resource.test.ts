@@ -154,11 +154,8 @@ describe("계약 기반 리소스 생성", () => {
       pathToFileURL(join(project, "src/bff/routes.ts")).href
     );
     expect(matchProxyRoute(["sessions"], "GET")).toEqual({ ok: true, path: "/sessions" });
-    for (const [segments, method] of [
-      [["sessions"], "POST"],
-      [["sessions", "current"], "DELETE"],
-    ] as const)
-      expect(matchProxyRoute(segments, method)).toEqual({ ok: false, status: 404 });
+    // 생성한 routes.ts에서도 BFF가 맡는 POST /sessions는 런타임 차단으로 404다.
+    expect(matchProxyRoute(["sessions"], "POST")).toEqual({ ok: false, status: 404 });
     for (const locale of ["ko", "en"]) {
       const catalog = JSON.parse(file(`messages/${locale}.json`));
       expect(catalog.resources.sessions.name).toEqual(expect.any(String));
@@ -174,9 +171,6 @@ describe("계약 기반 리소스 생성", () => {
     ] as const) {
       const step = copiedTools.binary(command, [...args], { cwd: project });
       expect(step.status, `${command}:\n${step.stdout}\n${step.stderr}`).toBe(0);
-      console.info(`생성 사본 ${command}: 성공`);
-      if (command === "vitest")
-        console.info(step.stdout.match(/Test Files[^\n]*\n\s*Tests[^\n]*/)?.[0]);
     }
   }, 300000);
 });

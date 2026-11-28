@@ -135,7 +135,7 @@ export async function generateResource(root: string, name: string, singular?: st
   const declaration = declarationFromContract(parse(read(root, contractPath)) as OpenApi, name);
   const target = `src/resources/${name}`;
   if (existsSync(join(root, target)))
-    throw new GenerateError(`${target}이 이미 있다. 다른 이름을 쓴다.`);
+    throw new GenerateError(`이미 있다: ${target}. 다른 이름을 쓴다.`);
 
   const writes = new Map<string, string>();
   const indexFile = "src/resources/index.ts";
@@ -149,7 +149,7 @@ export async function generateResource(root: string, name: string, singular?: st
   const lines = block[2]!.split("\n");
   for (const [route, methods] of Object.entries(declaration.routes)) {
     if (lines.some((line) => line.trim().startsWith(`"${route}":`)))
-      throw new GenerateError(`${routesFile}: ${route}가 proxyRoutes에 이미 있다.`);
+      throw new GenerateError(`${routesFile}: proxyRoutes에 이미 있다: ${route}`);
     const at = lines.findIndex((line) => (/^\s*"([^"]+)":/.exec(line)?.[1] ?? "") > route);
     lines.splice(at < 0 ? lines.length : at, 0, `  "${route}": ${JSON.stringify(methods)},`);
   }
@@ -202,7 +202,7 @@ export async function generateResource(root: string, name: string, singular?: st
     if (!resources || typeof resources === "string" || typeof resources.posts !== "object")
       throw new GenerateError(`${path}: resources.posts 번역을 복원한다.`);
     if (Object.hasOwn(resources, name))
-      throw new GenerateError(`${path}: resources.${name}이 이미 있다. 다른 이름을 쓴다.`);
+      throw new GenerateError(`${path}: 이미 있다: resources.${name}. 다른 이름을 쓴다.`);
     const copy = catalogCopy(resources.posts, names);
     const fields = (typeof copy.fields === "object" ? copy.fields : (copy.fields = {})) as Catalog;
     for (const key of labelKeys) fields[key] ??= key;

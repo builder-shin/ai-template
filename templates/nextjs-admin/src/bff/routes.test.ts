@@ -95,20 +95,30 @@ it("realtime-tickets는 POST만 열린다", () => {
     });
 });
 
-it("BFF가 직접 부르는 백엔드 경로가 bffOwnedRoutes와 같다", () => {
-  // /bff/session의 세션 처리(src/bff/session.ts)와 세션 갱신·사용자 조회(src/lib/session)의 호출을 모은다.
-  const sources = [
-    "src/bff/session.ts",
-    ...readdirSync("src/lib/session")
-      .filter((file) => file.endsWith(".ts") && !file.includes(".test."))
-      .map((file) => `src/lib/session/${file}`),
-  ].map((path) => readFileSync(path, "utf8"));
-  const called = sources.flatMap((source) =>
-    [...source.matchAll(/\.(GET|POST|PATCH|DELETE)\("(\/[^"]*)"/g)].map(
-      ([, method, path]) => `${method} ${path}`,
+it("서버 코드가 직접 부르는 백엔드 경로는 bffOwnedRoutes와 의도한 프록시 경로뿐이다", () => {
+  // src 아래 서버 코드(BFF 처리기·세션·server action)의 리터럴 호출을 모은다. 변수·템플릿 경로는 잡지 못한다.
+  // src/lib/testing은 E2E·통합 시험의 계정 준비 도우미라 런타임 BFF가 아니다.
+  const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter(
+      (file) => /\.tsx?$/.test(file) && !file.includes(".test.") && !file.startsWith("lib/testing"),
+    )
+    .map((file) => readFileSync(`src/${file}`, "utf8"));
+  const called = new Set(
+    sources.flatMap((source) =>
+      [...source.matchAll(/\.(GET|POST|PATCH|DELETE)\("(\/[^"]*)"/g)].map(
+        ([, method, path]) => `${method} ${path}`,
+      ),
     ),
   );
-  expect(new Set(called)).toEqual(new Set(bffOwnedRoutes));
+  // 실시간 티켓은 server action과 브라우저 프록시가 함께 쓴다(providers/realtime.ts).
+  const proxiedOnPurpose = ["POST /realtime-tickets"];
+  for (const route of proxiedOnPurpose) {
+    const [method, path] = route.split(" ") as [string, keyof typeof proxyRoutes];
+    expect(proxyRoutes[path] as readonly string[]).toContain(method);
+  }
+  expect(new Set([...called].filter((route) => !proxiedOnPurpose.includes(route)))).toEqual(
+    new Set(bffOwnedRoutes),
+  );
 });
 
 it("BFF가 맡는 경로는 {id} 경로에 걸려도 넘기지 않고 404다", () => {
@@ -129,4 +139,10 @@ it("BFF가 맡는 경로는 {id} 경로에 걸려도 넘기지 않고 404다", (
   expect(matchProxyRoute(["sessions"], "POST", routes)).toEqual({ ok: false, status: 404 });
   expect(matchProxyRoute(["sessions"], "GET", routes)).toEqual({ ok: true, path: "/sessions" });
   expect(matchProxyRoute(["me"], "GET", routes)).toEqual({ ok: false, status: 404 });
+  // 대소문자를 가리지 않는 백엔드가 Current를 current로 받아도 막힌다.
+  for (const segments of [
+    ["sessions", "Current"],
+    ["sessions", "CURRENT"],
+  ])
+    expect(matchProxyRoute(segments, "DELETE", routes)).toEqual({ ok: false, status: 404 });
 });

@@ -178,10 +178,30 @@ describe("authProvider", () => {
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
     permissions = ["admin:access"];
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
-    (provider as ReturnType<typeof createAuthProvider>).invalidate();
+    provider.invalidate();
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(String(fetch.mock.calls[1]![0])).toBe("/bff/session");
+  });
+
+  it("invalidate 뒤 다시 읽기가 중단되면 직전 사용자로 canAccess·checkAuth를 통과하고 401이면 거절한다", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let status = 200;
+    const { provider } = setup(() =>
+      status === 200 ? json(200, admin) : failure(status, "service.unavailable"),
+    );
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
+    status = 503;
+    // me.updated가 /me 중단 중에 와도 현재 화면을 /access-denied로 보내지 않는다.
+    provider.invalidate();
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
+    provider.invalidate();
+    await expect(provider.checkAuth({})).resolves.toBeUndefined();
+    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    status = 401;
+    provider.invalidate();
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(false);
+    await expect(provider.checkAuth({})).rejects.toMatchObject({ status: 401 });
   });
 
   it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {
