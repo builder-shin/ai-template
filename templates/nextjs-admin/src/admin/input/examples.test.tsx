@@ -10,6 +10,8 @@ import {
   renderAdminApp,
 } from "../../../scripts/test/admin-render";
 import {
+  AutocompleteArrayInput,
+  AutocompleteInput,
   BooleanInput,
   CheckboxGroupInput,
   Create,
@@ -21,6 +23,8 @@ import {
   NumberInput,
   PasswordInput,
   RadioButtonGroupInput,
+  ReferenceArrayInput,
+  ReferenceInput,
   required,
   Resource,
   SelectArrayInput,
@@ -248,4 +252,89 @@ it("TimeInput 문서 예제: Date 값을 HH:mm 시각으로 보인다", () => {
   });
   // ko-KR은 12시간제로 보인다.
   expect(screen.getByDisplayValue(/3:20/)).toBeTruthy();
+});
+
+it("AutocompleteInput 문서 예제: 글자를 입력해 Lifestyle을 고른다", async () => {
+  const user = renderInForm(
+    <AutocompleteInput
+      source="category"
+      choices={[
+        { id: "tech", name: "Tech" },
+        { id: "lifestyle", name: "Lifestyle" },
+        { id: "people", name: "People" },
+      ]}
+    />,
+  );
+  await user.type(screen.getByRole("combobox", { name: /category/i }), "Life");
+  expect(screen.queryByRole("option", { name: "Tech", hidden: true })).toBeNull();
+  await user.click(await screen.findByRole("option", { name: "Lifestyle", hidden: true }));
+  expect((await screen.findAllByText("Lifestyle")).length).toBeGreaterThan(0);
+});
+
+it("AutocompleteArrayInput 문서 예제: Editor를 골라 토큰으로 보인다", async () => {
+  const user = renderInForm(
+    <AutocompleteArrayInput
+      source="roles"
+      choices={[
+        { id: "admin", name: "Admin" },
+        { id: "u001", name: "Editor" },
+        { id: "u002", name: "Moderator" },
+        { id: "u003", name: "Reviewer" },
+      ]}
+    />,
+  );
+  await user.type(screen.getByRole("combobox", { name: /roles/i }), "Ed");
+  await user.click(await screen.findByRole("option", { name: "Editor", hidden: true }));
+  expect((await screen.findAllByText("Editor")).length).toBeGreaterThan(0);
+});
+
+it("ReferenceInput 문서 예제: 연락처 수정에서 회사 이름을 보인다", async () => {
+  const dataProvider = memoryDataProvider({
+    contacts: [{ id: 1, first_name: "Ada", last_name: "Lovelace", title: "CTO", company_id: 2 }],
+    companies: [
+      { id: 1, name: "Acme" },
+      { id: 2, name: "Analytical Engines" },
+    ],
+  });
+  const ContactEdit = () => (
+    <Edit>
+      <SimpleForm>
+        <TextInput source="first_name" />
+        <TextInput source="last_name" />
+        <TextInput source="title" />
+        <ReferenceInput source="company_id" reference="companies" />
+      </SimpleForm>
+    </Edit>
+  );
+  renderAdminApp(<Resource name="contacts" edit={ContactEdit} list={() => <p>list</p>} />, {
+    dataProvider,
+    path: "/contacts/1",
+  });
+  expect((await screen.findAllByText("Analytical Engines")).length).toBeGreaterThan(0);
+});
+
+it("ReferenceArrayInput 문서 예제: 글의 태그를 토큰으로 보인다", async () => {
+  const dataProvider = memoryDataProvider({
+    posts: [{ id: 1, title: "Hello", tags_ids: [1, 3] }],
+    tags: [
+      { id: 1, name: "react" },
+      { id: 2, name: "vue" },
+      { id: 3, name: "svelte" },
+    ],
+  });
+  const PostEdit = () => (
+    <Edit>
+      <SimpleForm>
+        <TextInput source="title" />
+        <ReferenceArrayInput source="tags_ids" reference="tags" />
+      </SimpleForm>
+    </Edit>
+  );
+  renderAdminApp(<Resource name="posts" edit={PostEdit} list={() => <p>list</p>} />, {
+    dataProvider,
+    path: "/posts/1",
+  });
+  expect((await screen.findAllByText("react")).length).toBeGreaterThan(0);
+  expect(screen.getAllByText("svelte").length).toBeGreaterThan(0);
+  expect(screen.queryByText("vue")).toBeNull();
 });

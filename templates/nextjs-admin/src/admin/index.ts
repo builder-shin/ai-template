@@ -177,3 +177,11 @@ export { TextArrayInput, type TextArrayInputProps } from "./input/TextArrayInput
 export { InputHelperText, type InputHelperTextProps } from "./input/InputHelperText";
 export { LoadingInput, type LoadingInputProps } from "./input/LoadingInput";
 export { ResettableTextField, type ResettableTextFieldProps } from "./input/ResettableTextField";
+export { AutocompleteInput, type AutocompleteInputProps } from "./input/AutocompleteInput";
+export {
+  AutocompleteArrayInput,
+  type AutocompleteArrayInputProps,
+} from "./input/AutocompleteArrayInput";
+export { ReferenceInput, type ReferenceInputProps } from "./input/ReferenceInput";
+export { ReferenceArrayInput, type ReferenceArrayInputProps } from "./input/ReferenceArrayInput";
+export { ReferenceError, type ReferenceErrorProps } from "./input/ReferenceError";

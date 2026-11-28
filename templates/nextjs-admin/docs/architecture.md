@@ -220,7 +220,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 - 공통: 라벨·도움말·오류·필수·`ra-input ra-input-<source>` class는 `useInputParts`가 만든다. `helperText`는 문자열만 Astryx `description`으로 번역해 보인다. `label={false}`면 라벨을 숨기고 접근 이름은 `placeholder`나 번역한 source 라벨이다(SelectInput도 같다, D23).
 - Astryx `Switch`·`RadioList`·`CheckboxList`는 `isRequired`면 native `required`를 달아 브라우저 검증이 ra 검증 문구를 가로챈다. 그래서 BooleanInput·RadioButtonGroupInput·CheckboxGroupInput은 필수 표시를 하지 않는다. 검증은 ra-core가 그대로 한다.
-- 선택지 입력(Radio·Checkbox·SelectArray)은 Astryx에 문자열 값을 넘기고 원래 값(숫자 id 등)으로 되돌린다. 생성 지원(`create`·`onCreate`)은 Task 8에서 더한다.
+- 선택지 입력(Radio·Checkbox·SelectArray)은 Astryx에 문자열 값을 넘기고 원래 값(숫자 id 등)으로 되돌린다. 생성 지원(`create`·`onCreate`)은 Task 8이 SelectInput·SelectArrayInput에 더했다.
 
 | 부품                  | 다른 점                                                                                                                                                                                 |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -238,6 +238,18 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | InputHelperText       | 오류는 `FieldStatus`, 글자는 `Text type="supporting"`이다. 빈 helperText는 폭 없는 공백 대신 아무것도 그리지 않는다                                                                     |
 | LoadingInput          | 꺼진 입력과 스피너 대신 라벨과 `timeout`(기본 1000ms) 뒤의 입력 칸 높이 `Skeleton`이다. `fullWidth`·`margin`·`size`·`variant`가 없다                                                    |
 | ResettableTextField   | Astryx TextInput의 `hasClear`다. 값이 있을 때만 보이고 `clearAlwaysVisible`이 없다. `onChange`는 이벤트가 아니라 문자열을 받는다                                                        |
+
+### 참조·자동완성 입력(M2 Task 8)
+
+- AutocompleteInput은 한 값이면 Astryx `Typeahead`, `multiple`(AutocompleteArrayInput)이면 `Tokenizer`다. MUI Autocomplete 대신 `searchSource`로 선택지를 준다(D19).
+  - 참조 안에서는 입력한 글자를 `debounce`(기본 250ms) 뒤 `filterToQuery`(기본 `{ q }`)로 ChoicesContext `setFilters`에 넘기고, 그 필터의 목록 읽기가 끝난 뒤의 선택지를 돌려준다. 참조 밖(`choices`)에서는 기다리지 않고 글자로 거른다(`matchSuggestion`이 있으면 그것으로).
+  - 포커스하면 빈 글자의 선택지를 보인다(MUI `openOnFocus`). 값이 바뀌어도 필터를 따로 비우지 않고 다음 포커스의 빈 검색이 비운다.
+  - 생성은 ra-core `useSupportCreateSuggestion`을 그대로 쓴다. 생성 항목(`ra.action.create_item`, 빈 글자면 `createLabel`)을 결과 끝에 붙이고, 고르면 `onCreate(filter)` 결과 또는 `create` 요소(`useCreateSuggestionContext`)가 넘긴 레코드를 값으로 고른다. 만든 레코드는 선택지에 아직 없어도 보이도록 기억한다.
+  - MUI 전용(`TextFieldProps`·`ChipProps`·`clearOnBlur`·`openText`·`size`·`variant`)과 `setFilter`·`limitChoicesToValue`·`loadingText`는 받지 않는다. Typeahead에는 `name`·blur 자리가 없어 메뉴가 닫힐 때 blur를 알린다.
+- ReferenceInput·ReferenceArrayInput: ra-core Base에 기본 자식(AutocompleteInput·AutocompleteArrayInput)을 준다. `offline` 기본값(`<Offline variant="inline"/>`)은 Task 18이 붙인다.
+- 목록 읽기 오류는 ra와 같이 자식 입력의 오류 상태(Astryx `status`)로 보인다. ReferenceError(ra에서 deprecated)는 따로 쓰는 부품이고 Astryx `TextInput`의 꺼진 오류 상태다. `label`은 문자열만 보인다.
+- SelectInput·SelectArrayInput의 생성 항목은 선택지 끝의 문자열 옵션이다. `createLabel`이 요소면 글자가 비고, `createHintValue` 안내 항목은 없다.
+- 생성 대화상자는 ra처럼 사용자의 `create` 요소가 그린다(문서 예제의 MUI `Dialog`는 Astryx `Dialog`로 바꾼다).
 
 ## 테스트
 
