@@ -46,16 +46,40 @@ it("허용 목록의 모든 경로·메서드가 계약에 있다", () => {
       ).toBeDefined();
 });
 
-it("files는 POST와 {id}의 GET·PATCH만 열린다", () => {
+it("files는 GET·POST와 {id}의 GET·PATCH만 열린다", () => {
   expect(matchProxyRoute(["files"], "POST")).toEqual({ ok: true, path: "/files" });
+  expect(matchProxyRoute(["files"], "GET")).toEqual({ ok: true, path: "/files" });
   expect(matchProxyRoute(["files", "f1"], "GET")).toEqual({ ok: true, path: "/files/f1" });
   expect(matchProxyRoute(["files", "f1"], "PATCH")).toEqual({ ok: true, path: "/files/f1" });
-  expect(matchProxyRoute(["files"], "GET")).toEqual({ ok: false, status: 405, allow: "POST" });
+  expect(matchProxyRoute(["files"], "DELETE")).toEqual({
+    ok: false,
+    status: 405,
+    allow: "GET, POST",
+  });
   expect(matchProxyRoute(["files", "f1"], "DELETE")).toEqual({
     ok: false,
     status: 405,
     allow: "GET, PATCH",
   });
+});
+
+it("audit-logs는 읽기만 열린다", () => {
+  expect(matchProxyRoute(["audit-logs"], "GET")).toEqual({ ok: true, path: "/audit-logs" });
+  expect(matchProxyRoute(["audit-logs", "a1"], "GET")).toEqual({
+    ok: true,
+    path: "/audit-logs/a1",
+  });
+  expect(matchProxyRoute(["audit-logs"], "POST")).toEqual({
+    ok: false,
+    status: 405,
+    allow: "GET",
+  });
+  for (const method of ["PATCH", "DELETE"])
+    expect(matchProxyRoute(["audit-logs", "a1"], method)).toEqual({
+      ok: false,
+      status: 405,
+      allow: "GET",
+    });
 });
 
 it("realtime-tickets는 POST만 열린다", () => {

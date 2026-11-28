@@ -94,6 +94,9 @@ export function toDocument(
   };
 }
 
+// 계약의 날짜 필터는 date-time이다. Date의 String()은 시간대 이름이 든 문장이라 400이 된다(D13).
+const filterValue = (value: unknown) => (value instanceof Date ? value.toISOString() : value);
+
 export function listQuery(
   declaration: ResourceDeclaration,
   params: Pick<GetListParams, "pagination" | "sort" | "filter">,
@@ -110,7 +113,10 @@ export function listQuery(
     const contractKey = declaration.filters[key];
     if (contractKey === undefined || value === undefined || value === null || value === "")
       continue;
-    query.set(`filter[${contractKey}]`, Array.isArray(value) ? value.join(",") : String(value));
+    query.set(
+      `filter[${contractKey}]`,
+      Array.isArray(value) ? value.map(filterValue).join(",") : String(filterValue(value)),
+    );
   }
   return query;
 }

@@ -395,3 +395,5 @@ export {
   SimpleListConfigurable,
   type SimpleListConfigurableProps,
 } from "./list/SimpleListConfigurable";
+// react-admin에 없는 이름이다. 화면은 Astryx를 직접 가져오지 않으므로 JSON 표시(audit-logs metadata)용으로 낸다.
+export { CodeBlock, type CodeBlockProps } from "@astryxdesign/core/CodeBlock";

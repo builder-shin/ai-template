@@ -66,7 +66,67 @@
       }
     },
     "files": {
-      "name": "File |||| Files"
+      "name": "File |||| Files",
+      "fields": {
+        "filename": "Filename",
+        "contentType": "Type",
+        "size": "Size",
+        "status": "Status",
+        "ownerId": "Owner",
+        "createdAt": "Uploaded at",
+        "meta": {
+          "downloadUrl": "Download"
+        },
+        "preview": "Preview"
+      },
+      "status": {
+        "pending": "Pending",
+        "ready": "Ready"
+      }
+    },
+    "audit-logs": {
+      "name": "Audit log |||| Audit logs",
+      "fields": {
+        "createdAt": "Time",
+        "action": "Action",
+        "actorId": "Actor",
+        "targetType": "Target type",
+        "targetId": "Target",
+        "ipAddress": "IP address",
+        "metadata": "Details",
+        "createdFrom": "From",
+        "createdTo": "Until"
+      },
+      "action": {
+        "session": {
+          "login_succeeded": "Signed in",
+          "login_failed": "Sign-in failed",
+          "all_revoked": "All sessions ended"
+        },
+        "user": {
+          "password_changed": "Password changed",
+          "password_reset": "Password reset",
+          "roles_changed": "Roles changed",
+          "deactivated": "Deactivated",
+          "reactivated": "Reactivated",
+          "deleted": "Deleted",
+          "created": "User created"
+        },
+        "role": {
+          "created": "Role created",
+          "updated": "Role updated",
+          "deleted": "Role deleted"
+        },
+        "post": {
+          "deleted_by_admin": "Post deleted by admin"
+        }
+      },
+      "targetType": {
+        "users": "User",
+        "roles": "Role",
+        "posts": "Post"
+      },
+      "noTarget": "No target"
     }
   }
 }

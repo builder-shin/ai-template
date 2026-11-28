@@ -104,6 +104,25 @@ describe("JSON:API 변환", () => {
     ).toBe("filter%5Bid%5D=a%2Cb");
   });
 
+  it("Date 필터 값은 toISOString으로 보낸다", () => {
+    const logs = defineResource({
+      name: "audit-logs",
+      sort: [],
+      filters: { createdFrom: "createdFrom", id: "id", size: "size" },
+      writable: [],
+      access: {},
+    });
+    const from = new Date("2026-11-01T00:00:00Z");
+    const query = listQuery(logs, {
+      filter: { createdFrom: from, id: [new Date(0), "b"], size: 0 },
+    });
+    expect([...query]).toEqual([
+      ["filter[createdFrom]", "2026-11-01T00:00:00.000Z"],
+      ["filter[id]", "1970-01-01T00:00:00.000Z,b"],
+      ["filter[size]", "0"],
+    ]);
+  });
+
   it("JSON 값 비교는 구조가 같으면 같다고 본다", () => {
     expect(jsonEqual({ a: [1, { b: null }] }, { a: [1, { b: null }] })).toBe(true);
     expect(jsonEqual({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);

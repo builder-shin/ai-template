@@ -5,7 +5,9 @@ type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
 /** 브라우저가 부를 수 있는 계약 경로. /me·/sessions는 /bff/session이 맡는다. */
 export const proxyRoutes = {
-  "/files": ["POST"],
+  "/audit-logs": ["GET"],
+  "/audit-logs/{id}": ["GET"],
+  "/files": ["GET", "POST"],
   "/files/{id}": ["GET", "PATCH"],
   "/permissions": ["GET"],
   "/permissions/{id}": ["GET"],

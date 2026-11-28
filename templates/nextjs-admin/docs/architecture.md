@@ -11,10 +11,12 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ```
 
 - 브라우저는 백엔드 API를 직접 부르지 않는다. ra-core의 dataProvider(`src/providers/data`)는 JSON:API 문서를 `/bff/api/*`로, authProvider(`src/providers/auth.ts`)는 로그인·로그아웃·현재 계정을 `/bff/session`으로 보낸다.
-- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다. M2 Task 10이 업로드용 `/files`(POST)·`/files/{id}`(GET·PATCH)를, Task 21이 `/users`(GET·POST)·`/users/{id}`(GET·PATCH·DELETE)와 역할 참조용 `/roles`(GET)를 더한다. Task 22가 `/roles`(GET·POST)·`/roles/{id}`(GET·PATCH·DELETE)와 읽기 전용 `/permissions`·`/permissions/{id}`(GET)로 넓힌다.
+- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다. M2 Task 10이 업로드용 `/files`(POST)·`/files/{id}`(GET·PATCH)를, Task 21이 `/users`(GET·POST)·`/users/{id}`(GET·PATCH·DELETE)와 역할 참조용 `/roles`(GET)를 더한다. Task 22가 `/roles`(GET·POST)·`/roles/{id}`(GET·PATCH·DELETE)와 읽기 전용 `/permissions`·`/permissions/{id}`(GET)로 넓힌다. Task 23이 읽기 전용 `/audit-logs`·`/audit-logs/{id}`(GET)와 파일 목록 `/files`(GET)를 더한다.
 - 전달할 때 헤더를 새로 만든다. 브라우저의 Cookie·Authorization·전달 헤더는 옮기지 않는다. `Accept-Language`는 첫 태그가 `en`으로 시작하면 `en`, 아니면 `ko`로 정해 넘기고(`src/bff/locale.ts`) `traceparent`를 새로 붙인다. 응답은 `Content-Type`·`Retry-After`·`Location`만 돌려주고 `Cache-Control: no-store`를 단다.
 - 파일 업로드는 dataProvider의 `create`·`update`·`updateMany`가 맡는다(`src/providers/data/upload.ts`). `type: "files"`인 to-one 관계 값이 `{ rawFile }`이면 `POST /bff/api/files` → `meta.upload.url`에 브라우저가 직접 `PUT`(헤더 그대로, 쿠키 없음) → `PATCH /bff/api/files/{id}`(`status: "ready"`) 뒤 그 id로 바꾼다. 어느 단계든 실패하면 리소스 요청을 보내지 않고 `HttpError`를 던진다. 문구는 dataProvider와 같은 `toHttpError`로 번역하고 `meta.params`(예: `file.too_large`의 `max`)를 채운다. files 필드 오류는 리소스 폼 필드가 아니라 `body`에 싣지 않는다. 스토리지 PUT의 401·403(서명 만료 등)은 세션과 무관하므로 상태 0으로 바꿔 `checkError`가 로그아웃하지 않게 한다. 여러 파일 관계(`many`)의 새 파일은 보내지 않고 오류를 던진다(D8은 to-one만 올린다). 리소스 `meta`는 `record.meta`로 남아 화면이 `meta.downloadUrl`을 쓴다.
-- §7.4 예외: `files` 선언은 id 필터가 없다. 계약 `filter[id]`가 `files:read`를 요구하므로 커버 참조의 `getMany`는 `/files/{id}`를 병렬로 부른다.
+- §7.4 예외: `files` 선언은 id 필터가 없다. 계약 `filter[id]`가 `files:read`를 요구하므로 커버 참조의 `getMany`는 `/files/{id}`를 병렬로 부른다. `/files/{id}`는 소유자·`files:read`·참조 리소스 독자에게 열린다(G4).
+- 날짜 필터(D13): `listQuery`는 `Date` 필터 값(배열 안 포함)을 `toISOString()`으로 보낸다. ra `DateTimeInput`은 시간대 없는 `YYYY-MM-DDTHH:mm`을 내므로 audit-logs 기간 필터는 `parse={toIsoDateTime}`(`src/resources/audit-logs/choices.ts`)으로 브라우저 시간대의 UTC ISO(`…Z`)를 만든다. 계약 `filter[createdFrom/To]`는 `date-time`이다.
+- `meta.downloadUrl`은 ready 파일에만 있는 짧은 수명의 서명 URL이고 audit-logs `metadata`는 보안 기록이다. 둘 다 화면에만 보이며 로그·알림에 싣지 않는다.
 - fetch의 네트워크 오류(`TypeError`)는 `HttpError("ra.notification.http_error", 0)`이다.
 - 백엔드에 닿지 못하면 503 오류 문서다. 백엔드 오류 응답은 상태와 본문을 그대로 돌려준다.
 - BFF의 API 요청은 기본적으로 BFF 주소에서 나간다. 신뢰 ingress의 단일 주소를 넘기려면 [클라이언트 주소 배포](recipes/client-address.md)를 따른다.
@@ -404,7 +406,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
-- E2E 17개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개·역할 2개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+- E2E 19개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개·역할 2개·감사 로그 1개·파일 1개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
 
 ## 실행과 이미지
 
