@@ -133,7 +133,7 @@ it("RichTextField는 iframe·svg onload·on* 속성을 지운다", () => {
   expect(onAttributes(section)).toEqual([]);
 });
 
-it("RichTextField는 url()이 든 style 속성과 style 요소를 지우고 다른 style은 둔다", () => {
+it("RichTextField는 url()이 든 style 속성과 style 요소를 지우고 허용한 style은 둔다", () => {
   const section = html(
     '<p style="background:url(javascript:x())">a</p>' +
       '<p style="background-image: URL(https://evil.test/x.png)">b</p>' +
@@ -148,7 +148,7 @@ it("RichTextField는 url()이 든 style 속성과 style 요소를 지우고 다�
     null,
     null,
     null,
-    "text-align: center; color: rgb(1, 2, 3);",
+    "color: rgb(1, 2, 3); text-align: center;",
     null,
   ]);
   expect(section.querySelector("style")).toBeNull();
@@ -167,7 +167,7 @@ it("RichTextField는 화면을 덮는 피싱 폼을 무력화한다", () => {
   expect(section.querySelector("p")?.textContent).toBe("세션이 만료됐습니다");
 });
 
-it("RichTextField는 position·z-index·inset·top·left 선언만 지운다", () => {
+it("RichTextField는 position·z-index·inset·top·left 덮개 선언을 지운다", () => {
   const section = html(
     '<p style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99999;color:red">a</p>' +
       '<p style="position: absolute; inset: 0">b</p>' +
@@ -175,7 +175,7 @@ it("RichTextField는 position·z-index·inset·top·left 선언만 지운다", (
       '<p style="pos/**/ition:fixed">d</p>',
   );
   const styles = [...section.querySelectorAll("p")].map((p) => p.getAttribute("style"));
-  expect(styles).toEqual(["width: 100vw; height: 100vh; color: red;", null, null, null]);
+  expect(styles).toEqual(["color: red;", null, null, null]);
 });
 
 it("RichTextField는 transform·translate·scale·rotate·offset 덮개 선언을 지운다", () => {
@@ -185,7 +185,52 @@ it("RichTextField는 transform·translate·scale·rotate·offset 덮개 선언�
       '<p style="scale:5;rotate:10deg;offset-path:path(&quot;M0 0&quot;);offset-distance:10%">c</p>',
   );
   const styles = [...section.querySelectorAll("p")].map((p) => p.getAttribute("style"));
-  expect(styles).toEqual(["width: 100vw; height: 100vh; color: white;", null, null]);
+  expect(styles).toEqual(["color: white;", null, null]);
+});
+
+it("RichTextField는 outline·box-shadow·음수 margin·큰 border 덮개를 지운다", () => {
+  // Chromium에서 화면의 87–93%를 덮은 재리뷰 페이로드다.
+  const link = '<a href="https://evil.test/login">다시 로그인</a>';
+  const section = html(
+    `<p style="outline:100vmax solid white;width:400px;height:100px;background:white">${link}</p>` +
+      `<p style="box-shadow:0 0 0 100vmax white;opacity:.999;color:black">${link}</p>` +
+      `<p style="margin-top:-80vh;margin-left:-50vw;width:100vw;height:100vh;opacity:.999;isolation:isolate;will-change:transform;filter:opacity(1)">${link}</p>` +
+      `<p style="border:100vmax solid white;margin:-100vmax;opacity:.999">${link}</p>`,
+  );
+  const styles = [...section.querySelectorAll("p")].map((p) => p.getAttribute("style"));
+  // background 단축형은 허용한 background-color만 남는다.
+  expect(styles).toEqual(["background-color: white;", "color: black;", null, null]);
+  expect(section.querySelectorAll("a")).toHaveLength(4);
+});
+
+it("RichTextField style은 Tiptap이 내는 속성만 남긴다", () => {
+  const allowed =
+    "color: red; background-color: yellow; text-align: right; font-weight: bold; " +
+    "font-style: italic; text-decoration: underline; font-size: 2em; font-family: serif;";
+  const dropped = [
+    "width: 1em",
+    "height: 1em",
+    "margin: 0",
+    "padding: 0",
+    "border: 1em solid red",
+    "outline: 1em solid red",
+    "box-shadow: 0 0 0 1em red",
+    "opacity: 0.5",
+    "isolation: isolate",
+    "will-change: transform",
+    "filter: blur(1em)",
+    "display: block",
+    "float: left",
+    "clip-path: none",
+    "mix-blend-mode: multiply",
+  ];
+  const section = html(
+    `<p style="${allowed}">a</p>` +
+      `<p style="${dropped.join("; ")}">b</p>` +
+      '<p style="text-decoration-line: line-through">c</p>',
+  );
+  const styles = [...section.querySelectorAll("p")].map((p) => p.getAttribute("style"));
+  expect(styles).toEqual([allowed, null, "text-decoration-line: line-through;"]);
 });
 
 it("RichTextField는 purifyOptions를 넘기고 DOM이 없으면 원문을 그리지 않는다", () => {

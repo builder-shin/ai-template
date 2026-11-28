@@ -181,25 +181,26 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 원시 HTML 주입(`dangerouslySetInnerHTML` 속성·객체 키·대입, `innerHTML`·`outerHTML`, `insertAdjacentHTML`·`createContextualFragment`·`document.write`)을 화면 코드 전체에서 막는다. 예외는 파일 `src/admin/field/RichTextField.tsx` 하나다(D7).
 - 저장된 HTML은 신뢰하지 않으므로 DOMPurify 기본값과 react-admin보다 더 막는다. 사용자 `purifyOptions`는 그 위에 합치고, `FORBID_TAGS`는 기본 목록에 더해진다.
   - 요소: `style`(화면 전체 CSS), `form`·`input`·`button`·`select`·`textarea`·`option`·`fieldset`(화면을 덮는 가짜 로그인 폼). 안의 글자는 남는다.
-  - `style` 속성: `url(`·`image(`·`image-set(`, CSS 이스케이프(`\`)·주석(`/*`)이 들면 속성째 버린다. 외부 이미지는 `img`로 허용하므로 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
-  - `style` 선언: `position`·`z-index`·`inset`(`inset-*` 포함)·`top`·`right`·`bottom`·`left`와 위치 지정 없이 덮개를 옮기는 `transform`(`transform-*` 포함)·`translate`·`scale`·`rotate`·`offset`(`offset-*` 포함)을 지운다. `-webkit-`·`-moz-`·`-ms-`·`-o-` 접두 형태도 지운다. 정렬·색 같은 선언은 브라우저 CSS 파서가 다시 쓴 형태(`color: red;`)로 남고, 남는 선언이 없으면 속성을 버린다.
+  - `style` 속성: 값에 `url(`·`image(`·`image-set(`, CSS 이스케이프(`\`)·주석(`/*`)이 들면 속성째 버린다. 외부 이미지는 `img`로 허용하므로 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
+  - `style` 선언: 허용 목록이다. Tiptap 확장(D7)이 내는 `color`·`background-color`·`text-align`·`font-weight`·`font-style`·`text-decoration`·`text-decoration-line`·`font-size`·`font-family`만 브라우저 CSS 파서가 다시 쓴 형태(`color: red;`)로 남기고 나머지 선언은 모두 버린다. 금지 목록(position·transform…)으로는 outline·box-shadow·음수 margin·큰 border 덮개를 막지 못했다. 단축형은 허용한 속성만 남는다(`background: red` → `background-color: red;`). 남는 선언이 없으면 속성을 버린다.
+  - 본문 칸은 `src/app/rich-text.css`(`globals.css`가 가져온다)에서 `section.ra-rich-text { contain: paint; overflow: clip; isolation: isolate; position: relative; }`로 가둔다. 허용한 선언(큰 `font-size` 등)도 칸 밖을 그리거나 화면 위에 쌓이지 못한다.
   - 이 style 훅은 `sanitize` 한 번 동안만 DOMPurify 기본 인스턴스에 달고 바로 뗀다. 다른 코드의 DOMPurify 사용과 섞이지 않고 `removeAllHooks()`에도 풀리지 않는다.
   - 다른 코드가 `DOMPurify.setConfig()`를 부르면 DOMPurify가 호출별 설정을 무시하므로 위 `FORBID_TAGS`도 풀린다. 앱에서 `setConfig()`를 쓰지 않는다.
   - DOM이 없어 DOMPurify가 원문을 돌려줄 환경(서버 렌더)에서는 아무것도 그리지 않는다. admin은 `ssr: false`다.
 - `EmailField`·`UrlField`·`FileField`는 react-admin처럼 라우터를 거치지 않는 `<a>`다(Astryx `Link as="a"`). `UrlField`·`FileField`는 ra-core `getSafeUrl`로 스크립트 URL을 막는다. 막힌 링크는 href가 없어 Astryx가 링크 모양 버튼으로 그린다.
 
-| 부품           | 다른 점                                                                                                                                               |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BooleanField   | MUI Tooltip 대신 Astryx `Icon label`이 접근 이름이다. `TrueIcon`·`FalseIcon`은 Astryx 아이콘 이름이나 SVG 컴포넌트다(기본 `ra:true`·`ra:false`)       |
-| ChipField      | Astryx `Token size="sm"`이다                                                                                                                          |
-| NumberField    | `locales`가 없으면 브라우저 대신 현재 ra 로케일이다. 표가 읽는 `NumberField.textAlign`은 `right`다                                                    |
-| UrlField       | 앵커 속성은 `target`·`rel`만 받는다                                                                                                                   |
-| TextArrayField | MUI Chip·Stack props(`size`·`color`·`variant`·`direction`)가 없다. `HStack gap wrap` 안의 Astryx `Token`이다                                          |
-| RecordField    | 라벨은 Astryx `FieldLabel`(`isGroupLabel`)이다. `inline`은 `HStack`이고 라벨 최소 너비가 없다. `TypographyProps`·`sx`가 없다                          |
-| RichTextField  | 루트가 `Typography` 안의 `span`이 아니라 `section.ra-rich-text`다. 본문 서식은 Task 11의 `src/app/rich-text.css`가 맡는다                             |
-| FileField      | 목록은 `ul`(`VStack`)·`li`(`HStack`)다. 단일 값의 빈 자리 `div`를 그리지 않는다                                                                       |
-| ImageField     | `img` 대신 Astryx `Thumbnail src alt`다. `title` 속성이 없다                                                                                          |
-| LinearProgress | `timeout` 전에는 높이를 잡는 빈 `span` 대신 아무것도 그리지 않는다. 막대는 Astryx `ProgressBar isIndeterminate`이고 접근 이름은 `ra.page.loading`이다 |
+| 부품           | 다른 점                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BooleanField   | MUI Tooltip 대신 Astryx `Icon label`이 접근 이름이다. `TrueIcon`·`FalseIcon`은 Astryx 아이콘 이름이나 SVG 컴포넌트다(기본 `ra:true`·`ra:false`)          |
+| ChipField      | Astryx `Token size="sm"`이다                                                                                                                             |
+| NumberField    | `locales`가 없으면 브라우저 대신 현재 ra 로케일이다. 표가 읽는 `NumberField.textAlign`은 `right`다                                                       |
+| UrlField       | 앵커 속성은 `target`·`rel`만 받는다                                                                                                                      |
+| TextArrayField | MUI Chip·Stack props(`size`·`color`·`variant`·`direction`)가 없다. `HStack gap wrap` 안의 Astryx `Token`이다                                             |
+| RecordField    | 라벨은 Astryx `FieldLabel`(`isGroupLabel`)이다. `inline`은 `HStack`이고 라벨 최소 너비가 없다. `TypographyProps`·`sx`가 없다                             |
+| RichTextField  | 루트가 `Typography` 안의 `span`이 아니라 `section.ra-rich-text`다. 가두기 규칙은 `src/app/rich-text.css`에 있고 본문 서식은 Task 11이 같은 파일에 더한다 |
+| FileField      | 목록은 `ul`(`VStack`)·`li`(`HStack`)다. 단일 값의 빈 자리 `div`를 그리지 않는다                                                                          |
+| ImageField     | `img` 대신 Astryx `Thumbnail src alt`다. `title` 속성이 없다                                                                                             |
+| LinearProgress | `timeout` 전에는 높이를 잡는 빈 `span` 대신 아무것도 그리지 않는다. 막대는 Astryx `ProgressBar isIndeterminate`이고 접근 이름은 `ra.page.loading`이다    |
 
 ### 참조·반복 필드(M2 Task 6)
 

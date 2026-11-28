@@ -28,13 +28,21 @@ const forbiddenTags = [
   "option",
   "fieldset",
 ];
-// - style 속성의 CSS 안 URL(url()·image-set())과 그것을 숨기는 이스케이프(\)·주석. 외부 이미지는
-//   img로 허용하므로 이것은 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
+// - style 속성: 금지 목록으로는 덮개(outline·box-shadow·음수 margin·border…)를 다 막지 못한다.
+//   Tiptap 확장(D7)이 내는 선언만 남기고 나머지는 모두 버린다. 넘침은 rich-text.css의 containment가 자른다.
+const allowedStyleProperties = [
+  "color",
+  "background-color",
+  "text-align",
+  "font-weight",
+  "font-style",
+  "text-decoration",
+  "text-decoration-line",
+  "font-size",
+  "font-family",
+];
+// - 값에 CSS URL(url()·image()·image-set())이나 그것을 숨기는 이스케이프(\)·주석이 있으면 속성째 버린다.
 const unsafeStyle = /url\(|image(?:-set)?\(|\\|\/\*/i;
-// - 화면을 덮는 배치 선언. position·z-index·inset·top·right·bottom·left와, 위치 지정 없이도 쌓임
-//   맥락을 만들어 덮개를 옮기는 transform·translate·scale·rotate·offset(공급사 접두 포함). 정렬·색은 둔다.
-const overlayProperty =
-  /^(?:-(?:webkit|moz|ms|o)-)?(?:position|z-index|inset(?:-.*)?|top|right|bottom|left|transform(?:-.*)?|translate|scale|rotate|offset(?:-.*)?)$/;
 
 const filterStyle: UponSanitizeAttributeHook = (node, data) => {
   if (data.attrName !== "style") return;
@@ -42,12 +50,16 @@ const filterStyle: UponSanitizeAttributeHook = (node, data) => {
     data.keepAttr = false;
     return;
   }
-  // 브라우저 CSS 파서로 선언을 나눠 문자열·주석 경계를 직접 다루지 않는다.
-  const style = node.ownerDocument.createElement("p").style;
-  style.cssText = data.attrValue;
-  for (const name of [...style]) if (overlayProperty.test(name)) style.removeProperty(name);
-  if (style.length === 0) data.keepAttr = false;
-  else data.attrValue = style.cssText;
+  // 브라우저 CSS 파서로 읽고 허용한 속성만 새 선언으로 옮긴다. 문자열·주석 경계를 직접 다루지 않는다.
+  const parsed = node.ownerDocument.createElement("p").style;
+  parsed.cssText = data.attrValue;
+  const kept = node.ownerDocument.createElement("p").style;
+  for (const name of allowedStyleProperties) {
+    const value = parsed.getPropertyValue(name);
+    if (value) kept.setProperty(name, value);
+  }
+  if (kept.length === 0) data.keepAttr = false;
+  else data.attrValue = kept.cssText;
 };
 
 function sanitize(value: unknown, purifyOptions: PurifyOptions | undefined): string {

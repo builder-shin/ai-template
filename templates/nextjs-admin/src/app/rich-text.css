@@ -1,0 +1,9 @@
+/* RichTextField 본문(D7). 토큰(var(--*))만 쓰고 hex·px를 쓰지 않는다. */
+
+/* 저장된 HTML이 칸 밖을 그리거나 위에 쌓이지 못하게 가둔다. */
+section.ra-rich-text {
+  contain: paint;
+  overflow: clip;
+  isolation: isolate;
+  position: relative;
+}
