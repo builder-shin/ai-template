@@ -30,12 +30,13 @@ if (typeof window !== "undefined") {
   };
 }
 
-// jsdom의 <dialog>에는 showModal·close가 없다(Astryx AlertDialog가 쓴다).
+// jsdom의 <dialog>에는 show·showModal·close가 없다(Astryx AlertDialog·비모달 Drawer가 쓴다).
 const dialog = typeof window !== "undefined" ? window.HTMLDialogElement?.prototype : undefined;
 if (dialog && !dialog.showModal) {
   dialog.showModal = function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   };
+  dialog.show = dialog.showModal;
   dialog.close = function (this: HTMLDialogElement) {
     // 브라우저처럼 열린 dialog에서만 close 이벤트를 보낸다.
     if (!this.hasAttribute("open")) return;

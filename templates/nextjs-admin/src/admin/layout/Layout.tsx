@@ -1,6 +1,7 @@
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { AppBar, type AppBarProps } from "./AppBar";
+import { Inspector } from "../preferences/Inspector";
 import { Loading } from "./Loading";
 import { Menu, type MenuProps } from "./Menu";
 import { Sidebar, type SidebarProps } from "./Sidebar";
@@ -32,6 +33,7 @@ export function Layout({
       }
     >
       <Suspense fallback={<Loading />}>{children}</Suspense>
+      <Inspector />
     </AppShell>
   );
 }

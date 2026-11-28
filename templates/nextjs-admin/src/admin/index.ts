@@ -336,3 +336,32 @@ export {
   type QuoteButtonsProps,
 } from "./input/rich-text/buttons";
 export { InPlaceEditor, type InPlaceEditorProps } from "./input/InPlaceEditor";
+// M2 Task 16: 환경설정 편집기
+export {
+  Configurable,
+  ConfigurableClasses,
+  type ConfigurableProps,
+} from "./preferences/Configurable";
+export { FieldToggle, type FieldToggleProps } from "./preferences/FieldToggle";
+export {
+  FieldsSelector,
+  type FieldsSelectorProps,
+  type SelectableField,
+} from "./preferences/FieldsSelector";
+export { Inspector, InspectorClasses, type InspectorProps } from "./preferences/Inspector";
+export { InspectorButton, type InspectorButtonProps } from "./preferences/InspectorButton";
+export { InspectorRoot, type InspectorRootProps } from "./preferences/InspectorRoot";
+export {
+  PageTitleConfigurable,
+  type PageTitleConfigurableProps,
+} from "./layout/PageTitleConfigurable";
+export { PageTitleEditor, type PageTitleEditorProps } from "./layout/PageTitleEditor";
+export {
+  SimpleFormConfigurable,
+  type SimpleFormConfigurableColumn,
+  type SimpleFormConfigurableProps,
+} from "./form/SimpleFormConfigurable";
+export {
+  SimpleListConfigurable,
+  type SimpleListConfigurableProps,
+} from "./list/SimpleListConfigurable";
