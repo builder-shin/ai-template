@@ -13,6 +13,7 @@ import {
 } from "ra-core";
 import {
   Children,
+  cloneElement,
   Fragment,
   isValidElement,
   type ComponentType,
@@ -53,13 +54,18 @@ export interface DataTableProps<RecordType extends RaRecord = RaRecord> extends 
 const DefaultFoot = (_props: { children?: ReactNode }) => null;
 const defaultBulkActionButtons = <BulkDeleteButton />;
 
-/** Fragment 안의 열을 펼친다. 로딩 칸 수·순서·열 선택기가 같은 열 목록을 쓴다(D23). */
-function flattenColumns(children: ReactNode): ReactNode[] {
-  return Children.toArray(children).flatMap((child) =>
-    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
-      ? flattenColumns(child.props.children)
-      : [child],
-  );
+/**
+ * Fragment 안의 열을 펼친다. 로딩 칸 수·순서·열 선택기가 같은 열 목록을 쓴다(D23).
+ * Children.toArray는 Fragment마다 키를 .0부터 다시 매기므로 바깥 키를 앞에 붙여 겹치지 않게 한다.
+ */
+function flattenColumns(children: ReactNode, prefix = ""): ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [child];
+    const key = `${prefix}${String(child.key)}`;
+    return child.type === Fragment
+      ? flattenColumns(child.props.children, `${key}/`)
+      : [prefix ? cloneElement(child, { key }) : child];
+  });
 }
 
 // columnRanks[rank]의 열이 rank 자리에 온다(react-admin reorderChildren).

@@ -72,14 +72,12 @@ it("위·아래 버튼으로 열 순서를 바꾼다", async () => {
   const { store, user } = setup();
 
   await openSelector(user);
-  const [moveIdDown] = screen.getAllByRole("button", { name: "아래로 이동", hidden: true });
-  await user.click(moveIdDown!);
+  await user.click(screen.getByRole("button", { name: "아래로 이동 (Id)", hidden: true }));
   await waitFor(() => expect(headers()).toEqual(["제목", "Id", "Author"]));
   // react-admin처럼 옮긴 두 열까지만 순서를 적는다.
   expect(store.getItem("posts.datatable_columnRanks")).toEqual([1, 0]);
 
-  const moveAuthorUp = screen.getAllByRole("button", { name: "위로 이동", hidden: true })[2]!;
-  await user.click(moveAuthorUp);
+  await user.click(screen.getByRole("button", { name: "위로 이동 (Author)", hidden: true }));
   await waitFor(() => expect(headers()).toEqual(["제목", "Author", "Id"]));
 });
 
@@ -87,7 +85,7 @@ it("초기화는 숨김과 순서를 기본으로 돌린다", async () => {
   const { store, user } = setup();
 
   const title = await openSelector(user);
-  await user.click(screen.getAllByRole("button", { name: "아래로 이동", hidden: true })[0]!);
+  await user.click(screen.getByRole("button", { name: "아래로 이동 (Id)", hidden: true }));
   await waitFor(() => expect(headers()).toEqual(["제목", "Id", "Author"]));
   await user.click(title);
   await waitFor(() => expect(headers()).toEqual(["Id", "Author"]));

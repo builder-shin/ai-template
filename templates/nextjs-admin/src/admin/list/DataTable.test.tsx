@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import type { ReactNode } from "react";
 import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
 import {
+  BulkActionsToolbar,
   DataTable,
   DataTableBody,
   List,
@@ -23,7 +24,11 @@ import {
   type Store,
 } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 // resources.posts.* 키는 Task 13이 앱 카탈로그에 더한다. 여기서는 테스트가 직접 준다(F8).
 const messages: Record<string, string> = {
@@ -50,14 +55,14 @@ function setup(
   columns: ReactNode,
   list: { filterDefaultValues?: Record<string, unknown> } = {},
   table: Omit<DataTableProps, "children"> = {},
-  options: { store?: Store; pending?: boolean } = {},
+  options: { store?: Store; pending?: boolean; total?: number } = {},
 ) {
   const getList = vi.fn(async (_resource: string, params: { filter?: Record<string, unknown> }) =>
     options.pending
       ? new Promise(() => {})
       : params.filter && Object.keys(params.filter).length > 0
         ? { data: [], total: 0 }
-        : { data: rows, total: rows.length },
+        : { data: rows, total: options.total ?? rows.length },
   ) as never;
   renderAdmin(
     <ResourceDefinitionContextProvider
@@ -260,6 +265,7 @@ it("머리 체크박스는 이 쪽의 선택 가능한 행만 고른다", async 
 });
 
 it("로딩 Skeleton 열 수는 Fragment 안의 열까지 센다", async () => {
+  vi.useFakeTimers();
   setup(
     <>
       <DataTable.Col source="title" />
@@ -274,9 +280,58 @@ it("로딩 Skeleton 열 수는 Fragment 안의 열까지 센다", async () => {
   );
 
   // react-admin처럼 1초가 지난 뒤에 보인다. 선택 칸 하나와 열 셋이다.
-  const rowsShown = await screen.findAllByRole("row", {}, { timeout: 2000 });
+  await act(() => vi.advanceTimersByTimeAsync(900));
+  expect(screen.queryAllByRole("row")).toHaveLength(0);
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  const rowsShown = screen.getAllByRole("row");
   expect(within(rowsShown[0]!).getAllByRole("columnheader")).toHaveLength(4);
   expect(within(rowsShown[1]!).getAllByRole("cell")).toHaveLength(4);
+});
+
+it("Fragment 안의 열도 데이터 행에 그리고 React 키가 겹치지 않는다", async () => {
+  const consoleError = vi.spyOn(console, "error");
+  setup(
+    <>
+      <DataTable.Col source="title" />
+      <>
+        <DataTable.Col source="status" />
+        <DataTable.Col source="views" />
+      </>
+    </>,
+    {},
+    { bulkActionButtons: false },
+  );
+
+  await screen.findByText("첫 글");
+  expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+    "제목",
+    "상태",
+    "Views",
+  ]);
+  expect(within(bodyRow("첫 글")).getAllByRole("cell")).toHaveLength(3);
+  const keyErrors = consoleError.mock.calls.filter((call) =>
+    call.some((arg) => String(arg).includes("same key")),
+  );
+  expect(keyErrors).toEqual([]);
+});
+
+it("BulkActionsToolbar는 기본으로 SelectAllButton을 두고 selectAllButton={false}면 없다", async () => {
+  const { user } = setup(<DataTable.Col source="title" />, {}, {}, { total: 5 });
+
+  await user.click(await screen.findByRole("checkbox", { name: "모두 선택" }));
+  expect(await screen.findByText("2개 선택됨")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "모두 선택" })).toBeTruthy();
+  cleanup();
+
+  const other = setup(
+    <DataTable.Col source="title" />,
+    {},
+    { bulkActionsToolbar: <BulkActionsToolbar selectAllButton={false} /> },
+    { total: 5 },
+  );
+  await other.user.click(await screen.findByRole("checkbox", { name: "모두 선택" }));
+  expect(await screen.findByText("2개 선택됨")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "모두 선택" })).toBeNull();
 });
 
 function MyRow({ children }: DataTableRowProps) {

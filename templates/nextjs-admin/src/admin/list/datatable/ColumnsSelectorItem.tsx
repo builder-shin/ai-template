@@ -63,6 +63,7 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
   const isColumnHidden = hiddenColumns.includes(sourceOrLabel);
   const index = visible.indexOf(columnRank);
   const moveTo = (to: number | undefined) => to != null && move(columnRank, to);
+  // ra에는 없는 버튼이다. 항목마다, 그리고 Astryx 순서 바꾸기 안내 버튼과 이름이 겹치지 않게 열 이름을 붙인다.
 
   return (
     <ListItem
@@ -83,7 +84,7 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
       endContent={
         <HStack gap={0.5}>
           <IconButton
-            label={translate("ra.action.move_up")}
+            label={`${translate("ra.action.move_up")} (${fieldLabel})`}
             icon={<Icon icon="ra:up" />}
             variant="ghost"
             size="sm"
@@ -91,7 +92,7 @@ export function ColumnsSelectorItem(props: DataTableColumnProps) {
             onClick={() => moveTo(visible[index - 1])}
           />
           <IconButton
-            label={translate("ra.action.move_down")}
+            label={`${translate("ra.action.move_down")} (${fieldLabel})`}
             icon={<Icon icon="ra:down" />}
             variant="ghost"
             size="sm"
