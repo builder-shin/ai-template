@@ -185,3 +185,29 @@ export {
 export { ReferenceInput, type ReferenceInputProps } from "./input/ReferenceInput";
 export { ReferenceArrayInput, type ReferenceArrayInputProps } from "./input/ReferenceArrayInput";
 export { ReferenceError, type ReferenceErrorProps } from "./input/ReferenceError";
+export { ArrayInput, type ArrayInputProps } from "./input/ArrayInput/ArrayInput";
+export {
+  SimpleFormIterator,
+  type SimpleFormIteratorProps,
+} from "./input/ArrayInput/SimpleFormIterator";
+export {
+  SimpleFormIteratorItem,
+  type SimpleFormIteratorGetItemLabelFunc,
+  type SimpleFormIteratorItemProps,
+} from "./input/ArrayInput/SimpleFormIteratorItem";
+export { AddItemButton, type AddItemButtonProps } from "./input/ArrayInput/AddItemButton";
+export { RemoveItemButton, type RemoveItemButtonProps } from "./input/ArrayInput/RemoveItemButton";
+export { ReOrderButtons, type ReOrderButtonsProps } from "./input/ArrayInput/ReOrderButtons";
+export { TranslatableInputs, type TranslatableInputsProps } from "./input/TranslatableInputs";
+export {
+  TranslatableInputsTab,
+  type TranslatableInputsTabProps,
+} from "./input/TranslatableInputsTab";
+export {
+  TranslatableInputsTabs,
+  type TranslatableInputsTabsProps,
+} from "./input/TranslatableInputsTabs";
+export {
+  TranslatableInputsTabContent,
+  type TranslatableInputsTabContentProps,
+} from "./input/TranslatableInputsTabContent";

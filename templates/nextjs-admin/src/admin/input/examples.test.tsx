@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 입력 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
 import { afterEach, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import {
@@ -10,6 +10,7 @@ import {
   renderAdminApp,
 } from "../../../scripts/test/admin-render";
 import {
+  ArrayInput,
   AutocompleteArrayInput,
   AutocompleteInput,
   BooleanInput,
@@ -29,9 +30,11 @@ import {
   Resource,
   SelectArrayInput,
   SimpleForm,
+  SimpleFormIterator,
   TextArrayInput,
   TextInput,
   TimeInput,
+  TranslatableInputs,
 } from "..";
 
 afterEach(() => {
@@ -342,4 +345,130 @@ it("ReferenceArrayInput 문서 예제: 글의 태그를 토큰으로 보인다",
   expect((await screen.findAllByText("react")).length).toBeGreaterThan(0);
   expect(screen.getAllByText("svelte").length).toBeGreaterThan(0);
   expect(screen.queryByText("vue")).toBeNull();
+});
+
+const order = {
+  id: 1,
+  date: "2022-08-30",
+  customer: "John Doe",
+  items: [
+    { name: "Office Jeans", price: 45.99, quantity: 1 },
+    { name: "Black Elegance Jeans", price: 69.99, quantity: 2 },
+    { name: "Slim Fit Jeans", price: 55.99, quantity: 1 },
+  ],
+};
+
+/** 문서의 OrderEdit을 orders 리소스로 그린다. */
+function renderOrderEdit(OrderEdit: () => ReactNode) {
+  const dataProvider = memoryDataProvider({ orders: [structuredClone(order)] });
+  renderAdminApp(<Resource name="orders" edit={OrderEdit} list={() => <p>orders list</p>} />, {
+    dataProvider,
+    path: "/orders/1",
+  });
+  return { dataProvider, user: userEvent.setup() };
+}
+
+const textValues = () =>
+  screen.getAllByRole("textbox").map((input) => (input as HTMLInputElement).value);
+
+it("ArrayInput 문서 예제: 주문 항목을 한 줄씩 보이고 지운 결과를 저장한다", async () => {
+  const OrderEdit = () => (
+    <Edit>
+      <SimpleForm>
+        <TextInput source="customer" />
+        <DateInput source="date" />
+        <ArrayInput source="items">
+          <SimpleFormIterator inline>
+            <TextInput source="name" helperText={false} />
+            <NumberInput source="price" helperText={false} />
+            <NumberInput source="quantity" helperText={false} />
+          </SimpleFormIterator>
+        </ArrayInput>
+      </SimpleForm>
+    </Edit>
+  );
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  const { dataProvider, user } = renderOrderEdit(OrderEdit);
+  const update = vi.spyOn(dataProvider, "update");
+
+  expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+  expect(textValues()).toEqual([
+    "John Doe",
+    "Office Jeans",
+    "Black Elegance Jeans",
+    "Slim Fit Jeans",
+  ]);
+  await user.click(screen.getAllByRole("button", { name: "제거" })[2]!);
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+
+  // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText("orders list")).toBeTruthy();
+  await act(async () => {
+    vi.advanceTimersByTime(4000);
+  });
+  vi.useRealTimers();
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      "orders",
+      expect.objectContaining({
+        data: expect.objectContaining({ items: order.items.slice(0, 2) }),
+      }),
+    ),
+  );
+});
+
+it("SimpleFormIterator 문서 예제: inline 없이 입력을 줄마다 두고 항목을 더한다", async () => {
+  const OrderEdit = () => (
+    <Edit>
+      <SimpleForm>
+        <TextInput source="customer" />
+        <DateInput source="date" />
+        <ArrayInput source="items">
+          <SimpleFormIterator>
+            <TextInput source="name" />
+            <NumberInput source="price" />
+            <NumberInput source="quantity" />
+          </SimpleFormIterator>
+        </ArrayInput>
+      </SimpleForm>
+    </Edit>
+  );
+  const { user } = renderOrderEdit(OrderEdit);
+
+  expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getAllByRole("spinbutton")).toHaveLength(6);
+  await user.click(screen.getByRole("button", { name: "추가" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  expect(textValues().at(-1)).toBe("");
+});
+
+it("TranslatableInputs 문서 예제: 로케일 탭마다 name·description을 보인다", async () => {
+  // RichTextInput은 M2 Task 11에서 생긴다. 그때까지 description은 TextInput으로 둔다.
+  const user = renderInForm(
+    <TranslatableInputs locales={["en", "fr"]}>
+      <TextInput source="name" />
+      <TextInput source="description" />
+    </TranslatableInputs>,
+    {
+      id: 1234,
+      name: { en: "White trousers", fr: "Pantalon blanc" },
+      description: {
+        en: "Slim fit trousers for every day use",
+        fr: "Pantalon ajusté pour un usage quotidien",
+      },
+    },
+  );
+
+  // defaultLocale이 없으면 화면 로케일(ko)을 고르므로 locales에 없는 동안 탭이 고르지 않은 채다.
+  await user.click(screen.getByRole("tab", { name: "Fr" }));
+  const panel = screen.getByRole("tabpanel");
+  expect(panel.id).toBe("translatable-content-fr");
+  expect(
+    within(panel)
+      .getAllByRole("textbox")
+      .map((input) => (input as HTMLInputElement).value),
+  ).toEqual(["Pantalon blanc", "Pantalon ajusté pour un usage quotidien"]);
 });

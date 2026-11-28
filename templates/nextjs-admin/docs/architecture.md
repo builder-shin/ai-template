@@ -251,6 +251,20 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - SelectInput·SelectArrayInput의 생성 항목은 선택지 끝의 문자열 옵션이다. `createLabel`이 요소면 글자가 비고, `createHintValue` 안내 항목은 없다.
 - 생성 대화상자는 ra처럼 사용자의 `create` 요소가 그린다(문서 예제의 MUI `Dialog`는 Astryx `Dialog`로 바꾼다).
 
+### 배열·번역 입력(M2 Task 9)
+
+| 부품                         | 다른 점                                                                                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ArrayInput                   | MUI FormControl·InputLabel 대신 Astryx `Field`(`isGroupLabel`)다. `helperText`는 라벨 아래 `description`(MUI는 목록 아래)이고, 배열 오류(`root`)는 `status`다. `margin`·`variant`·MUI FormControl props가 없다 |
+| SimpleFormIterator           | MUI `ul`/`li` 대신 `VStack role="list"`와 항목마다 `Card role="listitem"`이다. 버튼 줄은 hover 때만 보이지 않고 늘 보인다. `fullWidth`는 받지만 쓰지 않고 `sx`·`RaSimpleFormIterator-*` class가 없다           |
+| SimpleFormIteratorItem       | Card 안의 `HStack`에 순번(`Text type="supporting"`)·입력(`inline`이면 줄바꿈하는 `HStack`, 아니면 `VStack`)·버튼을 둔다. 작은 화면에서 세로로 바뀌지 않는다                                                    |
+| 전체 지우기                  | ra와 같이 `Confirm`(`ra.action.clear_array_input`·`ra.message.clear_array_input`) 뒤에 비운다. 아이콘은 `ra:clear`(lucide `CircleX`)다. `ClearArrayButton`은 react-admin처럼 따로 내지 않는다                  |
+| AddItemButton 등             | `IconButtonWithTooltip`(`ra:add`·`ra:remove`·`ra:up`·`ra:down`)이고 MUI `color`가 없다. 끝 항목의 이동 버튼은 Astryx 방식대로 `aria-disabled`다                                                                |
+| TranslatableInputs           | MUI AppBar·Tabs 대신 Astryx `TabList role="tablist"`다. `margin`·`sx`·`StackProps`가 없고 `fullWidth`는 받지만 쓰지 않는다. ra와 같이 `defaultLocale`이 없으면 화면 로케일을 고른다                            |
+| TranslatableInputsTab        | 오류 class 대신 오류가 있는 로케일 탭의 `endContent`에 `StatusDot variant="error"`(라벨 `ra.message.invalid_form`)를 단다                                                                                      |
+| TranslatableInputsTabs       | `TabsProps`(MUI)가 없다                                                                                                                                                                                        |
+| TranslatableInputsTabContent | 고르지 않은 로케일도 그려 두고 숨긴다(폼 그룹의 검증·오류 점이 이어진다). Astryx 스택의 `display`가 `hidden`을 덮으므로 display를 정하지 않는 `section`이 `hidden`을 맡는다. 레이아웃은 그 안의 `VStack`이다   |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
