@@ -41,6 +41,18 @@ export async function translator(locale: "ko" | "en" = "ko") {
   return provider.translate;
 }
 
+/** 언어 메뉴의 이름은 앱 i18nProvider의 `getLocales()`와 같은 목록에서 읽는다. */
+export async function localeName(locale: "ko" | "en") {
+  const { locales } = await withTestHooks(() => import("../src/providers/i18n"));
+  return locales.find((entry) => entry.locale === locale)!.name;
+}
+
+/** Astryx 내부 문구(쪽 버튼 등)는 Admin이 쓰는 Astryx 한국어 모듈에서 읽는다. */
+export async function astryxKo(key: string) {
+  const { default: catalog } = await import("@astryxdesign/core/locales/ko-KR.generated.js");
+  return (catalog as Record<string, string>)[key]!;
+}
+
 function accountOptions(request: APIRequestContext) {
   const name = targetName();
   const env = targetEnvironment(name);

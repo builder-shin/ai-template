@@ -27,6 +27,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 | 경로                   | 내용                                                                                                                                                         |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/admin/`           | 화면층. react-admin 5.15.7과 같은 이름·props의 Astryx 부품. 화면은 `@/admin`만 가져온다                                                                      |
+| `src/admin/parity/`    | react-admin 5.15.7 1:1 목록 JSON과 진입점·문서 예제 대조 테스트. 이름을 더하거나 빼면 [아키텍처](docs/architecture.md#11-목록)를 따른다                      |
 | `src/providers/`       | ra-core의 dataProvider(JSON:API)·authProvider·i18nProvider와 리소스 선언 `defineResource`                                                                    |
 | `src/resources/`       | 리소스 선언과 화면. 글 골든 `posts/`, 사용자 관리 `users/`, 역할·권한 `roles/`·`permissions/`, 감사 로그 `audit-logs/`, 파일 `files/`. `index.ts`에 등록한다 |
 | `src/bff/`             | 서버 전용 BFF. 허용 경로 `routes.ts`, 세션·출처·로케일·오류                                                                                                  |

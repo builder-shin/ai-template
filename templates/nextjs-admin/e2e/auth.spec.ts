@@ -1,4 +1,13 @@
-import { admin, expect, login, member, sessionCookieName, test, translator } from "./fixtures";
+import {
+  admin,
+  expect,
+  localeName,
+  login,
+  member,
+  sessionCookieName,
+  test,
+  translator,
+} from "./fixtures";
 
 test("관리자는 로그인하면 글 목록으로 가고 로그아웃하면 로그인 화면으로 돌아간다", async ({
   request,
@@ -63,8 +72,8 @@ test("English를 고르면 메뉴와 목록 문구가 영어로 바뀐다", asyn
   const { account } = await admin(request);
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  await page.getByRole("button", { name: "한국어", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
+  await page.getByRole("button", { name: await localeName("ko"), exact: true }).click();
+  await page.getByRole("menuitemradio", { name: await localeName("en"), exact: true }).click();
   await expect(
     page.getByRole("link", { name: en("resources.posts.name", { smart_count: 2 }), exact: true }),
   ).toBeVisible();

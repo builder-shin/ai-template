@@ -1,6 +1,6 @@
 # 관리 E2E
 
-- 기본 대상은 실제 목이다. headless Chromium을 쓰고, 요소는 역할과 접근 가능한 이름으로 찾는다. 화면 문구는 `translator()`로 앱 i18nProvider 카탈로그에서 읽는다(기본 ko).
+- 기본 대상은 실제 목이다. headless Chromium을 쓰고, 요소는 역할과 접근 가능한 이름으로 찾는다. 화면 문구는 `translator()`로 앱 i18nProvider 카탈로그에서 읽는다(기본 ko). Astryx 내부 문구(쪽 버튼 등)는 `astryxKo(키)`로 Admin이 쓰는 Astryx 한국어 모듈에서, 언어 메뉴 이름은 `localeName()`으로 i18nProvider의 로케일 목록에서 읽는다. 하드코딩한 화면 문구를 쓰지 않는다(D23). 계정 이름·권한 설명처럼 서버 데이터인 문자열은 그대로 쓴다.
 - admin은 운영 빌드·포트 3101, 목은 4111이다. `test:e2e`가 시작한 서버만 종료한다. 기존 서버는 재사용하지 않는다.
 - 테스트는 19개다.
   - `auth.spec.ts` 5개: 로그인 뒤 글 목록과 로그아웃, 관리 권한 없는 계정의 거절(`auth.noAdminAccess`, 세션 쿠키 없음), httpOnly 세션 쿠키, 다른 출처 상태 변경의 403, English 전환

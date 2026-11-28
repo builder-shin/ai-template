@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { admin, expect, login, test, translator } from "./fixtures";
+import { admin, astryxKo, expect, login, test, translator } from "./fixtures";
 import { mockOrigin, targetName } from "./targets";
 
 type Owner = Awaited<ReturnType<typeof admin>>["owner"];
@@ -43,7 +43,7 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
   await expect(rows(page, prefix)).toHaveCount(10);
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);
-  await page.getByRole("button", { name: "다음 페이지로 이동" }).click();
+  await page.getByRole("button", { name: await astryxKo("@astryx.pagination.next") }).click();
   await expect(rows(page, prefix)).toHaveCount(1);
   await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
 

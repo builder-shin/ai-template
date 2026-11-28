@@ -4,12 +4,6 @@ import { describe, expect, it } from "vitest";
 import * as admin from "../index";
 import list from "./react-admin-5.15.7.json";
 
-// 아직 @/admin이 내지 않는 1:1 이름이다. 각 Task가 이름을 내면서 자기 줄을 지운다(D3).
-const pendingNames: string[] = [];
-
-// 문서 예제 테스트가 아직 없는 컴포넌트다(D4). 예제를 더하면서 이름을 지운다.
-const pendingExamples: string[] = [];
-
 const entry = admin as Record<string, unknown>;
 const listed = [...list.components, ...list.hooks, ...list.exports];
 const adminDir = join(import.meta.dirname, "..");
@@ -21,24 +15,10 @@ const hasExample = (name: string, sources: string[]) =>
   sources.some((source) => source.includes(`"${name} 문서 예제`));
 const missingExamples = (names: string[], sources = testSources) =>
   names.filter((name) => !hasExample(name, sources));
-// pendingNames에 남은 컴포넌트는 아직 내지 않아 검사하지 않는다.
-const exampleTargets = list.components.filter(
-  (name) => !pendingNames.includes(name) && !pendingExamples.includes(name),
-);
 
 describe("react-admin 5.15.7 1:1 목록", () => {
-  it("1:1 목록의 이름은 pendingNames를 빼고 모두 @/admin에서 나온다", () => {
-    for (const name of listed.filter((name) => !pendingNames.includes(name))) {
-      expect(entry[name], name).toBeDefined();
-    }
-  });
-
-  it("pendingNames의 이름은 목록에 있고 아직 @/admin에 없다", () => {
-    expect(new Set(pendingNames).size).toBe(pendingNames.length);
-    for (const name of pendingNames) {
-      expect(listed, name).toContain(name);
-      expect(entry[name], name).toBeUndefined();
-    }
+  it("1:1 목록의 이름은 모두 @/admin에서 나온다", () => {
+    for (const name of listed) expect(entry[name], name).toBeDefined();
   });
 
   it("제외한 이름은 목록에 없고 이유가 비어 있지 않다", () => {
@@ -64,26 +44,9 @@ describe("react-admin 5.15.7 1:1 목록", () => {
     ]).toEqual([130, 60, 135, 98]);
   });
 
-  it("컴포넌트는 pendingNames·pendingExamples·예제 검사 대상으로 겹치지 않게 나뉜다", () => {
-    expect(new Set(pendingExamples).size).toBe(pendingExamples.length);
-    for (const name of pendingExamples) {
-      expect(list.components, name).toContain(name);
-      expect(pendingNames, name).not.toContain(name);
-    }
-    const pendingComponents = list.components.filter((name) => pendingNames.includes(name));
-    expect(exampleTargets.length + pendingComponents.length + pendingExamples.length).toBe(
-      list.components.length,
-    );
-  });
-
-  it("문서 색인 컴포넌트는 문서 예제 테스트가 있다", () => {
+  it("문서 색인 컴포넌트는 모두 문서 예제 테스트가 있다(D4)", () => {
     expect(testSources.length).toBeGreaterThan(0);
-    expect(exampleTargets.length).toBeGreaterThan(0);
-    expect(missingExamples(exampleTargets)).toEqual([]);
-  });
-
-  it("pendingExamples의 이름은 아직 문서 예제 테스트가 없다", () => {
-    expect(missingExamples(pendingExamples)).toEqual(pendingExamples);
+    expect(missingExamples(list.components)).toEqual([]);
   });
 
   it("대조: 예제가 없는 이름은 찾지 못하고, 정확한 제목만 찾는다", () => {
