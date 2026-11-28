@@ -13,6 +13,7 @@ import {
   type UseUpdateOptions,
 } from "ra-core";
 import { useReducer, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
+import { isDeepEqual } from "../core/isDeepEqual";
 import { TextField } from "../field/TextField";
 import { TextInput } from "./TextInput";
 
@@ -49,19 +50,6 @@ const reducer = (_: InPlaceEditorValue, action: InPlaceEditorAction): InPlaceEdi
       return { state: "reading" };
   }
 };
-
-/** lodash isEqual 대신 폼 값(원시값·배열·객체·Date)만 깊게 비교한다. */
-function isDeepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  return keys.every((key) =>
-    isDeepEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-  );
-}
 
 /**
  * 값을 보이다가 누르면 편집 입력으로 바뀐다. Enter·바깥 누르기에 저장하고 Esc에 취소한다.

@@ -12,6 +12,7 @@ import {
   type GetListParams,
   type I18nProvider,
   type RaRecord,
+  type Store,
 } from "@/admin";
 import { createI18nProvider } from "@/providers/i18n";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
@@ -28,6 +29,7 @@ export interface RenderAdminOptions {
   authProvider?: AuthProvider;
   i18nProvider?: I18nProvider;
   initialEntries?: string[];
+  store?: Store;
 }
 
 /** 화면 부품을 메모리 라우터·store와 Astryx provider 안에 그린다. */
@@ -38,7 +40,7 @@ export function renderAdmin(ui: ReactElement, options: RenderAdminOptions = {}) 
       <AdminContext
         dataProvider={options.dataProvider ?? testDataProvider()}
         i18nProvider={options.i18nProvider ?? createI18nProvider()}
-        store={memoryStore()}
+        store={options.store ?? memoryStore()}
         theme={testTheme}
         {...(authProvider ? { authProvider } : {})}
       >

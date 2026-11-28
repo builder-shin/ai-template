@@ -5,16 +5,23 @@ import {
 } from "@astryxdesign/core/DropdownMenu";
 import { Icon } from "@astryxdesign/core/Icon";
 import {
+  extractValidSavedQueries,
   useFilterContext,
   useListContext,
+  useNavigate,
   useResourceContext,
+  useSavedQueries,
   useTranslate,
   useTranslateLabel,
 } from "ra-core";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import { isValidElement, useState, type ReactElement, type ReactNode } from "react";
+import { isDeepEqual } from "../../core/isDeepEqual";
+import { AddSavedQueryDialog } from "./AddSavedQueryDialog";
+import { RemoveSavedQueryDialog } from "./RemoveSavedQueryDialog";
 
 export interface FilterButtonProps {
   className?: string;
+  disableSaveQuery?: boolean;
   filters?: ReactNode[];
   label?: string;
   resource?: string;
@@ -28,9 +35,18 @@ type FilterElement = ReactElement<{
   disabled?: boolean;
 }>;
 
-/** alwaysOn이 아닌 필터를 보이게 하거나 숨기는 메뉴. 저장한 쿼리는 없다. */
+// @marmelab/query-string stringify 대신 쓴다. undefined 값은 뺀다.
+const toSearch = (params: Record<string, unknown>) =>
+  new URLSearchParams(
+    Object.entries(params).flatMap(([key, value]) =>
+      value === undefined ? [] : [[key, String(value)]],
+    ),
+  ).toString();
+
+/** alwaysOn이 아닌 필터를 보이게 하거나 숨기고, 저장한 쿼리를 적용·저장·지우는 메뉴 */
 export function FilterButton({
   className,
+  disableSaveQuery,
   filters: filtersProp,
   label = "ra.action.add_filter",
   ...props
@@ -38,13 +54,31 @@ export function FilterButton({
   const filters = useFilterContext() || filtersProp;
   const resource = useResourceContext(props);
   const translate = useTranslate();
+  if (!resource && !disableSaveQuery) {
+    throw new Error(
+      "<FilterButton> must be called inside a ResourceContextProvider, or must provide a resource prop",
+    );
+  }
+  const [savedQueries] = useSavedQueries(resource || "");
+  const navigate = useNavigate();
   const {
     displayedFilters = {},
     filterValues,
+    perPage,
     setFilters,
     showFilter,
     hideFilter,
+    sort,
   } = useListContext();
+  const [addSavedQueryDialogOpen, setAddSavedQueryDialogOpen] = useState(false);
+  const [removeSavedQueryDialogOpen, setRemoveSavedQueryDialogOpen] = useState(false);
+  const hasFilterValues = !isDeepEqual(filterValues, {});
+  const validSavedQueries = extractValidSavedQueries(savedQueries);
+  const isCurrentQuery = (value: unknown) =>
+    isDeepEqual(value, { filter: filterValues, sort, perPage, displayedFilters });
+  const hasSavedCurrentQuery = validSavedQueries.some((savedQuery) =>
+    isCurrentQuery(savedQuery.value),
+  );
   if (filters === undefined) {
     throw new Error("The <FilterButton> component requires the <List filters> prop to be set");
   }
@@ -52,39 +86,90 @@ export function FilterButton({
     (filter): filter is FilterElement =>
       isValidElement<FilterElement["props"]>(filter) && !filter.props.alwaysOn,
   );
-  const hasFilterValues = Object.keys(filterValues).length > 0;
-  if (togglable.length === 0 && !hasFilterValues) return null;
+  if (togglable.length === 0 && validSavedQueries.length === 0 && !hasFilterValues) return null;
 
   return (
-    <DropdownMenu
-      button={{
-        label: translate(label, { _: label }),
-        icon: <Icon icon="funnel" />,
-        variant: "ghost",
-        ...(className ? { className } : {}),
-      }}
-    >
-      {togglable.map((filter) => (
-        <FilterButtonMenuItem
-          key={filter.props.source}
-          filter={filter}
-          displayed={!!displayedFilters[filter.props.source]}
-          onShow={({ source, defaultValue }) =>
-            showFilter(source, defaultValue === "" ? undefined : defaultValue)
-          }
-          onHide={({ source }) => hideFilter(source)}
-          {...(resource ? { resource } : {})}
-        />
-      ))}
-      {hasFilterValues && <DropdownMenuDivider />}
-      {hasFilterValues && (
-        <DropdownMenuItem
-          icon="close"
-          label={translate("ra.action.remove_all_filters", { _: "Remove all filters" })}
-          onClick={() => setFilters({}, {})}
-        />
+    <>
+      <DropdownMenu
+        button={{
+          label: translate(label, { _: label }),
+          icon: <Icon icon="funnel" />,
+          variant: "ghost",
+          ...(className ? { className } : {}),
+        }}
+      >
+        {togglable.map((filter) => (
+          <FilterButtonMenuItem
+            key={filter.props.source}
+            filter={filter}
+            displayed={!!displayedFilters[filter.props.source]}
+            onShow={({ source, defaultValue }) =>
+              showFilter(source, defaultValue === "" ? undefined : defaultValue)
+            }
+            onHide={({ source }) => hideFilter(source)}
+            {...(resource ? { resource } : {})}
+          />
+        ))}
+        {(hasFilterValues || validSavedQueries.length > 0) && <DropdownMenuDivider />}
+        {validSavedQueries.map((savedQuery, index) =>
+          isCurrentQuery(savedQuery.value) ? (
+            <DropdownMenuItem
+              key={index}
+              icon="ra:remove"
+              label={translate("ra.saved_queries.remove_label_with_name", {
+                _: 'Remove query "%{name}"',
+                name: savedQuery.label,
+              })}
+              onClick={() => setRemoveSavedQueryDialogOpen(true)}
+            />
+          ) : (
+            <DropdownMenuItem
+              key={index}
+              icon="ra:savedQuery"
+              label={savedQuery.label}
+              onClick={() =>
+                navigate({
+                  search: toSearch({
+                    filter: JSON.stringify(savedQuery.value.filter),
+                    sort: savedQuery.value.sort?.field,
+                    order: savedQuery.value.sort?.order,
+                    page: 1,
+                    perPage: savedQuery.value.perPage,
+                    displayedFilters: JSON.stringify(savedQuery.value.displayedFilters),
+                  }),
+                })
+              }
+            />
+          ),
+        )}
+        {hasFilterValues && !hasSavedCurrentQuery && !disableSaveQuery && (
+          <DropdownMenuItem
+            icon="ra:add"
+            label={translate("ra.saved_queries.new_label", { _: "Save current query..." })}
+            onClick={() => setAddSavedQueryDialogOpen(true)}
+          />
+        )}
+        {hasFilterValues && (
+          <DropdownMenuItem
+            icon="close"
+            label={translate("ra.action.remove_all_filters", { _: "Remove all filters" })}
+            onClick={() => setFilters({}, {})}
+          />
+        )}
+      </DropdownMenu>
+      {!disableSaveQuery && (
+        <>
+          <AddSavedQueryDialog
+            open={addSavedQueryDialogOpen}
+            onClose={() => setAddSavedQueryDialogOpen(false)}
+          />
+          <RemoveSavedQueryDialog
+            open={removeSavedQueryDialogOpen}
+            onClose={() => setRemoveSavedQueryDialogOpen(false)}
+          />
+        </>
       )}
-    </DropdownMenu>
+    </>
   );
 }
 

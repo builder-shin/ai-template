@@ -28,6 +28,7 @@ import {
   ReferenceField,
   ReferenceInput,
   Resource,
+  SavedQueriesList,
   SearchInput,
   SimpleList,
   TextInput,
@@ -293,9 +294,10 @@ it("InfinitePagination 문서 예제: 끝 표시 옆에 전체 건수를 보인�
 });
 
 it("FilterList 문서 예제: 사이드바의 항목으로 뉴스레터 구독자를 거른다", async () => {
-  // SavedQueriesList(M2 Task 14)와 MUI Card·아이콘은 뺐다.
+  // MUI Card·아이콘은 뺐다.
   const PostFilterSidebar = () => (
     <aside>
+      <SavedQueriesList />
       <FilterLiveSearch />
       <FilterList label="Subscribed to newsletter" icon={null}>
         <FilterListItem label="Yes" value={{ has_newsletter: true }} />
@@ -326,6 +328,35 @@ it("FilterList 문서 예제: 사이드바의 항목으로 뉴스레터 구독�
 
   await waitFor(() => expect(screen.queryByText("World")).toBeNull());
   expect(screen.getByText("Hello")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "현재 검색 저장..." })).toBeTruthy();
+});
+
+it("SavedQueriesList 문서 예제: 사이드바에 저장한 검색 목록과 도움말을 보인다", async () => {
+  // MUI Card·아이콘은 뺐다. FilterList 항목은 문서의 "..." 자리를 채운 것이다.
+  const SongFilterSidebar = () => (
+    <aside>
+      <SavedQueriesList />
+      <FilterList label="Record Company" icon={null}>
+        <FilterListItem label="Tech" value={{ category: "tech" }} />
+      </FilterList>
+    </aside>
+  );
+  const SongList = () => (
+    <List aside={<SongFilterSidebar />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>
+  );
+  renderPosts(SongList);
+  expect(await screen.findByText("Hello")).toBeTruthy();
+  expect(screen.getByText("저장한 검색")).toBeTruthy();
+  expect(
+    screen.getByRole("img", { name: "목록을 필터링한 뒤 이 검색을 저장해 두세요" }),
+  ).toBeTruthy();
+
+  await userEvent.setup().click(screen.getByRole("button", { name: "Tech" }));
+  expect(await screen.findByRole("button", { name: "현재 검색 저장..." })).toBeTruthy();
 });
 
 it("FilterListItem 문서 예제: isSelected·toggleFilter로 분류를 여러 개 고른다", async () => {
