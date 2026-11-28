@@ -3,9 +3,6 @@ import type { ResourceDeclaration } from "../resource";
 import { toHttpError } from "./errors";
 import { listQuery, toDocument, toRecord, type JsonApiResource } from "./jsonapi";
 
-export { toHttpError } from "./errors";
-export { jsonEqual, listQuery, toDocument, toRecord } from "./jsonapi";
-
 type ResultRecord = any; // 사유: ra-core 메서드는 호출자가 고르는 RecordType 제네릭으로 돌려준다
 type CollectionDocument = { data: JsonApiResource[]; meta: { page: { total: number } } };
 type ResourceDocument = { data: JsonApiResource };
