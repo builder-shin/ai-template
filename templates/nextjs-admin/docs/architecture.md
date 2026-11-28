@@ -42,7 +42,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테마
 
 - Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS를 쓴다. `src/app/globals.css`가 `reset.css`·`astryx.css`를, `src/astryx-themes.ts`가 테마 CSS·글꼴 CSS를 불러온다.
-- 테마를 바꾸려면 `pnpm exec astryx theme add <name>`을 실행한다. `src/astryx-themes.ts`가 바뀌고 `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`에 넘긴다.
+- 테마를 바꾸려면 `pnpm exec astryx theme add <name>`을 실행한다. `src/astryx-themes.ts`가 바뀌고 `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`(필수)에 넘긴다. 테스트는 `scripts/test/admin-render.tsx`의 `testTheme`을 넘긴다.
 - 모드는 ra-core store `theme`(`light`|`dark`)이며 값이 없으면 시스템 설정을 따른다.
 
 ## MUI와 다른 점
@@ -51,16 +51,17 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 공통
 
-| 항목         | react-admin(MUI)                                            | 여기                                                                                                                             |
-| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 스타일 props | `sx`, `variant`, `margin`, `fullWidth`, `size`, MUI 테마 등 | 받지 않는다. `className`만 받는다(입력은 `ra-input ra-input-<source>`와 함께 붙는다)                                             |
-| 아이콘       | MUI 아이콘이 기본으로 붙는다                                | 아이콘 세트가 없다. Create·Edit·Show·Export·Delete·Save·List 버튼에 기본 아이콘이 없고 `icon`으로 넣는다. 테마 전환은 ☀/☾ 글자다 |
-| 오프라인     | `offline` 기본 표시                                         | 없다. Base에 `offline={false}`를 준다                                                                                            |
-| 필수 라벨    | `FieldTitle`이 " \*"를 붙인다                               | Astryx `isRequired`가 표시한다                                                                                                   |
-| 라우터       | ra-core 기본 HashRouter(`/#/posts`)                         | `BrowserRouter`라 경로 URL(`/posts`)이다                                                                                         |
-| 작은 화면    | FAB 생성 버튼, 아래 고정 Toolbar, 사이드바 기본 닫힘        | 없다                                                                                                                             |
-| 제목         | `preferenceKey`                                             | 없다                                                                                                                             |
-| Astryx 문구  | `ra.navigation.*` 등                                        | Pagination 쪽 버튼·Selector 지우기 등 Astryx 내부 문구는 Astryx 한국어 모듈(`ko-KR`)이다                                         |
+| 항목          | react-admin(MUI)                                            | 여기                                                                                                                                                                                                           |
+| ------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 스타일 props  | `sx`, `variant`, `margin`, `fullWidth`, `size`, MUI 테마 등 | 받지 않는다. `className`만 받는다(입력은 `ra-input ra-input-<source>`와 함께 붙는다)                                                                                                                           |
+| 아이콘        | MUI 아이콘이 기본으로 붙는다                                | admin은 아이콘 세트를 쓰지 않는다(neutral 테마에 `neutralIconRegistry`가 있지만 연결하지 않았다). Create·Edit·Show·Export·Delete·Save·List 버튼에 기본 아이콘이 없고 `icon`으로 넣는다. 테마 전환은 ☀/☾ 글자다 |
+| 오프라인      | `offline` 기본 표시                                         | 없다. Base에 `offline={false}`를 준다                                                                                                                                                                          |
+| 필수 라벨     | `FieldTitle`이 " \*"를 붙인다                               | Astryx `isRequired`가 표시한다                                                                                                                                                                                 |
+| 라우터        | ra-core 기본 HashRouter(`/#/posts`)                         | `BrowserRouter`라 경로 URL(`/posts`)이다                                                                                                                                                                       |
+| 작은 화면     | FAB 생성 버튼, 아래 고정 Toolbar, 사이드바 기본 닫힘        | 없다                                                                                                                                                                                                           |
+| 제목          | `preferenceKey`                                             | 없다                                                                                                                                                                                                           |
+| Admin `theme` | 선택. 없으면 기본 MUI 테마                                  | 필수다. Astryx 빌드 테마는 CSS와 짝이라 `src/admin`이 기본값을 가질 수 없다. 앱은 `src/astryx-themes.ts`의 `themes[defaultThemeSlug]`를 넘긴다                                                                 |
+| Astryx 문구   | `ra.navigation.*` 등                                        | Pagination 쪽 버튼·Selector 지우기 등 Astryx 내부 문구는 Astryx 한국어 모듈(`ko-KR`)이다                                                                                                                       |
 
 ### 껍데기(Task 9)
 

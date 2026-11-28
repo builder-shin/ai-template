@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createI18nProvider } from "../../../scripts/test/admin-render";
+import { createI18nProvider, testTheme } from "../../../scripts/test/admin-render";
 import { Admin, memoryStore, Resource, TestMemoryRouter, testDataProvider } from "..";
 
 afterEach(cleanup);
@@ -29,6 +29,7 @@ it("인증되지 않으면 Login을 보여 주고 로그인하면 첫 리소스 
         authProvider={authProvider}
         dataProvider={testDataProvider()}
         i18nProvider={createI18nProvider()}
+        theme={testTheme}
         store={memoryStore()}
       >
         <Resource name="posts" list={() => <p>글 목록 화면</p>} />

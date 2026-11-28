@@ -12,8 +12,6 @@ import {
   type CoreAdminUIProps,
 } from "ra-core";
 import { createElement, type ComponentType, type ReactNode } from "react";
-// 앱은 astryx-themes.ts의 빌드 테마를 넘긴다. 기본값은 CSS가 필요 없는 런타임 테마다.
-import { neutralTheme } from "@astryxdesign/theme-neutral";
 import { Login } from "../auth/Login";
 import { AccessDenied } from "../layout/AccessDenied";
 import { AuthenticationError } from "../layout/AuthenticationError";
@@ -30,8 +28,8 @@ const astryxMessages = { ko: koKR };
 
 export interface AdminContextProps extends Omit<CoreAdminContextProps, "children"> {
   children?: ReactNode;
-  /** Astryx 테마. 기본은 neutral이다. */
-  theme?: DefinedTheme;
+  /** Astryx 빌드 테마. 기본값이 없다. 앱은 src/astryx-themes.ts의 테마를 넘긴다. */
+  theme: DefinedTheme;
   defaultTheme?: "light" | "dark";
 }
 
@@ -56,12 +54,7 @@ function AstryxProviders({ theme, children }: { theme: DefinedTheme; children: R
   );
 }
 
-export function AdminContext({
-  theme = neutralTheme,
-  defaultTheme,
-  children,
-  ...rest
-}: AdminContextProps) {
+export function AdminContext({ theme, defaultTheme, children, ...rest }: AdminContextProps) {
   return (
     <CoreAdminContext {...rest}>
       <DefaultThemeContext.Provider value={defaultTheme}>

@@ -41,8 +41,8 @@ Next의 관리 지침 삽입은 `agentRules: false`로 끈다. Next 설정이 �
 
 - Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS(`reset.css`, `astryx.css`, 테마 CSS)를 불러온다. `src/app/globals.css`가 `@astryxdesign/core/reset.css`·`astryx.css`를, `astryx theme add`가 만든 `src/astryx-themes.ts`가 `@astryxdesign/theme-neutral/theme.css`·`fonts.css`를 불러온다. 화면 코드는 CSS를 가져오지 않는다.
 - Astryx 한국어(D14): `@astryxdesign/core/locales/ko-KR.generated.js`가 있다. `Admin`이 `InternationalizationProvider`에 현재 ra 로케일과 `{ ko: koKR }`를 넘겨 Pagination·Table·Selector 같은 Astryx 내부 문구도 한국어로 보인다. 영어는 Astryx에 들어 있다.
-- 설치된 아이콘 세트가 없다(`astryx experimental icon`). 버튼의 기본 아이콘은 비워 두고 `icon` prop으로 받는다.
-- `astryx doctor --built .`은 경고만 내므로 check 단계가 아니다. 화면을 크게 바꾼 뒤 `pnpm build`와 함께 한 번 돌린다. M1 결과는 실패 0이다. 남은 경고는 세 가지다. `src/admin` 부품이 react-admin처럼 받은 `className`을 넘기는 것, 테스트 파일의 원시 요소, 그리고 앱이 테마를 `<Theme>`이 아닌 `<Admin theme>`으로 넘겨 도구가 `src/astryx-themes.ts` 사용을 알아보지 못하는 것이다. 화면 코드(`src/resources`, `src/app`)에는 경고가 없다.
+- admin은 아이콘 세트를 쓰지 않는다. neutral 테마 패키지에 `neutralIconRegistry`가 있지만 연결하지 않았다. 버튼의 기본 아이콘은 비워 두고 `icon` prop으로 받는다.
+- `astryx doctor --built .`은 경고만 내므로 check 단계가 아니다. 화면을 크게 바꾼 뒤 `pnpm build`와 함께 한 번 돌린다. M1 결과는 실패 0, 경고 3이다(테마 모듈 사용을 증명하지 못함 2, purity 65건). purity는 처음 몇 건만 출력되므로 전체를 하나씩 보지 못했다. 출력된 항목은 `src/admin` 부품의 `className` 전달과 테스트 파일의 원시 요소다. `src/resources`·`src/app`의 원시 요소·`className`은 grep으로 찾았고 없었다. 테마 경고는 앱이 테마를 `<Theme>`이 아닌 `<Admin theme>`으로 넘겨 도구가 `src/astryx-themes.ts` 사용을 알아보지 못하기 때문이다.
 
 ## 공식 skill
 
@@ -60,3 +60,16 @@ Playwright CLI는 `pnpm exec playwright-cli`를 쓰며 E2E의 `pnpm exec playwri
 [Dockerfile](../Dockerfile)은 Node `24.19.0-bookworm-slim`, pnpm 12.6.0과 UID/GID 10001을 쓴다. 이미지 빌드는 `NEXT_OUTPUT=standalone`, 일반 빌드·E2E는 `next start`다. 실행 설정은 [아키텍처](architecture.md#실행과-이미지)를 따른다.
 
 CI는 `pnpm exec playwright install --with-deps chromium`으로 Chromium과 Linux 시스템 의존성을 설치한다. `pnpm setup`은 로컬 Chromium을 설치한다. 관리 E2E는 실제 목과 Chromium의 인증·글 10개다. [E2E 규칙](../e2e/AGENTS.md)을 따른다. Docker 이미지는 CI에서 확인한다.
+
+### 알려진 peer 경고
+
+2026-10-01에 `pnpm peers check`와 각 패키지의 `pnpm view <패키지> versions`, `time`, `<패키지>@<버전> peerDependencies`로 확인했다. 아래는 버전 순으로 가장 최근 안정 릴리스 5개씩이며, 모두 공개 후 하루가 지났다. 최신 안정 릴리스에도 ESLint 10.11.0 또는 TypeScript 6.0.3을 포함하는 peer 선언이 없어 현재 pin을 유지한다.
+
+| 패키지                 | 확인한 안정 버전                       | 최신 버전 공개 시각(UTC) | 최신 버전의 peer 선언                                                    |
+| ---------------------- | -------------------------------------- | ------------------------ | ------------------------------------------------------------------------ |
+| eslint-plugin-import   | 2.29.0, 2.29.1, 2.30.0, 2.31.0, 2.32.0 | 2025-06-20 21:59:09.822  | eslint: `^2 \|\| ^3 \|\| ^4 \|\| ^5 \|\| ^6 \|\| ^7.2.0 \|\| ^8 \|\| ^9` |
+| eslint-plugin-jsx-a11y | 6.8.0, 6.9.0, 6.10.0, 6.10.1, 6.10.2   | 2024-10-26 04:45:18.067  | eslint: `^3 \|\| ^4 \|\| ^5 \|\| ^6 \|\| ^7 \|\| ^8 \|\| ^9`             |
+| eslint-plugin-react    | 7.37.1, 7.37.2, 7.37.3, 7.37.4, 7.37.5 | 2025-04-03 20:01:15.958  | eslint: `^3 \|\| ^4 \|\| ^5 \|\| ^6 \|\| ^7 \|\| ^8 \|\| ^9.7`           |
+| openapi-typescript     | 7.9.1, 7.10.0, 7.10.1, 7.12.0, 7.13.0  | 2026-02-11 16:02:25.378  | typescript: `^5.x`                                                       |
+
+이 선언 범위 차이 때문에 `pnpm peers check`는 실패한다. 린트·타입·계약 생성 검사와 E2E에서는 동작하며, React 플러그인의 context API는 `@eslint/compat`으로 보완한다. 경고를 없애기 위한 peer 허용 규칙이나 강제 override는 두지 않는다. 상위 패키지가 지원 범위를 넓힌 안정 버전을 내면 하루 뒤 실제 검사로 확인하고 정확한 pin으로 갱신한다.

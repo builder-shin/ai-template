@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createI18nProvider } from "../../../scripts/test/admin-render";
+import { createI18nProvider, testTheme } from "../../../scripts/test/admin-render";
 import {
   Admin,
   memoryStore,
@@ -30,6 +30,7 @@ function setup(store: Store = memoryStore()) {
         authProvider={authProvider}
         dataProvider={testDataProvider()}
         i18nProvider={createI18nProvider()}
+        theme={testTheme}
         store={store}
       >
         <Resource name="posts" list={() => <Title title="app.title" />} />
