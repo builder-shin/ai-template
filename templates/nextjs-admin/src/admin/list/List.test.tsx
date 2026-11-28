@@ -129,12 +129,28 @@ it("FilterButton으로 보인 필터는 react-admin처럼 50ms 뒤 그 입력에
   );
 
   await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  await user.click(await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true }));
-
+  const item = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
+  // 입력은 클릭 뒤 비동기 렌더로 생긴다. 부하에서 실제 50ms가 그 렌더보다 먼저 지나지 않게
+  // 초점 타이머만 붙잡았다가 입력이 생긴 뒤 실행한다.
+  const realSetTimeout = setTimeout;
+  const held: (() => void)[] = [];
+  const timers = vi.spyOn(window, "setTimeout").mockImplementation(((
+    handler: () => void,
+    delay?: number,
+  ) => {
+    if (delay !== 50) return realSetTimeout(handler, delay);
+    held.push(handler);
+    return 0;
+  }) as typeof setTimeout);
+  await user.click(item);
   const input = await screen.findByRole("textbox", { name: "제목" });
-  await waitFor(() => expect(document.activeElement).toBe(input));
-  // 메뉴가 닫히며 트리거로 돌려주는 초점이 나중에 덮어쓰지 않는다.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  timers.mockRestore();
+  expect(held).toHaveLength(1);
+  expect(document.activeElement).not.toBe(input);
+  act(() => held[0]!());
+  expect(document.activeElement).toBe(input);
+  // 메뉴가 클릭 때 건 나머지 타이머(최대 400ms)가 초점을 다시 가져가지 않는다.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
   expect(document.activeElement).toBe(input);
 });
 
