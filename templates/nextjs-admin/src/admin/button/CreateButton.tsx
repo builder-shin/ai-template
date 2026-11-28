@@ -8,20 +8,23 @@ import {
   useResourceTranslation,
 } from "ra-core";
 import type { ReactNode } from "react";
+import { linkProps, scrollState, type LocationDescriptor } from "./Button";
 
 export interface CreateButtonProps {
   className?: string;
   icon?: ReactNode;
   label?: string;
   resource?: string;
-  /** MUI와 달리 경로 문자열만 받는다(Astryx Button href). */
-  to?: string;
+  /** true면 이동 state에 `_scrollToTop`을 싣는다. */
+  scrollToTop?: boolean;
+  to?: string | LocationDescriptor;
 }
 
 export function CreateButton({
   className,
   icon = <Icon icon="ra:create" />,
   label: labelProp,
+  scrollToTop = true,
   to,
   ...props
 }: CreateButtonProps) {
@@ -44,10 +47,15 @@ export function CreateButton({
   return (
     <Button
       className={className}
-      href={to ?? createPath({ resource, type: "create" })}
       icon={icon}
       label={String(label)}
       variant="primary"
+      {...linkProps({
+        ...(typeof to === "object"
+          ? to
+          : { pathname: to ?? createPath({ resource, type: "create" }) }),
+        state: scrollState(scrollToTop),
+      })}
     />
   );
 }

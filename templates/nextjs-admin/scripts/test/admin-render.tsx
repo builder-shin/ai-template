@@ -109,6 +109,13 @@ export function memoryDataProvider(db: Record<string, RaRecord[]>): DataProvider
       Object.assign(record, copy(data));
       return { data: copy(record) } as never;
     },
+    updateMany: async (resource, { ids, data }) => {
+      for (const id of ids) {
+        const record = find(resource, id);
+        if (record) Object.assign(record, copy(data));
+      }
+      return { data: ids } as never;
+    },
     create: async (resource, { data }) => {
       const record = { ...copy(data), id: nextId(resource) };
       rows(resource).push(record);

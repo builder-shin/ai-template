@@ -127,19 +127,19 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | Empty            | Astryx `EmptyState`이고 Inbox 아이콘이 없다                                                                                                                                                                                                                                                                                        |
 | DataTable        | 아직 없음(M2): `DataTable.NumberCol`, `expand`·`expandSingle`·`isRowExpandable`, 열 선택기(ColumnsSelector)와 열 순서 저장, `rowSx`·`cellSx`, `body`·`head`·`foot`, `bulkActionsToolbar`, 전체 선택 버튼. `hiddenColumns`는 store를 읽지만 고르는 UI가 없다. 로딩은 Skeleton 5행이다. 선택 툴바는 Astryx `TableSelectionToolbar`다 |
 | DataTable.Col    | 정렬 머리는 ghost Button이고 정렬 중인 열에만 `aria-sort`를 단다. 값 칸은 `children` → `render` → `field` → `<TextField source>` 순이다                                                                                                                                                                                            |
-| CreateButton     | `to`는 문자열만 받는다. `variant="primary"` 고정이다                                                                                                                                                                                                                                                                               |
+| CreateButton     | `variant="primary"` 고정이다. `to`는 문자열·`LocationDescriptor`를 받는다(M2 Task 4)                                                                                                                                                                                                                                               |
 | BulkDeleteButton | Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 목록 쿼리 무효화가 돈다. ra 5.15.7 `BulkDeleteWithConfirmButton`은 호출 시점 `onSettled`로 대화상자를 닫아 무효화를 잃는다. 오래된 목록이 남는 결함이라 일부러 고쳤다                             |
 
 ### 상세·편집·생성·삭제(Task 12)
 
-| 부품                  | 다른 점                                                                                                                                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Show·Edit·Create View | 루트는 `VStack`, 본문은 Astryx `Card width="100%"`, aside는 옆 `HStack`이다                                                                                                                                                             |
-| SimpleShowLayout      | `divider`가 없다. `spacing`은 Astryx gap 단계다                                                                                                                                                                                         |
-| SimpleForm            | `component`가 없다. 입력은 `VStack`으로 쌓는다                                                                                                                                                                                          |
-| Toolbar               | 작은 화면에서 아래에 고정하지 않는다                                                                                                                                                                                                    |
-| SaveButton            | `variant`·`color`가 없고 `primary` 고정이다. 꺼짐은 `aria-disabled`다                                                                                                                                                                   |
-| DeleteButton          | `DeleteWithUndoButton`·`DeleteWithConfirmButton`을 하나로 합쳤고 두 이름은 내지 않는다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 쿼리 무효화(getList·getMany·getManyReference)를 유지한다 |
+| 부품                  | 다른 점                                                                                                                                                                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Show·Edit·Create View | 루트는 `VStack`, 본문은 Astryx `Card width="100%"`, aside는 옆 `HStack`이다                                                                                                                                                                                  |
+| SimpleShowLayout      | `divider`가 없다. `spacing`은 Astryx gap 단계다                                                                                                                                                                                                              |
+| SimpleForm            | `component`가 없다. 입력은 `VStack`으로 쌓는다                                                                                                                                                                                                               |
+| Toolbar               | 작은 화면에서 아래에 고정하지 않는다                                                                                                                                                                                                                         |
+| SaveButton            | `variant`·`color`가 없고 `primary` 고정이다. 꺼짐은 `aria-disabled`다                                                                                                                                                                                        |
+| DeleteButton          | `DeleteWithUndoButton`·`DeleteWithConfirmButton`을 하나로 합쳤다. 두 이름은 모드를 고정한 래퍼다(M2 Task 4). `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 쿼리 무효화(getList·getMany·getManyReference)를 유지한다 |
 
 ### 문서 예제(M2 Task 2)
 
@@ -162,7 +162,19 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | SortButton            | MUI Menu 대신 Astryx `DropdownMenuRadioGroup`이다. 작은 화면의 아이콘 버튼이 없다                                                                                                                                                                    |
 | SkipNavigationButton  | CSS 없이 포커스 때만 보이려고, 포커스 전에는 `VisuallyHidden` 안에 두고 포커스를 받으면 꺼내 다시 포커스한다. 기본 `Layout`은 AppShell의 건너뛰기 링크를 쓰므로 이 버튼을 그리지 않는다                                                              |
 | DeleteButton          | 확인 모드도 `unselect([id], true)`로 모든 store의 선택을 푼다. ra 5.15.7 `DeleteWithConfirmButton`은 현재 store만 푼다. 합친 버튼의 두 모드를 ra-core `useDeleteController`(undoable)와 맞췄다                                                       |
-| CreateButton          | `scrollToTop`이 없다                                                                                                                                                                                                                                 |
+
+### 변경 버튼(M2 Task 4)
+
+- `UpdateButton`·`BulkUpdateButton`은 Delete처럼 Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `UpdateWithUndoButton`·`UpdateWithConfirmButton`·`BulkUpdateWithUndoButton`·`BulkUpdateWithConfirmButton`·`DeleteWithUndoButton`·`DeleteWithConfirmButton`·`BulkDeleteWithUndoButton`·`BulkDeleteWithConfirmButton`은 합친 버튼에 `mutationMode`를 고정한 래퍼다.
+- 확인 래퍼는 `pessimistic`(기본)·`optimistic`만 받는다. 타입을 피해 `undoable`을 넘겨도 `pessimistic`으로 돌려 늘 Confirm을 띄운다.
+- 확인 모드는 감싼 `onSuccess`·`onError`에서 대화상자를 닫는다. ra 5.15.7은 `onSettled`로 닫는다. ra-core `useUpdate`·`useUpdateMany`는 pessimistic에서 쿼리를 무효화하지 않고 서버 응답으로 getList·getOne 캐시를 고친다. 그래서 목록을 다시 받지는 않고 캐시 반영을 유지한다.
+
+| 부품                                                | 다른 점                                                                                                                                                                            |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UpdateButton                                        | `confirmTitle`·`confirmContent`는 문자열만 받는다. 기본 문구 키는 ra와 같은 `ra.message.bulk_update_*`(`smart_count: 1`)이다. Astryx ghost Button이다                              |
+| BulkUpdateButton                                    | `confirmTitle`·`confirmContent`는 문자열만 받는다. `data` 기본값(`[]`)이 없고 필수다. 확인 모드의 `confirmColor`가 없다(ra에도 없다)                                               |
+| BulkExportButton                                    | Astryx ghost Button이다                                                                                                                                                            |
+| DeleteWithConfirmButton·BulkDeleteWithConfirmButton | 합친 DeleteButton·BulkDeleteButton을 따른다. 그래서 DeleteWithConfirmButton도 삭제 뒤 `unselect([id], true)`로 모든 store의 선택을 푼다(ra는 현재 store만). 쿼리 무효화도 유지한다 |
 
 ## 테스트
 

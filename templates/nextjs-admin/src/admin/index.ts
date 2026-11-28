@@ -44,7 +44,14 @@ export { SelectInput, type SelectInputProps } from "./input/SelectInput";
 export { TextInput, type CommonInputProps, type TextInputProps } from "./input/TextInput";
 export { useInputStatus, type InputStatus } from "./input/useInputStatus";
 export { TopToolbar, type TopToolbarProps } from "./layout/TopToolbar";
-export { BulkDeleteButton, type BulkDeleteButtonProps } from "./button/BulkDeleteButton";
+export {
+  BulkDeleteButton,
+  BulkDeleteWithConfirmButton,
+  BulkDeleteWithUndoButton,
+  type BulkDeleteButtonProps,
+  type BulkDeleteWithConfirmButtonProps,
+  type BulkDeleteWithUndoButtonProps,
+} from "./button/BulkDeleteButton";
 export { CreateButton, type CreateButtonProps } from "./button/CreateButton";
 export { EditButton, type EditButtonProps } from "./button/EditButton";
 export { ExportButton, type ExportButtonProps } from "./button/ExportButton";
@@ -67,7 +74,14 @@ export { ShowView, type ShowViewProps } from "./detail/ShowView";
 export { SimpleShowLayout, type SimpleShowLayoutProps } from "./detail/SimpleShowLayout";
 export { SimpleForm, type SimpleFormProps } from "./form/SimpleForm";
 export { Toolbar, type ToolbarProps } from "./form/Toolbar";
-export { DeleteButton, type DeleteButtonProps } from "./button/DeleteButton";
+export {
+  DeleteButton,
+  DeleteWithConfirmButton,
+  DeleteWithUndoButton,
+  type DeleteButtonProps,
+  type DeleteWithConfirmButtonProps,
+  type DeleteWithUndoButtonProps,
+} from "./button/DeleteButton";
 export { ListButton, type ListButtonProps } from "./button/ListButton";
 export { SaveButton, type SaveButtonProps } from "./button/SaveButton";
 export { Button, type ButtonProps, type LocationDescriptor } from "./button/Button";
@@ -85,4 +99,21 @@ export {
 export { PrevNextButtons, type PrevNextButtonProps } from "./button/PrevNextButtons";
 export { SortButton, type SortButtonProps } from "./button/SortButton";
 export { SelectAllButton, type SelectAllButtonProps } from "./button/SelectAllButton";
+export {
+  UpdateButton,
+  UpdateWithConfirmButton,
+  UpdateWithUndoButton,
+  type UpdateButtonProps,
+  type UpdateWithConfirmButtonProps,
+  type UpdateWithUndoButtonProps,
+} from "./button/UpdateButton";
+export {
+  BulkUpdateButton,
+  BulkUpdateWithConfirmButton,
+  BulkUpdateWithUndoButton,
+  type BulkUpdateButtonProps,
+  type BulkUpdateWithConfirmButtonProps,
+  type BulkUpdateWithUndoButtonProps,
+} from "./button/BulkUpdateButton";
+export { BulkExportButton, type BulkExportButtonProps } from "./button/BulkExportButton";
 export { raIcons } from "./core/icons";

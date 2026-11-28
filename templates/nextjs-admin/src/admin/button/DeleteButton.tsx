@@ -20,6 +20,7 @@ import {
 import { isValidElement, useState, type MouseEvent, type ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import { Confirm } from "../layout/Confirm";
+import { confirmMode } from "./UpdateButton";
 
 export interface DeleteButtonProps<
   RecordType extends RaRecord = RaRecord,
@@ -198,4 +199,30 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
       )}
     </>
   );
+}
+
+export type DeleteWithUndoButtonProps<RecordType extends RaRecord = RaRecord> = Omit<
+  DeleteButtonProps<RecordType>,
+  "mutationMode" | "confirmTitle" | "confirmContent" | "confirmColor"
+>;
+
+/** mutationMode를 undoable로 고정한다. */
+export function DeleteWithUndoButton<RecordType extends RaRecord = RaRecord>(
+  props: DeleteWithUndoButtonProps<RecordType>,
+) {
+  return <DeleteButton<RecordType> {...props} mutationMode="undoable" />;
+}
+
+export interface DeleteWithConfirmButtonProps<RecordType extends RaRecord = RaRecord> extends Omit<
+  DeleteButtonProps<RecordType>,
+  "mutationMode"
+> {
+  mutationMode?: "pessimistic" | "optimistic";
+}
+
+/** 늘 Confirm 뒤에 지운다. 기본은 pessimistic이고 undoable은 받지 않는다. */
+export function DeleteWithConfirmButton<RecordType extends RaRecord = RaRecord>(
+  props: DeleteWithConfirmButtonProps<RecordType>,
+) {
+  return <DeleteButton<RecordType> {...props} mutationMode={confirmMode(props.mutationMode)} />;
 }

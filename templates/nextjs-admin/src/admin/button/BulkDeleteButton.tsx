@@ -16,6 +16,7 @@ import {
 } from "ra-core";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { Confirm } from "../layout/Confirm";
+import { confirmMode } from "./UpdateButton";
 
 export interface BulkDeleteButtonProps<RecordType extends RaRecord = RaRecord> extends Omit<
   UseBulkDeleteControllerParams<RecordType>,
@@ -143,4 +144,26 @@ export function BulkDeleteButton({
       )}
     </>
   );
+}
+
+export type BulkDeleteWithUndoButtonProps = Omit<
+  BulkDeleteButtonProps,
+  "mutationMode" | "confirmTitle" | "confirmContent" | "confirmColor"
+>;
+
+/** mutationMode를 undoable로 고정한다. */
+export function BulkDeleteWithUndoButton(props: BulkDeleteWithUndoButtonProps) {
+  return <BulkDeleteButton {...props} mutationMode="undoable" />;
+}
+
+export interface BulkDeleteWithConfirmButtonProps extends Omit<
+  BulkDeleteButtonProps,
+  "mutationMode"
+> {
+  mutationMode?: "pessimistic" | "optimistic";
+}
+
+/** 늘 Confirm 뒤에 지운다. 기본은 pessimistic이고 undoable은 받지 않는다. */
+export function BulkDeleteWithConfirmButton(props: BulkDeleteWithConfirmButtonProps) {
+  return <BulkDeleteButton {...props} mutationMode={confirmMode(props.mutationMode)} />;
 }

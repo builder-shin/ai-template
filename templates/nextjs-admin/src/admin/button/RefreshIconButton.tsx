@@ -1,7 +1,7 @@
 import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { useRefresh, useTranslate } from "ra-core";
 import type { MouseEvent, ReactNode } from "react";
-import { IconButtonWithTooltip } from "./IconButtonWithTooltip";
 
 export interface RefreshIconButtonProps {
   className?: string;
@@ -19,17 +19,20 @@ export function RefreshIconButton({
 }: RefreshIconButtonProps) {
   const refresh = useRefresh();
   const translate = useTranslate();
+  // IconButtonWithTooltip은 label을 다시 번역하므로 Astryx IconButton을 바로 쓴다(번역 한 번).
+  const translated = translate(label, { _: "Refresh" });
   return (
-    <IconButtonWithTooltip
+    <IconButton
       className={className}
-      label={translate(label, { _: "Refresh" })}
+      icon={icon}
+      label={translated}
+      tooltip={translated}
+      variant="ghost"
       onClick={(event) => {
         event.preventDefault();
         refresh();
         onClick?.(event);
       }}
-    >
-      {icon}
-    </IconButtonWithTooltip>
+    />
   );
 }

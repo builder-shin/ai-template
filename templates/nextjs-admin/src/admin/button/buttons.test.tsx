@@ -209,6 +209,24 @@ it("EditButton은 scrollToTop이면 _scrollToTop state로 이동한다", async (
   expect(where().state).toBeNull();
 });
 
+it("CreateButton은 scrollToTop이면 _scrollToTop state로 이동한다", async () => {
+  const { user } = setup(
+    <>
+      <CreateButton />
+      <CreateButton
+        scrollToTop={false}
+        label="그대로 만들기"
+        to={{ pathname: "/posts/create", search: "?a=1" }}
+      />
+    </>,
+  );
+  await user.click(await screen.findByRole("link", { name: "만들기" }));
+  expect(where()).toMatchObject({ pathname: "/posts/create", state: { _scrollToTop: true } });
+
+  await user.click(screen.getByRole("link", { name: "그대로 만들기" }));
+  expect(where()).toMatchObject({ pathname: "/posts/create", search: "?a=1", state: null });
+});
+
 function OtherSelection() {
   const [selected, { select }] = useRecordSelection({ resource: "posts", storeKey: "other" });
   return (
@@ -236,7 +254,7 @@ it("DeleteButton은 삭제 뒤 모든 store에서 선택을 푼다", async () =>
   expect(await screen.findByRole("button", { name: "다른 선택 2" })).toBeTruthy();
 });
 
-it("Confirm은 번역 키를 한 번만 번역하고 loading이면 두 버튼을 끈다", async () => {
+it("Confirm은 번역 키를 한 번만 번역하고 loading이면 확인은 끄고 취소는 무시한다", async () => {
   // 번역 결과가 다시 키처럼 보여도 그대로 둬야 한다.
   const messages: Record<string, string> = { "t.title": "t.again", "t.again": "두 번 번역됨" };
   const base = createI18nProvider();

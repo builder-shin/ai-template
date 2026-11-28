@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 상세·폼·버튼 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
-// 아직 없는 부품(RichTextInput·DateInput·NumberInput·RichTextField·NumberField·BulkExportButton)은 뺐다.
+// 아직 없는 부품(RichTextInput·DateInput·NumberInput·RichTextField·NumberField)은 뺐다.
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
 import {
   BulkDeleteButton,
+  BulkExportButton,
   Create,
   CreateButton,
   DataTable,
@@ -81,6 +82,7 @@ function renderResource(
 it("BulkDeleteButton 문서 예제: 고른 행을 지우면 목록에서 사라진다", async () => {
   const PostBulkActionButtons = () => (
     <>
+      <BulkExportButton />
       <BulkDeleteButton />
     </>
   );
