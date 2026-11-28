@@ -278,6 +278,17 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | ImageInputPreview | react-admin 내부 `FileInputPreview`를 같은 이름으로 낸다. MUI IconButton 대신 `IconButtonWithTooltip`(`ra.action.delete`, 기본 아이콘 `ra:remove`)과 미리보기를 `HStack`에 둔다                                                                                                                                                                                                         |
 | PostEdit(골든)    | react-admin 기본 undoable 대신 `mutationMode="pessimistic"`이다. undoable은 저장 즉시 목록으로 가고 5초 뒤 업로드하므로, 업로드가 실패하면 폼 값과 고른 파일이 사라지고 그동안 캐시의 커버 값이 `{ rawFile }` 객체라 참조가 `/files/[object Object]`가 된다(Review Focus 2). 툴바의 삭제는 `DeleteWithUndoButton`으로 실행 취소를 유지한다. Create는 react-admin 기본이 pessimistic이다 |
 
+### 리치 텍스트와 제자리 편집(M2 Task 11)
+
+| 부품                 | 다른 점                                                                                                                                                                                                                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RichTextInput        | ra-input-rich-text 5.15.7과 같은 Tiptap 3 확장·값(HTML 문자열)·갱신 흐름이다. MUI `Labeled`·`FormHelperText` 대신 Astryx `Field`(라벨·도움말·오류)로 감싼다. contenteditable에 `role="textbox"`·`aria-labelledby`를 직접 단다. `fullWidth`·`sx`가 없고 편집면 서식은 `src/app/rich-text.css`의 토큰이다                |
+| RichTextInputToolbar | MUI `div` 대신 Astryx `Toolbar`(`label`은 `ra.tiptap.toolbar`, roving tabindex)의 시작 칸에 줄바꿈하는 `HStack`으로 둔다. `size`는 small·medium·large를 Astryx sm·md·lg로 바꾼다                                                                                                                                       |
+| 툴바 버튼            | MUI `ToggleButtonGroup`·`ToggleButton` 대신 Astryx 같은 이름 부품이다. 그룹은 접근 이름이 필요해 `ra.tiptap.format`·`alignment`·`list`를 더했다. props는 MUI 버튼 props 대신 `size`만 받는다. `LevelSelect`는 MUI List·Menu 대신 Astryx `Selector`(라벨 `ra.tiptap.select_level`)라 `current_level` 문구를 쓰지 않는다 |
+| ColorButtons         | MUI 팔레트 7색×5단계 hex 대신 같은 7색의 Astryx 토큰 한 줄이다. 글자색은 `var(--color-text-<색>)`, 형광펜은 `var(--color-background-<색>)`를 저장해 테마를 따라간다. 견본은 `Popover` 안의 아이콘 버튼(`ra.tiptap.palette.*` 이름)이다                                                                                 |
+| ra.tiptap.\*         | ra-language-english에 없어 `src/providers/i18n/ra-tiptap.ts`에 ko·en을 함께 두고 합친다(G6). 영어는 ra 기본값(`_`)과 같다                                                                                                                                                                                              |
+| InPlaceEditor        | 숨긴 원시 제출 `<button>` 대신 입력 칸의 Enter(자식이 처리하지 않은 것)와 바깥 blur에서 폼을 `requestSubmit()`한다. MUI 포털 대신 Astryx `[popover]`로 옮기는 blur를 무시한다. 읽기 상태는 키보드로도 연다(`role="button"`, Enter·Space). lodash `isEqual` 대신 작은 깊은 비교를 쓴다. `sx` 대신 `className`이다       |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.

@@ -30,3 +30,24 @@ if (dialog && !dialog.showModal) {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// ProseMirror(Tiptap)가 커서 위치를 재는 API다. jsdom에는 배치가 없어 빈 사각형을 돌려준다.
+if (typeof window !== "undefined") {
+  const empty = () => new DOMRect(0, 0, 0, 0);
+  const rects = () =>
+    Object.assign([] as DOMRect[], { item: () => null }) as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect ??= empty;
+  Range.prototype.getClientRects ??= rects;
+  // 배치가 없으니 좌표 대신 마지막 포인터 이벤트의 대상을 "그 점의 요소"로 본다.
+  // null을 돌려주면 Astryx 메뉴(useMenuPress)가 손을 뗀 곳에 아무것도 없다고 보고 고르지 않는다.
+  let lastTarget: Element | null = null;
+  for (const type of ["pointerdown", "pointermove", "pointerup", "mousedown", "mouseup", "click"])
+    window.addEventListener(
+      type,
+      (event) => {
+        if (event.target instanceof Element) lastTarget = event.target;
+      },
+      true,
+    );
+  document.elementFromPoint ??= () => (lastTarget?.isConnected ? lastTarget : null);
+}

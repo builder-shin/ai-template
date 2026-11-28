@@ -6,6 +6,7 @@ import appKo from "../../../messages/ko.json";
 import sharedEn from "../../../messages/shared/en.json";
 import sharedKo from "../../../messages/shared/ko.json";
 import { raKorean } from "./ra-ko";
+import { raTiptap } from "./ra-tiptap";
 
 export function icuToPolyglot<T>(catalog: T): T {
   if (typeof catalog === "string") return catalog.replace(/\{(\w+)\}/g, "%{$1}") as T;
@@ -30,6 +31,7 @@ export function createI18nProvider(): I18nProvider {
       const key = locale === "en" ? "en" : "ko";
       return mergeTranslations(
         key === "en" ? englishMessages : raKorean,
+        raTiptap[key],
         icuToPolyglot(shared[key]),
         app[key],
       );

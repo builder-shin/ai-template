@@ -7,3 +7,139 @@ section.ra-rich-text {
   isolation: isolate;
   position: relative;
 }
+
+/* RichTextInput 편집면(M2 Task 11). ProseMirror가 그리는 DOM이라 Astryx props가 닿지 않는다. */
+.RaRichTextInput-editorContent {
+  width: 100%;
+}
+
+.RaRichTextInput-editorContent .ProseMirror {
+  position: relative;
+  min-height: calc(var(--spacing-8) * 2);
+  padding: var(--spacing-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-element);
+  background-color: var(--color-background-surface);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.RaRichTextInput-editorContent .ProseMirror:hover {
+  background-color: var(--color-overlay-hover);
+}
+
+.RaRichTextInput-editorContent .ProseMirror:focus {
+  outline: var(--border-width) solid var(--color-accent);
+  background-color: var(--color-background-surface);
+}
+
+.RaRichTextInput-editorContent .ProseMirror[contenteditable="false"] {
+  background-color: var(--color-background-muted);
+  color: var(--color-text-disabled);
+}
+
+.ra-input.RaRichTextInput-root:has(.astryx-field-status) .ProseMirror {
+  border-color: var(--color-border-error);
+}
+
+.RaRichTextInput-editorContent .ProseMirror p {
+  margin: 0 0 1em 0;
+}
+
+.RaRichTextInput-editorContent .ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+/* Image 확장의 크기 조절 손잡이(react-admin과 같은 자리). */
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle] {
+  position: absolute;
+  z-index: 1;
+  background: var(--color-overlay);
+  border: var(--border-width) solid var(--color-background-surface);
+  border-radius: var(--radius-inner);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle]:hover {
+  background: var(--color-text-primary);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle$="-left"],
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle$="-right"] {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="top-left"] {
+  top: calc(var(--spacing-1) * -1);
+  left: calc(var(--spacing-1) * -1);
+  cursor: nwse-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="top-right"] {
+  top: calc(var(--spacing-1) * -1);
+  right: calc(var(--spacing-1) * -1);
+  cursor: nesw-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="bottom-left"] {
+  bottom: calc(var(--spacing-1) * -1);
+  left: calc(var(--spacing-1) * -1);
+  cursor: nesw-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="bottom-right"] {
+  bottom: calc(var(--spacing-1) * -1);
+  right: calc(var(--spacing-1) * -1);
+  cursor: nwse-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="top"],
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="bottom"] {
+  height: var(--spacing-1-5);
+  left: var(--spacing-2);
+  right: var(--spacing-2);
+  cursor: ns-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="top"] {
+  top: calc(var(--spacing-1) * -0.75);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="bottom"] {
+  bottom: calc(var(--spacing-1) * -0.75);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="left"],
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="right"] {
+  width: var(--spacing-1-5);
+  top: var(--spacing-2);
+  bottom: var(--spacing-2);
+  cursor: ew-resize;
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="left"] {
+  left: calc(var(--spacing-1) * -0.75);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-handle="right"] {
+  right: calc(var(--spacing-1) * -0.75);
+}
+
+.RaRichTextInput-editorContent .ProseMirror [data-resize-state="true"] [data-resize-wrapper] {
+  outline: var(--border-width) solid var(--color-border-emphasized);
+  border-radius: var(--radius-inner);
+}
+
+/* InPlaceEditor(M2 Task 11): 고칠 수 있는 값은 올리면 바탕이 바뀌고, 저장하는 동안 흐려진다. */
+.RaInPlaceEditor-reading {
+  cursor: pointer;
+  border-radius: var(--radius-inner);
+}
+
+.RaInPlaceEditor-reading:hover {
+  background-color: var(--color-overlay-hover);
+}
+
+.RaInPlaceEditor-saving {
+  opacity: 0.5;
+}

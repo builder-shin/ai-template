@@ -32,6 +32,7 @@ import {
   ReferenceInput,
   required,
   Resource,
+  RichTextInput,
   SelectArrayInput,
   SimpleForm,
   SimpleFormIterator,
@@ -451,11 +452,10 @@ it("SimpleFormIterator 문서 예제: inline 항목 줄에 입력 세 개를 두
 });
 
 it("TranslatableInputs 문서 예제: 로케일 탭마다 name·description을 보인다", async () => {
-  // RichTextInput은 M2 Task 11에서 생긴다. 그때까지 description은 TextInput으로 둔다.
   const user = renderInForm(
     <TranslatableInputs locales={["en", "fr"]}>
       <TextInput source="name" />
-      <TextInput source="description" />
+      <RichTextInput source="description" />
     </TranslatableInputs>,
     {
       id: 1234,
@@ -471,11 +471,11 @@ it("TranslatableInputs 문서 예제: 로케일 탭마다 name·description을 �
   await user.click(screen.getByRole("tab", { name: "Fr" }));
   const panel = screen.getByRole("tabpanel");
   expect(panel.id).toBe("translatable-content-fr");
-  expect(
-    within(panel)
-      .getAllByRole("textbox")
-      .map((input) => (input as HTMLInputElement).value),
-  ).toEqual(["Pantalon blanc", "Pantalon ajusté pour un usage quotidien"]);
+  const [name, description] = within(panel).getAllByRole("textbox");
+  expect((name as HTMLInputElement).value).toBe("Pantalon blanc");
+  await waitFor(() =>
+    expect(description?.textContent).toBe("Pantalon ajusté pour un usage quotidien"),
+  );
 });
 
 const attachments = [

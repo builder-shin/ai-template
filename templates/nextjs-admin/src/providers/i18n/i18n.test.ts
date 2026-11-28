@@ -4,6 +4,7 @@ import sharedEn from "../../../messages/shared/en.json";
 import sharedKo from "../../../messages/shared/ko.json";
 import { createI18nProvider, icuToPolyglot, locales } from "./polyglot";
 import { raKorean } from "./ra-ko";
+import { raTiptap } from "./ra-tiptap";
 
 function flatten(value: unknown, prefix = ""): Record<string, string> {
   if (typeof value === "string") return { [prefix]: value };
@@ -31,6 +32,16 @@ describe("i18nProvider", () => {
       for (const name of vars(korean)) expect(vars(english), key).toContain(name);
       expect(korean, key).not.toContain("||||");
     }
+  });
+
+  it("tiptap ko·en 키가 같고 두 로케일에 합친다", async () => {
+    expect(Object.keys(flatten(raTiptap.ko)).sort()).toEqual(
+      Object.keys(flatten(raTiptap.en)).sort(),
+    );
+    const provider = createI18nProvider();
+    expect(provider.translate("ra.tiptap.bold")).toBe("굵게");
+    await provider.changeLocale("en");
+    expect(provider.translate("ra.tiptap.bold")).toBe("Bold");
   });
 
   it("공유 ICU 문구를 polyglot 변수로 바꾸면 중괄호가 남지 않는다", () => {

@@ -214,3 +214,40 @@ export {
   TranslatableInputsTabContent,
   type TranslatableInputsTabContentProps,
 } from "./input/TranslatableInputsTabContent";
+export {
+  DefaultEditorOptions,
+  RichTextInput,
+  type RichTextInputProps,
+} from "./input/rich-text/RichTextInput";
+export {
+  RichTextInputToolbar,
+  type RichTextInputToolbarProps,
+} from "./input/rich-text/RichTextInputToolbar";
+export { TiptapEditorContext } from "./input/rich-text/TiptapEditorContext";
+export {
+  TiptapEditorProvider,
+  type TiptapEditorProviderProps,
+} from "./input/rich-text/TiptapEditorProvider";
+export { useTiptapEditor } from "./input/rich-text/useTiptapEditor";
+export { useEditorSelection } from "./input/rich-text/useEditorSelection";
+export {
+  AlignmentButtons,
+  ClearButtons,
+  ColorButtons,
+  FormatButtons,
+  ImageButtons,
+  LevelSelect,
+  LinkButtons,
+  ListButtons,
+  QuoteButtons,
+  type AlignmentButtonsProps,
+  type ClearButtonsProps,
+  type ColorButtonsProps,
+  type FormatButtonsProps,
+  type ImageButtonsProps,
+  type LevelSelectProps,
+  type LinkButtonsProps,
+  type ListButtonsProps,
+  type QuoteButtonsProps,
+} from "./input/rich-text/buttons";
+export { InPlaceEditor, type InPlaceEditorProps } from "./input/InPlaceEditor";

@@ -1,8 +1,14 @@
 import { registerIcons, type IconEntry } from "@astryxdesign/core/Icon";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Baseline,
+  Bold,
   Bookmark,
   Check,
   ChevronDown,
@@ -12,6 +18,7 @@ import {
   CirclePlus,
   CircleX,
   CircleUser,
+  Code,
   Columns3,
   Copy,
   Download,
@@ -19,18 +26,28 @@ import {
   EyeOff,
   File,
   Filter,
+  Highlighter,
+  Image,
+  Italic,
   Languages,
   LayoutDashboard,
+  Link,
   List,
+  ListOrdered,
   LogOut,
   Moon,
   Pencil,
   Plus,
+  Quote,
   RefreshCw,
+  RemoveFormatting,
   Save,
   Settings,
+  Square,
+  Strikethrough,
   Sun,
   Trash2,
+  Underline,
   X,
 } from "lucide-react";
 import { createElement, type ComponentType } from "react";
@@ -73,6 +90,24 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   false: X,
   visibility: Eye,
   visibilityOff: EyeOff,
+  // ra-input-rich-text 툴바(M2 Task 11)
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  strike: Strikethrough,
+  code: Code,
+  alignLeft: AlignLeft,
+  alignCenter: AlignCenter,
+  alignRight: AlignRight,
+  alignJustify: AlignJustify,
+  bulletList: List,
+  orderedList: ListOrdered,
+  link: Link,
+  image: Image,
+  quote: Quote,
+  clearFormat: RemoveFormatting,
+  color: Baseline,
+  highlight: Highlighter,
 };
 
 // neutral 테마의 lucide 아이콘과 같은 props다.
@@ -84,3 +119,7 @@ registerIcons(
     ]),
   ),
 );
+// 색 견본은 채운 사각형이다. Icon color가 currentColor를 정한다.
+registerIcons({
+  "ra:swatch": createElement(Square, { size: "1em", fill: "currentColor", "aria-hidden": true }),
+});
