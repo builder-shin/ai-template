@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
@@ -15,13 +15,18 @@ import {
   SimpleForm,
   testDataProvider,
   TextInput,
+  useGetList,
   useLocation,
   type AuthProvider,
   type DataProvider,
   type I18nProvider,
 } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 // resources.posts.* 키는 Task 13이 앱 카탈로그에 더한다. 여기서는 테스트가 직접 준다(F8).
 const messages: Record<string, string> = { "resources.posts.name": "글" };
@@ -69,9 +74,9 @@ function setup(
   return { remove, user: userEvent.setup() };
 }
 
-it("DeleteButton은 undoable이면 바로 목록으로 가고 실행 취소하면 delete를 부르지 않는다", async () => {
+async function deleteWithUndoable(undo: boolean) {
   // Edit 툴바의 기본 DeleteButton은 SaveContext의 mutationMode(기본 undoable)를 따른다.
-  const { remove, user } = setup(
+  const { remove } = setup(
     <>
       <Edit id={1}>
         <SimpleForm>
@@ -81,16 +86,34 @@ it("DeleteButton은 undoable이면 바로 목록으로 가고 실행 취소하�
       <Notification />
     </>,
   );
+  const button = await screen.findByRole("button", { name: "삭제" });
 
-  await user.click(await screen.findByRole("button", { name: "삭제" }));
-
+  vi.useFakeTimers();
+  // jsdom 문서는 포커스가 없어 Astryx가 자동 숨김 타이머를 멈춘다.
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  fireEvent.click(button);
   // ra-core는 undoable의 성공 처리(알림·이동)를 다음 틱에 부른다.
-  await waitFor(() => expect(where()).toBe("/posts"));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(where()).toBe("/posts");
   expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
-  // 토스트 영역은 jsdom이 열지 못하는 popover 안에 있다.
-  await user.click(await screen.findByRole("button", { name: "되돌리기", hidden: true }));
-  await new Promise((resolve) => setTimeout(resolve, 50));
   expect(remove).not.toHaveBeenCalled();
+
+  // 토스트 영역은 jsdom이 열지 못하는 popover 안에 있다.
+  if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  return remove;
+}
+
+it("DeleteButton은 undoable이면 바로 목록으로 가고 실행 취소하면 delete를 부르지 않는다", async () => {
+  expect(await deleteWithUndoable(true)).not.toHaveBeenCalled();
+});
+
+it("undoable에서 실행 취소하지 않으면 알림이 끝난 뒤 delete를 부른다", async () => {
+  expect(await deleteWithUndoable(false)).toHaveBeenCalledWith("posts", {
+    id: 1,
+    previousData: post,
+    meta: undefined,
+  });
 });
 
 it("pessimistic이면 Confirm에서 확인해야 delete를 부른다", async () => {
@@ -132,4 +155,33 @@ it("삭제 권한이 없으면 그리지 않는다", async () => {
   // 목록 권한은 있으므로 ListButton이 보이면 권한 확인이 끝난 것이다.
   expect((await screen.findByRole("link", { name: "목록" })).getAttribute("href")).toBe("/posts");
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+});
+
+function ListCount() {
+  const { total } = useGetList("posts");
+  return <p>{`총 ${total ?? "-"}`}</p>;
+}
+
+it("pessimistic 삭제 뒤 같은 화면의 목록을 다시 읽는다", async () => {
+  const getList = vi.fn(async () => ({ data: [post], total: 1 }));
+  const { remove, user } = setup(
+    <>
+      <ListCount />
+      <RecordContextProvider value={post}>
+        <DeleteButton mutationMode="pessimistic" redirect={false} />
+      </RecordContextProvider>
+    </>,
+    { dataProvider: { getList } as never },
+  );
+  await screen.findByText("총 1");
+  const before = getList.mock.calls.length;
+
+  await user.click(screen.getByRole("button", { name: "삭제" }));
+  await user.click(await screen.findByRole("button", { name: "확인", hidden: true }));
+
+  await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+  // useDelete의 onSettled가 getList 쿼리를 무효화해야 다시 읽는다.
+  await waitFor(() => expect(getList.mock.calls.length).toBeGreaterThan(before));
+  await waitFor(() => expect(document.querySelector("dialog[open]")).toBeNull());
+  expect(where()).toBe("/posts/1");
 });
