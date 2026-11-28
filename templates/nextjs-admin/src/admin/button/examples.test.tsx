@@ -5,6 +5,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { memoryDataProvider, renderAdminApp, toastTexts } from "../../../scripts/test/admin-render";
 import {
+  BulkActionsToolbar,
   BulkDeleteButton,
   BulkExportButton,
   BulkUpdateButton,
@@ -51,18 +52,16 @@ it("CloneButton 문서 예제: 목록 안의 복제 버튼이 생성 화면으�
 });
 
 it("SelectAllButton 문서 예제: 쪽을 넘어 모든 레코드를 고른다", async () => {
-  // BulkActionsToolbar(Task 15)가 아직 없어 DataTable bulkActionButtons에 둔다.
   const PostSelectAllButton = () => (
     <SelectAllButton label="Select all records" queryOptions={{ meta: { foo: "bar" } }} />
   );
   const PostList = () => (
     <List perPage={2}>
       <DataTable
-        bulkActionButtons={
-          <>
-            <PostSelectAllButton />
+        bulkActionsToolbar={
+          <BulkActionsToolbar selectAllButton={<PostSelectAllButton />}>
             <BulkDeleteButton />
-          </>
+          </BulkActionsToolbar>
         }
       >
         <DataTable.Col source="title" />

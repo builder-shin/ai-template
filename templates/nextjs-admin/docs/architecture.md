@@ -166,7 +166,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 문서 예제(M2 Task 2)
 
-- 문서 예제 테스트는 MUI 요소(`Box`·`Typography`·`Stack`·`Card`·`Grid`·`IconButton`·`Drawer`·`MenuItem`, MUI 아이콘)를 기본 HTML 요소나 Astryx로 바꾸고, 아직 없는 부품은 빼고 옮긴다. 바꾼 내용은 각 테스트의 주석에 있다.
+- 문서 예제 테스트는 MUI 요소(`Box`·`Typography`·`Stack`·`Card`·`Grid`·`IconButton`·`Drawer`·`MenuItem`, MUI 아이콘)를 기본 HTML 요소나 Astryx로 바꿔 옮긴다. 바꾼 내용은 각 테스트의 주석에 있다.
 
 | 부품      | 다른 점                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------- |

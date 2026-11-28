@@ -24,6 +24,7 @@ import {
   CustomRoutes,
   Layout,
   LinkBase,
+  ListGuesser,
   LocalesMenuButton,
   Login,
   LoginForm,
@@ -397,7 +398,6 @@ it("ToggleThemeButton 문서 예제: toolbar를 테마 전환 버튼 하나로 �
 });
 
 it("CheckForApplicationUpdate 문서 예제: 레이아웃에 두면 production이 아닐 때는 확인하지 않는다", async () => {
-  // ListGuesser 대신 단순 목록 화면을 쓴다.
   const fetch = vi.spyOn(globalThis, "fetch");
   const MyLayout = ({ children }: { children: ReactNode }) => (
     <Layout>
@@ -405,11 +405,12 @@ it("CheckForApplicationUpdate 문서 예제: 레이아웃에 두면 production�
       <CheckForApplicationUpdate />
     </Layout>
   );
-  renderAdminApp(<Resource name="posts" list={() => <p>PostList page</p>} />, {
+  renderAdminApp(<Resource name="posts" list={ListGuesser} />, {
     layout: MyLayout,
+    dataProvider: memoryDataProvider({ posts: [{ id: 1, title: "Hello" }] }),
   });
 
-  expect(await screen.findByText("PostList page")).toBeTruthy();
+  expect(await screen.findByText("Hello")).toBeTruthy();
   expect(fetch).not.toHaveBeenCalled();
 });
 

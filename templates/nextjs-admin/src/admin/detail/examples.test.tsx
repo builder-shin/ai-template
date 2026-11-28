@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 // 상세·폼·버튼 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
-// 아직 없는 부품(RichTextInput, Task 11)은 뺐다.
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -30,6 +29,7 @@ import {
   required,
   Resource,
   RichTextField,
+  RichTextInput,
   SaveButton,
   Show,
   ShowButton,
@@ -135,6 +135,7 @@ it("Create 문서 예제: 필수 제목과 요약을 넣어 저장하면 create�
       <SimpleForm>
         <TextInput source="title" validate={[required()]} />
         <TextInput source="teaser" multiline={true} label="Short description" />
+        <RichTextInput source="body" />
         <DateInput label="Publication date" source="published_at" defaultValue={new Date()} />
       </SimpleForm>
     </Create>
@@ -144,13 +145,15 @@ it("Create 문서 예제: 필수 제목과 요약을 넣어 저장하면 create�
 
   await user.type(await screen.findByRole("textbox", { name: /제목/ }), "New");
   await user.type(screen.getByRole("textbox", { name: "Short description" }), "Short");
+  const body = screen.getByRole("textbox", { name: "본문" });
+  expect(body.getAttribute("contenteditable")).toBe("true");
   await user.click(screen.getByRole("button", { name: "저장" }));
 
   expect(await screen.findByText("posts edit")).toBeTruthy();
   expect(create).toHaveBeenCalledWith(
     "posts",
     expect.objectContaining({
-      data: { title: "New", teaser: "Short", published_at: expect.any(Date) },
+      data: { title: "New", teaser: "Short", body: "", published_at: expect.any(Date) },
     }),
   );
 });

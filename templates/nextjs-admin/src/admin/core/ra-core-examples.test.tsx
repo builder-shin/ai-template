@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// ra-core 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4). 아직 없는 부품은 빼고 옮겼다.
+// ra-core 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -37,6 +37,7 @@ import {
   ReferenceField,
   ReferenceInput,
   Resource,
+  RichTextInput,
   SaveButton,
   SearchInput,
   SelectInput,
@@ -225,12 +226,13 @@ it("FilterLiveForm 문서 예제: 사이드바의 제목 칸에 입력하면 목
 });
 
 it("Form 문서 예제: 입력한 값을 SaveButton으로 create에 넘긴다", async () => {
-  // MUI Grid와 RichTextInput(Task 11)은 뺐다.
+  // MUI Grid는 뺐다.
   const PostCreate = () => (
     <Create>
       <Form>
         <TextInput source="title" />
         <TextInput source="author" />
+        <RichTextInput source="body" />
         <SaveButton />
       </Form>
     </Create>
@@ -245,12 +247,14 @@ it("Form 문서 예제: 입력한 값을 SaveButton으로 create에 넘긴다", 
 
   await user.type(await screen.findByRole("textbox", { name: /제목/ }), "New");
   await user.type(screen.getByRole("textbox", { name: /Author/ }), "Eve");
+  const body = screen.getByRole("textbox", { name: "본문" });
+  expect(body.getAttribute("contenteditable")).toBe("true");
   await user.click(screen.getByRole("button", { name: "저장" }));
 
   expect(await screen.findByText("edit page")).toBeTruthy();
   expect(create).toHaveBeenCalledWith(
     "posts",
-    expect.objectContaining({ data: { title: "New", author: "Eve" } }),
+    expect.objectContaining({ data: { title: "New", author: "Eve", body: "" } }),
   );
 });
 
