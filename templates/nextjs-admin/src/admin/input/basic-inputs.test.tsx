@@ -178,3 +178,30 @@ it("SelectInput은 숨은 라벨의 접근 이름도 번역한다", () => {
   // 전에는 원본 이름 "status"였다(D23).
   expect(screen.getByRole("combobox", { name: /상태/ })).toBeTruthy();
 });
+
+it("RadioButtonGroupInput은 react-admin처럼 숫자 id도 문자열로 낸다", async () => {
+  const { user, submit } = renderForm(
+    <RadioButtonGroupInput source="rank" choices={twoChoices} />,
+    { rank: 1 },
+  );
+
+  // 숫자 레코드 값도 문자열 비교로 골라져 보인다.
+  expect((screen.getByRole("radio", { name: "One" }) as HTMLInputElement).checked).toBe(true);
+  await user.click(screen.getByRole("radio", { name: "Two" }));
+  expect(await submit()).toMatchObject({ rank: "2" });
+});
+
+it("RadioButtonGroupInput·CheckboxGroupInput은 필수 표시를 보이고 native required는 달지 않는다", () => {
+  renderForm(
+    <>
+      <RadioButtonGroupInput source="rank" validate={required()} choices={twoChoices} />
+      <CheckboxGroupInput source="roles" validate={required()} choices={twoChoices} />
+    </>,
+  );
+
+  expect(document.querySelector(".ra-input-rank")?.textContent).toMatch(/Rank.*필수/);
+  expect(document.querySelector(".ra-input-roles")?.textContent).toMatch(/Roles.*필수/);
+  expect(screen.getByRole("radiogroup", { name: /Rank/ })).toBeTruthy();
+  expect(screen.getByRole("group", { name: /Roles/ })).toBeTruthy();
+  expect(document.querySelectorAll("[required]")).toHaveLength(0);
+});

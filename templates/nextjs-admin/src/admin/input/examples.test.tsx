@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 입력 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import {
@@ -35,6 +35,7 @@ import {
 } from "..";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -128,17 +129,21 @@ it("NumberInput 문서 예제: average_note를 숫자로 고쳐 저장한다", a
   await user.clear(note);
   await user.type(note, "4.5");
   await user.tab();
-  await user.click(screen.getByRole("button", { name: "저장" }));
-  expect(await screen.findByText("posts list")).toBeTruthy();
-
   // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
-  await waitFor(
-    () =>
-      expect(update).toHaveBeenCalledWith(
-        "posts",
-        expect.objectContaining({ data: expect.objectContaining({ average_note: 4.5 }) }),
-      ),
-    { timeout: 6000 },
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText("posts list")).toBeTruthy();
+  expect(update).not.toHaveBeenCalled();
+  await act(async () => {
+    vi.advanceTimersByTime(4000);
+  });
+  vi.useRealTimers();
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      "posts",
+      expect.objectContaining({ data: expect.objectContaining({ average_note: 4.5 }) }),
+    ),
   );
 });
 

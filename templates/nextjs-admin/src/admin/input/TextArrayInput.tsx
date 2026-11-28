@@ -9,7 +9,7 @@ const toItem = (text: string) => ({ id: text, label: text });
 
 // react-admin(freeSolo Autocomplete)과 같이 선택지 없이 입력한 글자를 그대로 하나 제안한다.
 const typedText = {
-  search: (query: string) => (query.trim() ? [toItem(query.trim())] : []),
+  search: (query: string) => (query ? [toItem(query)] : []),
   bootstrap: () => [],
 };
 

@@ -4,7 +4,7 @@ import { Labeled } from "../detail/Labeled";
 import { LinearProgress } from "../layout/LinearProgress";
 import type { CommonInputProps } from "./TextInput";
 import { useChoiceInput, type ChoiceInputProps } from "./useChoiceInput";
-import { inputClassName, toOriginalValues, useInputParts } from "./useInputParts";
+import { inputClassName, useInputParts } from "./useInputParts";
 
 export type RadioButtonGroupInputProps = Omit<CommonInputProps, "source"> &
   ChoiceInputProps & {
@@ -33,32 +33,43 @@ export function RadioButtonGroupInput(props: RadioButtonGroupInputProps) {
         <LinearProgress />
       </Labeled>
     );
+  const { containerClassName, ...control } = parts;
   const status = choice.fetchStatus ?? parts.status;
+  // Astryx는 이 컨트롤에 isRequired면 native required를 달아 브라우저 검증이 ra 검증 문구를 가로챈다.
+  // 그래서 react-admin(FormLabel+FieldTitle)처럼 보이는 필수 표시만 Labeled의 FieldLabel이 맡는다.
   return (
-    <RadioList
-      {...parts}
-      {...(status ? { status } : {})}
-      // Astryx는 이 컨트롤에 native required를 달아 브라우저 검증이 ra 검증 문구를 가로챈다. 필수 표시를 끈다.
-      isRequired={false}
-      value={field.value == null ? "" : String(field.value)}
-      // Astryx는 문자열만 다루므로 원래 선택지 값(숫자 id 등)으로 되돌린다.
-      onChange={(value) => {
-        field.onChange(toOriginalValues([value], choice.values)[0]);
-        field.onBlur();
-      }}
-      orientation={row ? "horizontal" : "vertical"}
-      htmlName={field.name}
-      isDisabled={Boolean(props.disabled || props.readOnly)}
-      {...options}
+    <Labeled
+      label={label}
+      source={source}
+      {...res}
+      className={containerClassName}
+      isRequired={input.isRequired}
     >
-      {choice.options.map((option) => (
-        <RadioListItem
-          key={option.value}
-          value={option.value}
-          label={option.label}
-          isDisabled={option.disabled}
-        />
-      ))}
-    </RadioList>
+      <RadioList
+        {...control}
+        {...(status ? { status } : {})}
+        isLabelHidden
+        isRequired={false}
+        value={field.value == null ? "" : String(field.value)}
+        // react-admin(MUI RadioGroup)과 같이 고른 값을 문자열로 낸다.
+        onChange={(value) => {
+          field.onChange(value);
+          field.onBlur();
+        }}
+        orientation={row ? "horizontal" : "vertical"}
+        htmlName={field.name}
+        isDisabled={Boolean(props.disabled || props.readOnly)}
+        {...options}
+      >
+        {choice.options.map((option) => (
+          <RadioListItem
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            isDisabled={option.disabled}
+          />
+        ))}
+      </RadioList>
+    </Labeled>
   );
 }

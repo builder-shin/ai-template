@@ -14,7 +14,6 @@ export type CheckboxGroupInputProps = Omit<CommonInputProps, "source"> &
   ChoiceInputProps & {
     /** Astryx CheckboxList에 그대로 넘긴다(MUI CheckboxProps 자리). */
     options?: Partial<CheckboxListProps>;
-    row?: boolean;
   };
 
 export function CheckboxGroupInput(props: CheckboxGroupInputProps) {
@@ -38,31 +37,42 @@ export function CheckboxGroupInput(props: CheckboxGroupInputProps) {
       </Labeled>
     );
   const current: unknown[] = Array.isArray(field.value) ? field.value : [];
+  const { containerClassName, ...control } = parts;
   const status = choice.fetchStatus ?? parts.status;
+  // Astryx는 이 컨트롤에 isRequired면 native required를 달아 브라우저 검증이 ra 검증 문구를 가로챈다.
+  // 그래서 react-admin(FormLabel+FieldTitle)처럼 보이는 필수 표시만 Labeled의 FieldLabel이 맡는다.
   return (
-    <CheckboxList
-      {...parts}
-      {...(status ? { status } : {})}
-      // Astryx는 이 컨트롤에 native required를 달아 브라우저 검증이 ra 검증 문구를 가로챈다. 필수 표시를 끈다.
-      isRequired={false}
-      value={current.map(String)}
-      // Astryx는 문자열만 다루므로 원래 값(숫자 id 등)으로 되돌린다.
-      onChange={(values) => {
-        field.onChange(toOriginalValues(values, [...choice.values, ...current]));
-        field.onBlur();
-      }}
-      isDisabled={props.disabled ?? false}
-      isReadOnly={props.readOnly ?? false}
-      {...options}
+    <Labeled
+      label={label}
+      source={source}
+      {...res}
+      className={containerClassName}
+      isRequired={input.isRequired}
     >
-      {choice.options.map((option) => (
-        <CheckboxListItem
-          key={option.value}
-          value={option.value}
-          label={option.label}
-          isDisabled={option.disabled}
-        />
-      ))}
-    </CheckboxList>
+      <CheckboxList
+        {...control}
+        {...(status ? { status } : {})}
+        isLabelHidden
+        isRequired={false}
+        value={current.map(String)}
+        // Astryx는 문자열만 다루므로 원래 값(숫자 id 등)으로 되돌린다.
+        onChange={(values) => {
+          field.onChange(toOriginalValues(values, [...choice.values, ...current]));
+          field.onBlur();
+        }}
+        isDisabled={props.disabled ?? false}
+        isReadOnly={props.readOnly ?? false}
+        {...options}
+      >
+        {choice.options.map((option) => (
+          <CheckboxListItem
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            isDisabled={option.disabled}
+          />
+        ))}
+      </CheckboxList>
+    </Labeled>
   );
 }
