@@ -1,0 +1,155 @@
+import type { DataProvider, Identifier, TranslateFunction } from "ra-core";
+import type { ResourceDeclaration } from "../resource";
+import { toHttpError } from "./errors";
+import { listQuery, toDocument, toRecord, type JsonApiResource } from "./jsonapi";
+
+export { toHttpError } from "./errors";
+export { jsonEqual, listQuery, toDocument, toRecord } from "./jsonapi";
+
+type ResultRecord = any; // 사유: ra-core 메서드는 호출자가 고르는 RecordType 제네릭으로 돌려준다
+type CollectionDocument = { data: JsonApiResource[]; meta: { page: { total: number } } };
+type ResourceDocument = { data: JsonApiResource };
+
+const mediaType = "application/vnd.api+json";
+/** 계약의 filter[id]와 page[size] 최대값 */
+const idChunk = 100;
+
+export interface DataProviderOptions {
+  declarations: readonly ResourceDeclaration[];
+  translate: TranslateFunction;
+  locale: () => string;
+  fetch?: typeof fetch;
+}
+
+/** ra-core dataProvider. 브라우저는 같은 출처 /bff/api만 부르고 BFF가 계약 API로 넘긴다(§7.4). */
+export function createDataProvider(options: DataProviderOptions): DataProvider {
+  const { declarations, translate, locale, fetch: send = globalThis.fetch } = options;
+
+  function declare(resource: string): ResourceDeclaration {
+    const declaration = declarations.find((item) => item.name === resource);
+    if (!declaration)
+      throw new Error(
+        `${resource}: 리소스 선언이 없다 — src/resources에 defineResource로 선언한다`,
+      );
+    return declaration;
+  }
+
+  async function request<T>(
+    declaration: ResourceDeclaration,
+    method: string,
+    id?: Identifier,
+    query?: URLSearchParams,
+    document?: unknown,
+  ): Promise<T | null> {
+    const path = id === undefined ? "" : `/${encodeURIComponent(String(id))}`;
+    const search = query?.size ? `?${query}` : "";
+    const response = await send(`/bff/api/${declaration.name}${path}${search}`, {
+      method,
+      credentials: "same-origin",
+      headers: { Accept: mediaType, "Content-Type": mediaType, "Accept-Language": locale() },
+      ...(document === undefined ? {} : { body: JSON.stringify(document) }),
+    });
+    const text = response.status === 204 ? "" : await response.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = text;
+    }
+    if (!response.ok) throw toHttpError(response.status, body, translate, declaration);
+    return body as T | null;
+  }
+
+  const getList = async (
+    declaration: ResourceDeclaration,
+    params: Parameters<typeof listQuery>[1],
+  ): Promise<{ data: ResultRecord[]; total: number }> => {
+    const document = await request<CollectionDocument>(
+      declaration,
+      "GET",
+      undefined,
+      listQuery(declaration, params),
+    );
+    return { data: document!.data.map(toRecord), total: document!.meta.page.total };
+  };
+  const getOne = async (
+    declaration: ResourceDeclaration,
+    id: Identifier,
+  ): Promise<{ data: ResultRecord }> => ({
+    data: toRecord((await request<ResourceDocument>(declaration, "GET", id))!.data),
+  });
+
+  const provider = {
+    getList: async (resource, params) => getList(declare(resource), params),
+    getOne: async (resource, params) => getOne(declare(resource), params.id),
+    async getMany(resource, params) {
+      const declaration = declare(resource);
+      if (declaration.filters.id === undefined) {
+        const results = await Promise.all(params.ids.map((id) => getOne(declaration, id)));
+        return { data: results.map((result) => result.data) };
+      }
+      const chunks: Identifier[][] = [];
+      for (let index = 0; index < params.ids.length; index += idChunk)
+        chunks.push(params.ids.slice(index, index + idChunk));
+      const results = await Promise.all(
+        chunks.map((ids) =>
+          getList(declaration, {
+            pagination: { page: 1, perPage: ids.length },
+            filter: { id: ids },
+          }),
+        ),
+      );
+      return { data: results.flatMap((result) => result.data) };
+    },
+    getManyReference: async (resource, params) =>
+      getList(declare(resource), {
+        ...params,
+        filter: { ...params.filter, [params.target]: params.id },
+      }),
+    async create(resource, params) {
+      const declaration = declare(resource);
+      const document = await request<ResourceDocument>(
+        declaration,
+        "POST",
+        undefined,
+        undefined,
+        toDocument(declaration, params.data),
+      );
+      return { data: toRecord(document!.data) as ResultRecord };
+    },
+    async update(resource, params) {
+      const declaration = declare(resource);
+      const document = await request<ResourceDocument>(
+        declaration,
+        "PATCH",
+        params.id,
+        undefined,
+        toDocument(declaration, params.data, params.previousData, params.id),
+      );
+      return { data: toRecord(document!.data) as ResultRecord };
+    },
+    async delete(resource, params) {
+      await request(declare(resource), "DELETE", params.id);
+      return { data: params.previousData ?? ({ id: params.id } as ResultRecord) };
+    },
+    // 일괄 API가 없어 한 건씩 차례로 부르고 첫 실패에서 멈춘다(D9).
+    async updateMany(resource, params) {
+      const declaration = declare(resource);
+      for (const id of params.ids)
+        await request(
+          declaration,
+          "PATCH",
+          id,
+          undefined,
+          toDocument(declaration, params.data, undefined, id),
+        );
+      return { data: params.ids };
+    },
+    async deleteMany(resource, params) {
+      const declaration = declare(resource);
+      for (const id of params.ids) await request(declaration, "DELETE", id);
+      return { data: params.ids };
+    },
+  } satisfies DataProvider;
+  return provider as DataProvider;
+}

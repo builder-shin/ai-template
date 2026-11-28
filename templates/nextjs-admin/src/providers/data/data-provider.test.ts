@@ -1,0 +1,240 @@
+import { HttpError } from "ra-core";
+import { describe, expect, it, vi } from "vitest";
+import { defineResource } from "../resource";
+import { createDataProvider } from ".";
+
+const posts = defineResource({
+  name: "posts",
+  sort: ["createdAt", "publishedAt", "title"],
+  filters: { q: "q", status: "status", authorId: "author", id: "id" },
+  relationships: { author: { type: "users" } },
+  writable: ["title", "body", "status"],
+  access: {},
+});
+const users = defineResource({
+  name: "users",
+  sort: [],
+  filters: {},
+  relationships: { roles: { type: "roles", many: true } },
+  writable: [],
+  access: {},
+});
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/vnd.api+json" },
+  });
+const collection = (ids: string[], total = ids.length) => ({
+  data: ids.map((id) => ({ id, type: "posts", attributes: { title: id } })),
+  meta: { page: { number: 1, size: ids.length, total, totalPages: 1 } },
+});
+const translate = (key: string, options?: Record<string, unknown>) =>
+  `${key}${options && Object.keys(options).length ? JSON.stringify(options) : ""}`;
+
+function setup(respond: (url: URL, init: RequestInit) => Response, locale = "ko") {
+  const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(respond(new URL(String(input), "http://admin.test"), init ?? {})),
+  );
+  const provider = createDataProvider({
+    declarations: [posts, users],
+    translate,
+    locale: () => locale,
+    fetch: fetch as typeof globalThis.fetch,
+  });
+  const calls = () =>
+    fetch.mock.calls.map(([input]) => new URL(String(input), "http://admin.test"));
+  return { provider, fetch, calls };
+}
+
+describe("dataProvider", () => {
+  it("요청은 같은 출처 /bff/api로만 가고 현재 언어를 보낸다", async () => {
+    const { provider, fetch } = setup(() => json(200, collection([])), "en");
+    await provider.getList("posts", {
+      pagination: { page: 1, perPage: 10 },
+      sort: { field: "createdAt", order: "DESC" },
+      filter: {},
+    });
+    const [input, init] = fetch.mock.calls[0]!;
+    expect(String(input)).toMatch(/^\/bff\/api\/posts\?/);
+    expect(init?.credentials).toBe("same-origin");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Accept-Language")).toBe("en");
+    expect(headers.get("Accept")).toBe("application/vnd.api+json");
+    expect(headers.get("Content-Type")).toBe("application/vnd.api+json");
+    await expect(provider.getOne("nope", { id: "1" })).rejects.toThrow(
+      "nope: 리소스 선언이 없다 — src/resources에 defineResource로 선언한다",
+    );
+  });
+
+  it("getList는 meta.page.total을 total로 준다", async () => {
+    const { provider } = setup(() => json(200, collection(["a", "b"], 42)));
+    const result = await provider.getList("posts", {
+      pagination: { page: 1, perPage: 2 },
+      sort: { field: "createdAt", order: "DESC" },
+      filter: {},
+    });
+    expect(result).toEqual({
+      data: [
+        { id: "a", title: "a" },
+        { id: "b", title: "b" },
+      ],
+      total: 42,
+    });
+  });
+
+  it("getOne은 id를 인코딩해 단건을 읽는다", async () => {
+    const { provider, fetch } = setup(() =>
+      json(200, {
+        data: {
+          id: "u/1",
+          type: "users",
+          attributes: { name: "n" },
+          relationships: { roles: { data: [{ type: "roles", id: "r1" }] } },
+        },
+      }),
+    );
+    await expect(provider.getOne("users", { id: "u/1" })).resolves.toEqual({
+      data: { id: "u/1", name: "n", roleIds: ["r1"] },
+    });
+    expect(String(fetch.mock.calls[0]![0])).toBe("/bff/api/users/u%2F1");
+  });
+
+  it("getMany는 filter[id]와 ID 수만큼의 page[size]로 부르고 100개씩 나눈다", async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `p${index}`);
+    const { provider, calls } = setup((url) =>
+      json(200, collection(url.searchParams.get("filter[id]")!.split(","))),
+    );
+    const result = await provider.getMany("posts", { ids });
+    expect(result.data.map((record) => record.id)).toEqual(ids);
+    expect(calls().map((url) => url.searchParams.get("page[size]"))).toEqual(["100", "50"]);
+    expect(calls()[1]!.searchParams.get("filter[id]")).toBe(ids.slice(100).join(","));
+
+    const single = setup((url) =>
+      json(200, { data: { id: url.pathname.split("/").at(-1), type: "users", attributes: {} } }),
+    );
+    await expect(single.provider.getMany("users", { ids: ["u1", "u2"] })).resolves.toEqual({
+      data: [{ id: "u1" }, { id: "u2" }],
+    });
+    expect(single.calls().map((url) => url.pathname)).toEqual([
+      "/bff/api/users/u1",
+      "/bff/api/users/u2",
+    ]);
+  });
+
+  it("getManyReference는 대상 필드를 계약 필터로 바꾼다", async () => {
+    const { provider, calls } = setup(() => json(200, collection([])));
+    await provider.getManyReference("posts", {
+      target: "authorId",
+      id: "u1",
+      pagination: { page: 1, perPage: 5 },
+      sort: { field: "title", order: "ASC" },
+      filter: { status: "draft" },
+    });
+    const query = calls()[0]!.searchParams;
+    expect(query.get("filter[author]")).toBe("u1");
+    expect(query.get("filter[status]")).toBe("draft");
+    expect(query.get("sort")).toBe("title");
+  });
+
+  it("create·update·delete는 POST·PATCH·DELETE로 부른다", async () => {
+    const { provider, fetch } = setup((_url, init) =>
+      init.method === "DELETE"
+        ? new Response(null, { status: 204 })
+        : json(init.method === "POST" ? 201 : 200, {
+            data: { id: "p1", type: "posts", attributes: { title: "t" } },
+          }),
+    );
+    await expect(
+      provider.create("posts", { data: { title: "t", createdAt: "x" } }),
+    ).resolves.toEqual({ data: { id: "p1", title: "t" } });
+    await provider.update("posts", {
+      id: "p1",
+      data: { id: "p1", title: "t", body: "b" },
+      previousData: { id: "p1", title: "old", body: "b" },
+    });
+    await expect(
+      provider.delete("posts", { id: "p1", previousData: { id: "p1", title: "t" } }),
+    ).resolves.toEqual({ data: { id: "p1", title: "t" } });
+    await expect(provider.delete("posts", { id: "p2" })).resolves.toEqual({ data: { id: "p2" } });
+
+    const sent = fetch.mock.calls.map(([input, init]) => [
+      init?.method,
+      String(input),
+      init?.body ? JSON.parse(String(init.body)) : undefined,
+    ]);
+    expect(sent).toEqual([
+      ["POST", "/bff/api/posts", { data: { type: "posts", attributes: { title: "t" } } }],
+      [
+        "PATCH",
+        "/bff/api/posts/p1",
+        { data: { type: "posts", id: "p1", attributes: { title: "t" } } },
+      ],
+      ["DELETE", "/bff/api/posts/p1", undefined],
+      ["DELETE", "/bff/api/posts/p2", undefined],
+    ]);
+  });
+
+  it("updateMany·deleteMany는 한 건씩 차례로 부르고 첫 실패에서 멈춘다", async () => {
+    let active = 0;
+    const { provider, calls } = setup((url) => {
+      active += 1;
+      expect(active).toBe(1);
+      active -= 1;
+      if (url.pathname.endsWith("/bad"))
+        return json(404, { errors: [{ status: "404", code: "resource.not_found", title: "x" }] });
+      return url.pathname.endsWith("/ok2") || url.pathname.endsWith("/ok1")
+        ? new Response(null, { status: 204 })
+        : json(200, { data: { id: "x", type: "posts", attributes: {} } });
+    });
+    await expect(provider.deleteMany("posts", { ids: ["ok1", "ok2"] })).resolves.toEqual({
+      data: ["ok1", "ok2"],
+    });
+    await expect(
+      provider.updateMany("posts", { ids: ["a", "bad", "c"], data: { status: "published" } }),
+    ).rejects.toMatchObject({ status: 404, message: "errors.resource.not_found" });
+    expect(calls().map((url) => url.pathname)).toEqual([
+      "/bff/api/posts/ok1",
+      "/bff/api/posts/ok2",
+      "/bff/api/posts/a",
+      "/bff/api/posts/bad",
+    ]);
+  });
+
+  it("검증 오류는 필드 오류로, 나머지는 번역한 메시지로 던진다", async () => {
+    const responses = [
+      json(422, {
+        errors: [
+          {
+            status: "422",
+            code: "validation.too_short",
+            title: "Too short",
+            source: { pointer: "/data/attributes/title" },
+            meta: { params: { min: 1 } },
+          },
+        ],
+      }),
+      json(409, { errors: [{ status: "409", code: "resource.conflict", title: "Conflict" }] }),
+      new Response("<html>bad gateway</html>", { status: 502 }),
+    ];
+    const { provider } = setup(() => responses.shift()!);
+    const create = () => provider.create("posts", { data: { title: "" } });
+
+    const invalid = await create().catch((error: unknown) => error);
+    expect(invalid).toBeInstanceOf(HttpError);
+    expect(invalid).toMatchObject({
+      status: 422,
+      message: 'errors.validation.too_short{"min":1}',
+      body: { errors: { title: 'errors.validation.too_short{"min":1}' } },
+    });
+
+    const conflict = await create().catch((error: unknown) => error);
+    expect(conflict).toMatchObject({ status: 409, message: "errors.resource.conflict" });
+    expect((conflict as HttpError).body.errors).toBeUndefined();
+
+    await expect(create()).rejects.toMatchObject({
+      status: 502,
+      message: "ra.notification.http_error",
+    });
+  });
+});
