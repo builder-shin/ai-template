@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, realpathSync, rmSync } from "nod
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { appArchitectureConfig } from "./app.mjs";
-import { designConfig, richTextFile } from "./design.mjs";
+import { designConfig, richTextFile, tabPanelFile } from "./design.mjs";
 
 let root: string;
 beforeAll(() => {
@@ -64,6 +64,7 @@ describe("디자인 안티목표", () => {
   it.each([
     "export const a = <div />;",
     "export const a = <span />;",
+    "export const a = <section />;",
     "export const a = <A style={{}} />;",
     'export const a = "#fff";',
     'export const a = "12px";',
@@ -92,14 +93,25 @@ describe("디자인 안티목표", () => {
   ];
 
   it.each(htmlBypasses)("HTML 주입은 RichTextField.tsx 밖에서 막는다: %s", async (code) => {
-    expect(await lint("src/admin/field/Other.tsx", code)).toEqual(["no-restricted-syntax"]);
-    expect(await lint("src/resources/posts/x.tsx", code)).toEqual(["no-restricted-syntax"]);
+    // section을 쓴 예는 section 규칙에도 걸리므로, section을 허용하는 TabPanel에서 HTML 규칙만 따로 본다.
+    expect(await lint(tabPanelFile, code)).toEqual(["no-restricted-syntax"]);
+    expect(await lint("src/admin/field/Other.tsx", code)).toContain("no-restricted-syntax");
+    expect(await lint("src/resources/posts/x.tsx", code)).toContain("no-restricted-syntax");
   });
 
   it("RichTextField.tsx만 HTML 주입을 허용하고 나머지 디자인 규칙은 그대로다", async () => {
     for (const code of htmlBypasses) expect(await lint(richTextFile, code), code).toEqual([]);
     expect(await lint(richTextFile, "export const a = <div />;")).toEqual(["no-restricted-syntax"]);
     expect(await lint(richTextFile, 'import "../x.css";')).toEqual(["no-restricted-imports"]);
+  });
+
+  it("원시 section은 RichTextField.tsx와 TabPanel.tsx만 허용한다", async () => {
+    const code = "export const a = <section hidden />;";
+    expect(await lint(richTextFile, code)).toEqual([]);
+    expect(await lint(tabPanelFile, code)).toEqual([]);
+    expect(await lint(tabPanelFile, "export const a = <div />;")).toEqual(["no-restricted-syntax"]);
+    expect(await lint("src/admin/input/Other.tsx", code)).toEqual(["no-restricted-syntax"]);
+    expect(await lint("src/resources/posts/x.tsx", code)).toEqual(["no-restricted-syntax"]);
   });
 
   it("리소스 화면도 막는다", async () => {

@@ -424,17 +424,17 @@ it("ArrayInput 문서 예제: 주문 항목을 한 줄씩 보이고 지운 결�
   );
 });
 
-it("SimpleFormIterator 문서 예제: inline 없이 입력을 줄마다 두고 항목을 더한다", async () => {
+it("SimpleFormIterator 문서 예제: inline 항목 줄에 입력 세 개를 두고 항목을 더한다", async () => {
   const OrderEdit = () => (
     <Edit>
       <SimpleForm>
         <TextInput source="customer" />
         <DateInput source="date" />
         <ArrayInput source="items">
-          <SimpleFormIterator>
-            <TextInput source="name" />
-            <NumberInput source="price" />
-            <NumberInput source="quantity" />
+          <SimpleFormIterator inline>
+            <TextInput source="name" helperText={false} />
+            <NumberInput source="price" helperText={false} />
+            <NumberInput source="quantity" helperText={false} />
           </SimpleFormIterator>
         </ArrayInput>
       </SimpleForm>
@@ -442,8 +442,9 @@ it("SimpleFormIterator 문서 예제: inline 없이 입력을 줄마다 두고 �
   );
   const { user } = renderOrderEdit(OrderEdit);
 
-  expect(await screen.findAllByRole("listitem")).toHaveLength(3);
-  expect(screen.getAllByRole("spinbutton")).toHaveLength(6);
+  const rows = await screen.findAllByRole("listitem");
+  expect(rows).toHaveLength(3);
+  expect(within(rows[1]!).getAllByRole("spinbutton")).toHaveLength(2);
   await user.click(screen.getByRole("button", { name: "추가" }));
   expect(screen.getAllByRole("listitem")).toHaveLength(4);
   expect(textValues().at(-1)).toBe("");

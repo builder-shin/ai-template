@@ -9,6 +9,7 @@ import {
   type RaRecord,
 } from "ra-core";
 import { useMemo, type ReactNode } from "react";
+import { TabPanel } from "../core/TabPanel";
 
 export interface TranslatableInputsTabContentProps {
   children: ReactNode;
@@ -40,14 +41,12 @@ export function TranslatableInputsTabContent(props: TranslatableInputsTabContent
     [getRecordForLocale, record, locale],
   );
   // 고르지 않은 로케일도 그려 둔다. 입력이 폼 그룹에 남아야 검증과 탭의 오류 점이 이어진다.
-  // Astryx 스택의 display가 hidden 속성을 덮으므로 display를 정하지 않는 section이 숨김을 맡는다.
   return (
     <FormGroupContextProvider name={`${groupKey}${locale}`}>
-      <section
-        role="tabpanel"
+      <TabPanel
         id={`translatable-content-${groupKey}${locale}`}
-        aria-labelledby={`translatable-header-${groupKey}${locale}`}
-        hidden={selectedLocale !== locale}
+        labelledBy={`translatable-header-${groupKey}${locale}`}
+        selected={selectedLocale === locale}
         className={className}
       >
         <VStack gap={2}>
@@ -55,7 +54,7 @@ export function TranslatableInputsTabContent(props: TranslatableInputsTabContent
             <RecordContextProvider value={recordForLocale}>{children}</RecordContextProvider>
           </SourceContextProvider>
         </VStack>
-      </section>
+      </TabPanel>
     </FormGroupContextProvider>
   );
 }

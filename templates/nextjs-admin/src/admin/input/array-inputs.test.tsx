@@ -159,3 +159,12 @@ it("TranslatableInputs는 로케일별 값을 groupKey 경로로 저장하고 �
     name: { en: "White trousers", fr: "Pantalon blanc" },
   });
 });
+
+it("TranslatableInputs 탭의 기본 이름은 inflection capitalize와 같다", () => {
+  renderForm(
+    <TranslatableInputs locales={["en", "pt-BR"]} defaultLocale="en">
+      <TextInput source="name" />
+    </TranslatableInputs>,
+  );
+  expect(screen.getByRole("tab", { name: "Pt-br" })).toBeTruthy();
+});

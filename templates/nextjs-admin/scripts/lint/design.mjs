@@ -35,6 +35,18 @@ const designSyntax = [
 /** HTML 주입을 허용하는 유일한 파일(D7). DOMPurify로 거른 값만 넣는다. */
 export const richTextFile = "src/admin/field/RichTextField.tsx";
 
+/** 숨긴 탭 패널(G17). display를 정하지 않는 section이어야 hidden이 듣는다. */
+export const tabPanelFile = "src/admin/core/TabPanel.tsx";
+
+// 원시 <section>은 위 두 파일(RichTextField의 section.ra-rich-text, TabPanel)에만 허용한다.
+const sectionSyntax = [
+  {
+    selector: "JSXOpeningElement[name.name='section']",
+    message:
+      "원시 <section>은 RichTextField(D7)와 TabPanel(G17)에만 쓴다. 숨긴 탭 패널은 TabPanel을 쓴다.",
+  },
+];
+
 /** 화면 코드의 디자인 안티목표를 막는다(§9.4, D11). @returns {import("eslint").Linter.Config[]} */
 export function designConfig() {
   const files = ["src/admin/**/*.{ts,tsx}", "src/resources/**/*.{ts,tsx}"];
@@ -44,7 +56,7 @@ export function designConfig() {
       files,
       ignores,
       rules: {
-        "no-restricted-syntax": ["error", ...designSyntax, ...htmlSyntax],
+        "no-restricted-syntax": ["error", ...designSyntax, ...sectionSyntax, ...htmlSyntax],
         "no-restricted-imports": [
           "error",
           {
@@ -53,11 +65,17 @@ export function designConfig() {
         ],
       },
     },
-    // 같은 규칙에서 HTML 주입 항목만 뺀다.
+    // 같은 규칙에서 HTML 주입·section 항목만 뺀다.
     {
       files: [richTextFile],
       ignores,
       rules: { "no-restricted-syntax": ["error", ...designSyntax] },
+    },
+    // 같은 규칙에서 section 항목만 뺀다.
+    {
+      files: [tabPanelFile],
+      ignores,
+      rules: { "no-restricted-syntax": ["error", ...designSyntax, ...htmlSyntax] },
     },
   ];
 }

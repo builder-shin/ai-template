@@ -45,7 +45,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 - 브라우저는 백엔드 API를 직접 부르지 않는다. 토큰은 서버의 암호화 쿠키에만 둔다. 개발 `admin-session`, 운영 `__Host-admin-session`이다.
 - Astryx 사용법은 추측하지 않는다. 컴포넌트를 쓰기 전에 `pnpm exec astryx component <Name>`으로 props를 확인한다.
 - 화면(`src/resources/**`)은 `@/admin`만 가져온다. ra-core·Astryx를 직접 가져오지 않는다. 조립은 `src/app/admin-app.tsx`가 한다.
-- `src/admin/**`·`src/resources/**`의 원시 `<div>`·`<span>`, `style`, 가져온 CSS, 하드코딩한 색·px는 린트가 막는다. Astryx 컴포넌트 props와 토큰으로 짠다. 화면 코드는 CSS를 가져오지 않는다. Astryx 기본 CSS는 `src/app/globals.css`, 테마·글꼴 CSS는 `src/astryx-themes.ts`가 불러온다.
+- `src/admin/**`·`src/resources/**`의 원시 `<div>`·`<span>`·`<section>`, `style`, 가져온 CSS, 하드코딩한 색·px는 린트가 막는다. 원시 `<section>`의 예외는 `RichTextField`의 `section.ra-rich-text`(D7)와 숨긴 탭 패널 `src/admin/core/TabPanel.tsx`(G17) 둘이다. Astryx 컴포넌트 props와 토큰으로 짠다. 화면 코드는 CSS를 가져오지 않는다. Astryx 기본 CSS는 `src/app/globals.css`, 테마·글꼴 CSS는 `src/astryx-themes.ts`가 불러온다.
 - 브라우저가 부를 BFF 경로는 `src/bff/routes.ts`의 `proxyRoutes`에 계약 경로와 메서드를 더해 연다. 허용 목록 밖은 404·405다.
 - 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언하고 `src/resources/index.ts`에 등록한다. 화면은 `src/app/admin-app.tsx`의 `<Resource>`로 붙인다.
 - ra-core·react-admin 문서의 예제는 import만 `@/admin`으로 바꿔 쓴다. react-admin과 다른 점은 [아키텍처](docs/architecture.md#mui와-다른-점)에 있다.

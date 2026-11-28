@@ -16,6 +16,7 @@ import {
 } from "ra-core";
 import { Children, isValidElement, useMemo, type ReactElement, type ReactNode } from "react";
 import { Labeled } from "../detail/Labeled";
+import { capitalize } from "../core/capitalize";
 
 export interface TranslatableFieldsProps extends UseTranslatableOptions {
   children: ReactNode;
@@ -99,7 +100,7 @@ export function TranslatableFieldsTab({
       panelId={`translatable-content-${groupKey}${locale}`}
       value={value ?? locale}
       label={translate(`ra.locales.${groupKey}${locale}`, {
-        _: locale.charAt(0).toUpperCase() + locale.slice(1),
+        _: capitalize(locale),
       })}
     />
   );

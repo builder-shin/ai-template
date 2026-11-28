@@ -1,6 +1,7 @@
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Tab } from "@astryxdesign/core/TabList";
 import { useFormGroup, useTranslate } from "ra-core";
+import { capitalize } from "../core/capitalize";
 
 export interface TranslatableInputsTabProps {
   groupKey?: string;
@@ -22,7 +23,7 @@ export function TranslatableInputsTab({
       panelId={`translatable-content-${groupKey}${locale}`}
       value={value ?? locale}
       label={translate(`ra.locales.${locale}`, {
-        _: locale.charAt(0).toUpperCase() + locale.slice(1),
+        _: capitalize(locale),
       })}
       {...(isValid
         ? {}

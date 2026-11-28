@@ -181,7 +181,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 값 필드(M2 Task 5)
 
-- `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 원시 HTML 주입(`dangerouslySetInnerHTML` 속성·객체 키·대입, `innerHTML`·`outerHTML`, `insertAdjacentHTML`·`createContextualFragment`·`document.write`)을 화면 코드 전체에서 막는다. 예외는 파일 `src/admin/field/RichTextField.tsx` 하나다(D7).
+- `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 원시 HTML 주입(`dangerouslySetInnerHTML` 속성·객체 키·대입, `innerHTML`·`outerHTML`, `insertAdjacentHTML`·`createContextualFragment`·`document.write`)을 화면 코드 전체에서 막는다. 예외는 파일 `src/admin/field/RichTextField.tsx` 하나다(D7). 원시 요소는 린트가 `div`·`span`·`section`을 막고, `section`의 예외는 이 파일의 `section.ra-rich-text`(D7)와 숨긴 탭 패널 `src/admin/core/TabPanel.tsx`(G17) 둘이다.
 - 저장된 HTML은 신뢰하지 않으므로 DOMPurify 기본값과 react-admin보다 더 막는다. 사용자 `purifyOptions`는 그 위에 합치고, `FORBID_TAGS`는 기본 목록에 더해진다.
   - 요소: `style`(화면 전체 CSS), `form`·`input`·`button`·`select`·`textarea`·`option`·`fieldset`(화면을 덮는 가짜 로그인 폼). 안의 글자는 남는다.
   - `style` 속성: 값에 `url(`·`image(`·`image-set(`, CSS 이스케이프(`\`)·주석(`/*`)이 들면 속성째 버린다. 외부 이미지는 `img`로 허용하므로 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
@@ -256,17 +256,17 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 배열·번역 입력(M2 Task 9)
 
-| 부품                         | 다른 점                                                                                                                                                                                                        |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ArrayInput                   | MUI FormControl·InputLabel 대신 Astryx `Field`(`isGroupLabel`)다. `helperText`는 라벨 아래 `description`(MUI는 목록 아래)이고, 배열 오류(`root`)는 `status`다. `margin`·`variant`·MUI FormControl props가 없다 |
-| SimpleFormIterator           | MUI `ul`/`li` 대신 `VStack role="list"`와 항목마다 `Card role="listitem"`이다. 버튼 줄은 hover 때만 보이지 않고 늘 보인다. `fullWidth`는 받지만 쓰지 않고 `sx`·`RaSimpleFormIterator-*` class가 없다           |
-| SimpleFormIteratorItem       | Card 안의 `HStack`에 순번(`Text type="supporting"`)·입력(`inline`이면 줄바꿈하는 `HStack`, 아니면 `VStack`)·버튼을 둔다. 작은 화면에서 세로로 바뀌지 않는다                                                    |
-| 전체 지우기                  | ra와 같이 `Confirm`(`ra.action.clear_array_input`·`ra.message.clear_array_input`) 뒤에 비운다. 아이콘은 `ra:clear`(lucide `CircleX`)다. `ClearArrayButton`은 react-admin처럼 따로 내지 않는다                  |
-| AddItemButton 등             | `IconButtonWithTooltip`(`ra:add`·`ra:remove`·`ra:up`·`ra:down`)이고 MUI `color`가 없다. 끝 항목의 이동 버튼은 Astryx 방식대로 `aria-disabled`다                                                                |
-| TranslatableInputs           | MUI AppBar·Tabs 대신 Astryx `TabList role="tablist"`다. `margin`·`sx`·`StackProps`가 없고 `fullWidth`는 받지만 쓰지 않는다. ra와 같이 `defaultLocale`이 없으면 화면 로케일을 고른다                            |
-| TranslatableInputsTab        | 오류 class 대신 오류가 있는 로케일 탭의 `endContent`에 `StatusDot variant="error"`(라벨 `ra.message.invalid_form`)를 단다                                                                                      |
-| TranslatableInputsTabs       | `TabsProps`(MUI)가 없다                                                                                                                                                                                        |
-| TranslatableInputsTabContent | 고르지 않은 로케일도 그려 두고 숨긴다(폼 그룹의 검증·오류 점이 이어진다). Astryx 스택의 `display`가 `hidden`을 덮으므로 display를 정하지 않는 `section`이 `hidden`을 맡는다. 레이아웃은 그 안의 `VStack`이다   |
+| 부품                         | 다른 점                                                                                                                                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ArrayInput                   | MUI FormControl·InputLabel 대신 Astryx `Field`(`isGroupLabel`)다. `helperText`는 라벨 아래 `description`(MUI는 목록 아래)이고, 배열 오류(`root`)는 `status`다. `margin`·`variant`·MUI FormControl props가 없다                                        |
+| SimpleFormIterator           | MUI `ul`/`li` 대신 `VStack role="list"`와 항목마다 `Card role="listitem"`이다. 버튼 줄은 hover 때만 보이지 않고 늘 보인다. `fullWidth`는 받지만 쓰지 않고 `sx`·`RaSimpleFormIterator-*` class가 없다                                                  |
+| SimpleFormIteratorItem       | Card 안의 `HStack`에 순번(`Text type="supporting"`)·입력(`inline`이면 줄바꿈하는 `HStack`, 아니면 `VStack`)·버튼을 둔다. 작은 화면에서 세로로 바뀌지 않는다                                                                                           |
+| 전체 지우기                  | ra와 같이 `Confirm`(`ra.action.clear_array_input`·`ra.message.clear_array_input`) 뒤에 비운다. 아이콘은 `ra:clear`(lucide `CircleX`)다. `ClearArrayButton`은 react-admin처럼 따로 내지 않는다                                                         |
+| AddItemButton 등             | `IconButtonWithTooltip`(`ra:add`·`ra:remove`·`ra:up`·`ra:down`)이고 MUI `color`가 없다. 끝 항목의 이동 버튼은 Astryx 방식대로 `aria-disabled`다                                                                                                       |
+| TranslatableInputs           | MUI AppBar·Tabs 대신 Astryx `TabList role="tablist"`다. `margin`·`sx`·`StackProps`가 없고 `fullWidth`는 받지만 쓰지 않는다. ra와 같이 `defaultLocale`이 없으면 화면 로케일을 고른다                                                                   |
+| TranslatableInputsTab        | 오류 class 대신 오류가 있는 로케일 탭의 `endContent`에 `StatusDot variant="error"`(라벨 `ra.message.invalid_form`)를 단다                                                                                                                             |
+| TranslatableInputsTabs       | `TabsProps`(MUI)가 없다                                                                                                                                                                                                                               |
+| TranslatableInputsTabContent | 고르지 않은 로케일도 그려 두고 숨긴다(폼 그룹의 검증·오류 점이 이어진다). Astryx 스택의 `display`가 `hidden`을 덮으므로 공용 `TabPanel`(display를 정하지 않는 `section role="tabpanel" hidden`, G17)이 숨김을 맡는다. 레이아웃은 그 안의 `VStack`이다 |
 
 ### 파일 입력(M2 Task 10)
 
