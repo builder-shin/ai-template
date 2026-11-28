@@ -149,7 +149,14 @@ it("filters and sorts files", async () => {
     [small.id, big.id, pending.id].sort(),
   );
   expect(await ids(`filter[id]=${big.id},${randomUUID()}`)).toEqual([big.id]);
-  expect((await f.get("files?filter[id]=x")).status).toBe(400);
+  const bad = await f.get("files?filter[id]=x");
+  expect([bad.status, errorCode(bad.text)]).toEqual([400, "jsonapi.invalid_query"]);
+  expect(
+    (JSON.parse(bad.text) as { errors: { source: unknown; detail: string }[] }).errors[0],
+  ).toMatchObject({
+    source: { parameter: "filter[id]" },
+    detail: "Input should be a comma-separated list of 1 to 100 ids",
+  });
   expect((await f.list("fields[files]=filename")).data[0]?.attributes).toHaveProperty("filename");
 });
 it("excludes detached files from the list", async () => {
@@ -157,6 +164,11 @@ it("excludes detached files from the list", async () => {
   const kept = await f.add("keep", { size: 1n, status: "ready" });
   await f.add("gone", { size: 1n, status: "ready", detached: true });
   expect((await f.list("")).data.map((r) => r.id)).toEqual([kept.id]);
+});
+it("files:read does not read others' detached files", async () => {
+  const f = await listFixture();
+  const gone = await f.add("gone", { size: 1n, status: "ready", detached: true });
+  expect((await f.get(`files/${gone.id}`)).status).toBe(404);
 });
 it("ready rows carry downloadUrl", async () => {
   const f = await listFixture();
@@ -168,6 +180,7 @@ it("ready rows carry downloadUrl", async () => {
   const rows = new Map(body.data.map((r) => [r.id, r]));
   expect(rows.get(ready.id)?.meta?.downloadUrl).toBeTruthy();
   expect(rows.get(ready.id)?.meta?.downloadUrlExpiresAt).toBeTruthy();
+  expect(rows.has(pending.id)).toBe(true);
   expect(rows.get(pending.id)?.meta).toBeUndefined();
 });
 it("files:read reads but cannot change others' files", async () => {
@@ -184,7 +197,7 @@ it("files:read reads but cannot change others' files", async () => {
     .set("Authorization", auth)
     .set("Content-Type", mediaType)
     .send({ data: { type: "files", id: file.id, attributes: { status: "ready" } } });
-  expect(patch.status).toBe(403);
+  expect([patch.status, errorCode(patch.text)]).toEqual([403, "permission.denied"]);
   const del = await f.http.delete(`/api/v1/files/${file.id}`).set("Authorization", auth);
   expect([del.status, errorCode(del.text)]).toEqual([403, "permission.denied"]);
 });
