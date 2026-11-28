@@ -17,6 +17,7 @@ import {
 import {
   Admin,
   AppBar,
+  Button,
   Confirm,
   CustomRoutes,
   Layout,
@@ -98,7 +99,6 @@ it("AppBar 문서 예제: 기본 툴바와 제목 자리를 그린다", () => {
 });
 
 it("Confirm 문서 예제: 확인하면 useDelete로 레코드를 지운다", async () => {
-  // Button(Task 3)은 아직 없어 기본 button을 쓴다.
   const BulkResetViewsButton = () => {
     const record = useRecordContext();
     const [open, setOpen] = useState(false);
@@ -111,7 +111,7 @@ it("Confirm 문서 예제: 확인하면 useDelete로 레코드를 지운다", as
     };
     return (
       <>
-        <button onClick={handleClick}>Delete</button>
+        <Button label="Delete" onClick={handleClick} />
         <Confirm
           isOpen={open}
           loading={isPending}

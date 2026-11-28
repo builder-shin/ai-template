@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   setSubmissionErrors,
   useFormIsDirty,
@@ -37,7 +38,7 @@ export function SaveButton<RecordType extends RaRecord = RaRecord>({
   alwaysEnable = false,
   className,
   disabled: disabledProp,
-  icon,
+  icon = <Icon icon="ra:save" />,
   label = "ra.action.save",
   mutationOptions,
   onClick,

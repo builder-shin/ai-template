@@ -76,17 +76,17 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 공통
 
-| 항목          | react-admin(MUI)                                            | 여기                                                                                                                                                                                                           |
-| ------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 스타일 props  | `sx`, `variant`, `margin`, `fullWidth`, `size`, MUI 테마 등 | 받지 않는다. `className`만 받는다(입력은 `ra-input ra-input-<source>`와 함께 붙는다)                                                                                                                           |
-| 아이콘        | MUI 아이콘이 기본으로 붙는다                                | admin은 아이콘 세트를 쓰지 않는다(neutral 테마에 `neutralIconRegistry`가 있지만 연결하지 않았다). Create·Edit·Show·Export·Delete·Save·List 버튼에 기본 아이콘이 없고 `icon`으로 넣는다. 테마 전환은 ☀/☾ 글자다 |
-| 오프라인      | `offline` 기본 표시                                         | 없다. Base에 `offline={false}`를 준다                                                                                                                                                                          |
-| 필수 라벨     | `FieldTitle`이 " \*"를 붙인다                               | Astryx `isRequired`가 표시한다                                                                                                                                                                                 |
-| 라우터        | ra-core 기본 HashRouter(`/#/posts`)                         | `BrowserRouter`라 경로 URL(`/posts`)이다                                                                                                                                                                       |
-| 작은 화면     | FAB 생성 버튼, 아래 고정 Toolbar, 사이드바 기본 닫힘        | 없다                                                                                                                                                                                                           |
-| 제목          | `preferenceKey`                                             | 없다                                                                                                                                                                                                           |
-| Admin `theme` | 선택. 없으면 기본 MUI 테마                                  | 필수다. Astryx 빌드 테마는 CSS와 짝이라 `src/admin`이 기본값을 가질 수 없다. 앱은 `src/astryx-themes.ts`의 `themes[defaultThemeSlug]`를 넘긴다                                                                 |
-| Astryx 문구   | `ra.navigation.*` 등                                        | Pagination 쪽 버튼·Selector 지우기 등 Astryx 내부 문구는 Astryx 한국어 모듈(`ko-KR`)이다                                                                                                                       |
+| 항목          | react-admin(MUI)                                            | 여기                                                                                                                                           |
+| ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 스타일 props  | `sx`, `variant`, `margin`, `fullWidth`, `size`, MUI 테마 등 | 받지 않는다. `className`만 받는다(입력은 `ra-input ra-input-<source>`와 함께 붙는다)                                                           |
+| 아이콘        | MUI 아이콘이 기본으로 붙는다                                | lucide 아이콘을 Astryx에 `ra:<이름>`으로 등록해 기본 아이콘으로 쓴다(M2 Task 3)                                                                |
+| 오프라인      | `offline` 기본 표시                                         | 없다. Base에 `offline={false}`를 준다                                                                                                          |
+| 필수 라벨     | `FieldTitle`이 " \*"를 붙인다                               | Astryx `isRequired`가 표시한다                                                                                                                 |
+| 라우터        | ra-core 기본 HashRouter(`/#/posts`)                         | `BrowserRouter`라 경로 URL(`/posts`)이다                                                                                                       |
+| 작은 화면     | FAB 생성 버튼, 아래 고정 Toolbar, 사이드바 기본 닫힘        | 없다                                                                                                                                           |
+| 제목          | `preferenceKey`                                             | 없다                                                                                                                                           |
+| Admin `theme` | 선택. 없으면 기본 MUI 테마                                  | 필수다. Astryx 빌드 테마는 CSS와 짝이라 `src/admin`이 기본값을 가질 수 없다. 앱은 `src/astryx-themes.ts`의 `themes[defaultThemeSlug]`를 넘긴다 |
+| Astryx 문구   | `ra.navigation.*` 등                                        | Pagination 쪽 버튼·Selector 지우기 등 Astryx 내부 문구는 Astryx 한국어 모듈(`ko-KR`)이다                                                       |
 
 ### 껍데기(Task 9)
 
@@ -100,7 +100,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | LocalesMenuButton | 버튼 문구와 라디오 그룹 이름이 현재 언어 이름이다                                                                                                                                                                                                                                          |
 | Menu              | `Menu.DashboardItem`·대시보드 항목이 없다. `Menu.Item`의 `primaryText`는 문자열만 받는다. `dense`는 `size="sm"`이다                                                                                                                                                                        |
 | Layout            | ErrorBoundary·`SkipNavigationButton`(AppShell이 건너뛰기를 가진다)·`Inspector`가 없다                                                                                                                                                                                                      |
-| Confirm           | 진행 중에도 취소 버튼을 누를 수 있다. ra는 둘 다 끈다. `confirmColor="warning"`은 Astryx `destructive`다                                                                                                                                                                                   |
+| Confirm           | Astryx AlertDialog는 취소 버튼을 끄는 prop이 없어, 진행 중에는 취소·Esc를 눌러도 닫지 않는다(M2 Task 3). `confirmColor="warning"`은 Astryx `destructive`다                                                                                                                                 |
 | Error             | 오류 내용과 스택은 development에서만 보인다(ra는 production이 아니면 보인다). 도움말 링크 목록이 없다                                                                                                                                                                                      |
 | LoginForm         | 로딩 아이콘 대신 Button `isLoading`이다                                                                                                                                                                                                                                                    |
 
@@ -128,7 +128,6 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | DataTable        | 아직 없음(M2): `DataTable.NumberCol`, `expand`·`expandSingle`·`isRowExpandable`, 열 선택기(ColumnsSelector)와 열 순서 저장, `rowSx`·`cellSx`, `body`·`head`·`foot`, `bulkActionsToolbar`, 전체 선택 버튼. `hiddenColumns`는 store를 읽지만 고르는 UI가 없다. 로딩은 Skeleton 5행이다. 선택 툴바는 Astryx `TableSelectionToolbar`다 |
 | DataTable.Col    | 정렬 머리는 ghost Button이고 정렬 중인 열에만 `aria-sort`를 단다. 값 칸은 `children` → `render` → `field` → `<TextField source>` 순이다                                                                                                                                                                                            |
 | CreateButton     | `to`는 문자열만 받는다. `variant="primary"` 고정이다                                                                                                                                                                                                                                                                               |
-| Edit·ShowButton  | `scrollToTop`은 받지만 쓰지 않는다                                                                                                                                                                                                                                                                                                 |
 | BulkDeleteButton | Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 목록 쿼리 무효화가 돈다. ra 5.15.7 `BulkDeleteWithConfirmButton`은 호출 시점 `onSettled`로 대화상자를 닫아 무효화를 잃는다. 오래된 목록이 남는 결함이라 일부러 고쳤다                             |
 
 ### 상세·편집·생성·삭제(Task 12)
@@ -141,7 +140,6 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | Toolbar               | 작은 화면에서 아래에 고정하지 않는다                                                                                                                                                                                                    |
 | SaveButton            | `variant`·`color`가 없고 `primary` 고정이다. 꺼짐은 `aria-disabled`다                                                                                                                                                                   |
 | DeleteButton          | `DeleteWithUndoButton`·`DeleteWithConfirmButton`을 하나로 합쳤고 두 이름은 내지 않는다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 쿼리 무효화(getList·getMany·getManyReference)를 유지한다 |
-| ListButton            | `scrollToTop`은 받지만 쓰지 않는다                                                                                                                                                                                                      |
 
 ### 문서 예제(M2 Task 2)
 
@@ -150,6 +148,21 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | 부품      | 다른 점                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------- |
 | TextInput | `disabled`는 native `disabled` 대신 Astryx의 `aria-disabled="true"`와 `readonly`로 그린다 |
+
+### 기본 아이콘과 기본 버튼(M2 Task 3)
+
+- 기본 아이콘은 `lucide-react`(web과 같은 1.49.0) 그림을 `src/admin/core/icons.tsx`가 `registerIcons`로 `ra:<이름>`에 등록한다. Admin이 이 모듈을 불러온다. 개발 모드에서 Astryx가 `registerIcons()` 전역 경고를 한 번 낸다.
+- Astryx Button은 `href` 밖의 props를 링크 컴포넌트(`RouterLink` → ra-core `LinkBase`)에 넘긴다. 그 길로 라우터 `state`를 실어 `_scrollToTop`을 react-admin처럼 보낸다.
+
+| 부품                  | 다른 점                                                                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                | `label`은 문자열만 받는다. 작은 화면에서 아이콘 버튼으로 바뀌지 않는다. `color="error"`는 `destructive`, `variant`는 `contained`→`primary`·`outlined`→`secondary`·`text`→`ghost`다. `alignIcon="right"`는 아이콘 요소를 Astryx `endContent`로 넘긴다 |
+| IconButtonWithTooltip | `label`은 문자열만 받는다. 툴팁은 Astryx IconButton `tooltip`이다                                                                                                                                                                                    |
+| PrevNextButtons       | 로딩은 `LinearProgress` 대신 작은 스피너, 오류는 Astryx `error` 아이콘이다. 앞뒤 레코드가 없으면 빈 상자 대신 아무것도 그리지 않는다                                                                                                                 |
+| SortButton            | MUI Menu 대신 Astryx `DropdownMenuRadioGroup`이다. 작은 화면의 아이콘 버튼이 없다                                                                                                                                                                    |
+| SkipNavigationButton  | CSS 없이 포커스 때만 보이려고, 포커스 전에는 `VisuallyHidden` 안에 두고 포커스를 받으면 꺼내 다시 포커스한다. 기본 `Layout`은 AppShell의 건너뛰기 링크를 쓰므로 이 버튼을 그리지 않는다                                                              |
+| DeleteButton          | 확인 모드도 `unselect([id], true)`로 모든 store의 선택을 푼다. ra 5.15.7 `DeleteWithConfirmButton`은 현재 store만 푼다. 합친 버튼의 두 모드를 ra-core `useDeleteController`(undoable)와 맞췄다                                                       |
+| CreateButton          | `scrollToTop`이 없다                                                                                                                                                                                                                                 |
 
 ## 테스트
 

@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   useCanAccess,
   useCreatePath,
@@ -7,22 +8,23 @@ import {
   useResourceTranslation,
 } from "ra-core";
 import type { ReactNode } from "react";
+import { linkProps, scrollState } from "./Button";
 
 export interface ListButtonProps {
   className?: string;
   icon?: ReactNode;
   label?: string;
   resource?: string;
-  /** Astryx Button href로는 라우터 state를 실을 수 없어 받기만 한다. */
+  /** true면 이동 state에 `_scrollToTop`을 싣는다. */
   scrollToTop?: boolean;
 }
 
 /** 목록 화면으로 가는 링크 버튼. 목록 권한이 없으면 그리지 않는다. */
 export function ListButton({
   className,
-  icon,
+  icon = <Icon icon="ra:list" />,
   label: labelProp,
-  scrollToTop: _,
+  scrollToTop = true,
   ...props
 }: ListButtonProps) {
   const resource = useResourceContext(props);
@@ -44,7 +46,10 @@ export function ListButton({
   return (
     <Button
       className={className}
-      href={createPath({ type: "list", resource })}
+      {...linkProps({
+        pathname: createPath({ type: "list", resource }),
+        state: scrollState(scrollToTop),
+      })}
       icon={icon}
       label={String(label)}
       variant="ghost"

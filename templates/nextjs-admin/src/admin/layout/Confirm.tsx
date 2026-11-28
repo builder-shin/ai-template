@@ -38,8 +38,9 @@ export function Confirm({
     <AlertDialog
       className={className}
       isOpen={isOpen}
+      // AlertDialog는 취소 버튼을 끄는 prop이 없어 진행 중에는 닫기를 무시한다(react-admin은 취소를 끈다).
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !loading) onClose();
       }}
       title={translate(title, { _: title, ...titleTranslateOptions })}
       description={translate(content, { _: content, ...contentTranslateOptions })}

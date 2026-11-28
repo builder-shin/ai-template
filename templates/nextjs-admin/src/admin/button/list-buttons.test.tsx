@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
@@ -22,7 +22,11 @@ import {
   type I18nProvider,
 } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 // resources.posts.* 키는 Task 13이 앱 카탈로그에 더한다. 여기서는 테스트가 직접 준다(F8).
 const messages: Record<string, string> = { "resources.posts.name": "글" };
@@ -128,7 +132,7 @@ it("ExportButton은 현재 필터·정렬로 maxResults만큼 읽어 exporter에
   );
 });
 
-it("BulkDeleteButton은 undoable이면 알림을 띄우고 실행 취소하면 deleteMany를 부르지 않는다", async () => {
+async function bulkDeleteWithUndoable(undo: boolean) {
   const deleteMany = vi.fn(async () => ({ data: [1] }));
   const { user } = setup(
     <>
@@ -144,13 +148,31 @@ it("BulkDeleteButton은 undoable이면 알림을 띄우고 실행 취소하면 d
 
   const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
   await user.click(first!);
-  await user.click(await screen.findByRole("button", { name: "삭제" }));
+  const button = await screen.findByRole("button", { name: "삭제" });
+
+  vi.useFakeTimers();
+  // jsdom 문서는 포커스가 없어 Astryx가 자동 숨김 타이머를 멈춘다.
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  fireEvent.click(button);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(deleteMany).not.toHaveBeenCalled();
 
   // 토스트 영역은 jsdom이 열지 못하는 popover 안에 있다.
-  await user.click(await screen.findByRole("button", { name: "되돌리기", hidden: true }));
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(deleteMany).not.toHaveBeenCalled();
+  if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  return deleteMany;
+}
+
+it("BulkDeleteButton은 undoable이면 알림을 띄우고 실행 취소하면 deleteMany를 부르지 않는다", async () => {
+  expect(await bulkDeleteWithUndoable(true)).not.toHaveBeenCalled();
   expect(screen.getByText("첫 글")).toBeTruthy();
+});
+
+it("BulkDeleteButton은 undoable에서 실행 취소하지 않으면 알림이 끝난 뒤 deleteMany를 부른다", async () => {
+  expect(await bulkDeleteWithUndoable(false)).toHaveBeenCalledWith("posts", {
+    ids: [1],
+    meta: undefined,
+  });
 });
 
 it("BulkDeleteButton은 pessimistic 삭제 뒤 목록을 다시 읽고 대화상자를 닫는다", async () => {

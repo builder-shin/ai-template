@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   useCanAccess,
   useDeleteController,
@@ -49,7 +50,7 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
     confirmContent,
     confirmTitle,
     confirmColor = "primary",
-    icon,
+    icon = <Icon icon="ra:delete" />,
     label: labelProp,
     mutationMode: mutationModeProp,
     mutationOptions,
@@ -97,7 +98,7 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
         },
         undoable: false,
       });
-      if (record) unselect([record.id]);
+      if (record) unselect([record.id], true);
       // 레코드가 없어졌으니 바뀐 값 경고가 이동을 막지 않게 한다.
       form?.reset(undefined, { keepValues: true });
       redirectTo(redirect, resource);
@@ -143,18 +144,22 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
     options: { name, recordRepresentation },
     userText: labelProp,
   });
-  const title = useResourceTranslation({
-    resourceI18nKey: `resources.${resource}.message.delete_title`,
-    baseI18nKey: "ra.message.delete_title",
-    options: { recordRepresentation, name, id: record?.id, ...titleTranslateOptions },
-    userText: confirmTitle,
-  });
-  const content = useResourceTranslation({
-    resourceI18nKey: `resources.${resource}.message.delete_content`,
-    baseI18nKey: "ra.message.delete_content",
-    options: { recordRepresentation, name, id: record?.id, ...contentTranslateOptions },
-    userText: confirmContent,
-  });
+  // 확인 문구는 Confirm이 한 번만 번역한다. 키·옵션 고르기는 ra-core useResourceTranslation과 같다.
+  const confirmText = (
+    userText: string | undefined,
+    kind: "title" | "content",
+    extra: Record<string, unknown>,
+  ) => {
+    const options = { recordRepresentation, name, id: record?.id, ...extra };
+    return userText !== undefined
+      ? { text: userText, options }
+      : {
+          text: `resources.${resource}.message.delete_${kind}`,
+          options: { ...options, _: translate(`ra.message.delete_${kind}`, options) },
+        };
+  };
+  const title = confirmText(confirmTitle, "title", titleTranslateOptions);
+  const content = confirmText(confirmContent, "content", contentTranslateOptions);
 
   if (!record || record.id == null || !canAccess || isAccessPending) return null;
   const undoable = mutationMode === "undoable";
@@ -182,8 +187,10 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
         <Confirm
           isOpen={isOpen}
           loading={isPending}
-          title={String(title)}
-          content={String(content)}
+          title={title.text}
+          content={content.text}
+          titleTranslateOptions={title.options}
+          contentTranslateOptions={content.options}
           confirmColor={confirmColor}
           onConfirm={handleDelete}
           onClose={() => setOpen(false)}

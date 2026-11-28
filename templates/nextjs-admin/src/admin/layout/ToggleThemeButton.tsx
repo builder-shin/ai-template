@@ -1,5 +1,5 @@
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { Text } from "@astryxdesign/core/Text";
+import { Icon } from "@astryxdesign/core/Icon";
 import { useTranslate } from "ra-core";
 import { useTheme } from "../core/useTheme";
 
@@ -22,8 +22,7 @@ export function ToggleThemeButton({ className }: ToggleThemeButtonProps) {
       label={label}
       tooltip={label}
       variant="ghost"
-      // shortcut: 설치된 아이콘 세트가 없어 글리프를 쓴다. 아이콘 세트를 들이면 sun/moon으로 바꾼다.
-      icon={<Text aria-hidden>{dark ? "☀" : "☾"}</Text>}
+      icon={<Icon icon={dark ? "ra:lightMode" : "ra:darkMode"} />}
       onClick={() => setTheme(dark ? "light" : "dark")}
     />
   );

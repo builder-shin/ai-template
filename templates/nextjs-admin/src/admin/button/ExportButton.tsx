@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   fetchRelatedRecords,
   useDataProvider,
@@ -23,7 +24,7 @@ export interface ExportButtonProps {
 export function ExportButton({
   className,
   exporter: customExporter,
-  icon,
+  icon = <Icon icon="ra:export" />,
   label = "ra.action.export",
   maxResults = 1000,
   meta,

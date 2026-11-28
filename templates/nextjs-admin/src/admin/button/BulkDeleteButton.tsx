@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   useBulkDeleteController,
   useCanAccess,
@@ -38,7 +39,7 @@ export function BulkDeleteButton({
   confirmContent = "ra.message.bulk_delete_content",
   confirmTitle = "ra.message.bulk_delete_title",
   confirmColor = "primary",
-  icon,
+  icon = <Icon icon="ra:delete" />,
   label = "ra.action.delete",
   mutationMode = "undoable",
   mutationOptions,

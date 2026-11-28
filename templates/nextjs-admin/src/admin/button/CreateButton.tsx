@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   useCanAccess,
   useCreatePath,
@@ -19,7 +20,7 @@ export interface CreateButtonProps {
 
 export function CreateButton({
   className,
-  icon,
+  icon = <Icon icon="ra:create" />,
   label: labelProp,
   to,
   ...props

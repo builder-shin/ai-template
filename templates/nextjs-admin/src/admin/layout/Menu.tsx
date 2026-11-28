@@ -1,3 +1,4 @@
+import { Icon } from "@astryxdesign/core/Icon";
 import { SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import {
   useCanAccess,
@@ -52,7 +53,7 @@ function ResourceMenuItem({ name, ...rest }: ResourceMenuItemProps) {
     <MenuItem
       to={createPath({ resource: name, type: "list" })}
       primaryText={getResourceLabel(name, 2)}
-      leftIcon={resource.icon ? createElement(resource.icon) : undefined}
+      leftIcon={resource.icon ? createElement(resource.icon) : <Icon icon="ra:list" />}
       {...rest}
     />
   );

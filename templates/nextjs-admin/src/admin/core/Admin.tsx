@@ -20,6 +20,7 @@ import { Layout } from "../layout/Layout";
 import { Loading } from "../layout/Loading";
 import { NotFound } from "../layout/NotFound";
 import { Notification } from "../layout/Notification";
+import "./icons";
 import { RouterLink } from "./RouterLink";
 import { DefaultThemeContext, useTheme } from "./useTheme";
 

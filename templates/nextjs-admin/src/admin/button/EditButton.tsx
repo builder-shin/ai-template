@@ -1,4 +1,5 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   useCanAccess,
   useCreatePath,
@@ -10,6 +11,7 @@ import {
   type RaRecord,
 } from "ra-core";
 import type { MouseEvent, ReactNode } from "react";
+import { linkProps, scrollState } from "./Button";
 
 export interface EditButtonProps<RecordType extends RaRecord = RaRecord> {
   className?: string;
@@ -17,7 +19,7 @@ export interface EditButtonProps<RecordType extends RaRecord = RaRecord> {
   label?: string;
   record?: RecordType;
   resource?: string;
-  /** Astryx Button href로는 라우터 state를 실을 수 없어 받기만 한다. */
+  /** true면 이동 state에 `_scrollToTop`을 싣는다. */
   scrollToTop?: boolean;
 }
 
@@ -59,7 +61,22 @@ export function useRecordButton(
   };
 }
 
-export function EditButton({ className, icon, scrollToTop: _, ...props }: EditButtonProps) {
+export function EditButton({
+  className,
+  icon = <Icon icon="ra:edit" />,
+  scrollToTop = true,
+  ...props
+}: EditButtonProps) {
   const button = useRecordButton("edit", props);
-  return button && <Button className={className} icon={icon} variant="ghost" {...button} />;
+  return (
+    button && (
+      <Button
+        className={className}
+        icon={icon}
+        variant="ghost"
+        {...button}
+        {...linkProps({ pathname: button.href, state: scrollState(scrollToTop) })}
+      />
+    )
+  );
 }

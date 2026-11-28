@@ -24,6 +24,8 @@ if (dialog && !dialog.showModal) {
     this.setAttribute("open", "");
   };
   dialog.close = function (this: HTMLDialogElement) {
+    // 브라우저처럼 열린 dialog에서만 close 이벤트를 보낸다.
+    if (!this.hasAttribute("open")) return;
     this.removeAttribute("open");
     this.dispatchEvent(new Event("close"));
   };
