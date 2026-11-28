@@ -213,3 +213,72 @@ async def test_sparse_fieldset(api: httpx.AsyncClient, accounts: Accounts) -> No
         f"{FILES}/{file_id}", params={"fields[files]": "filename"}, headers=auth
     )
     assert response.json()["data"]["attributes"] == {"filename": "image.png"}
+
+
+async def test_list_files_requires_files_read(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    member = await accounts.sign_in(await accounts.create())
+    assert (await api.get(FILES)).status_code == 401
+    assert (await api.get(FILES, headers=member)).status_code == 403
+
+
+async def test_list_files_filters_and_sorts(api: httpx.AsyncClient, accounts: Accounts) -> None:
+    owner = await accounts.create()
+    owner_auth = await accounts.sign_in(owner)
+    reader = await accounts.sign_in(await accounts.create(permissions={"files:read"}))
+    marker = uuid.uuid4().hex[:10]
+    big = await upload_file(api, owner_auth, filename=f"{marker}-b.png", content=b"12345")
+    small = await upload_file(api, owner_auth, filename=f"{marker}-a.png", content=b"1")
+    pending = (
+        await api.post(
+            FILES,
+            **jsonapi_body(create_document(filename=f"{marker}-c.png"), owner_auth),
+        )
+    ).json()["data"]
+
+    async def listed(**params: str) -> list[str]:
+        response = await api.get(
+            FILES, params={"filter[q]": marker.upper(), **params}, headers=reader
+        )
+        assert response.status_code == 200, response.text
+        return [resource["id"] for resource in response.json()["data"]]
+
+    assert await listed(sort="filename") == [small["id"], big["id"], pending["id"]]
+    assert await listed(**{"filter[status]": "pending"}) == [pending["id"]]
+    assert sorted(await listed(**{"filter[owner]": str(owner.id)})) == sorted(
+        [small["id"], big["id"], pending["id"]]
+    )
+    assert await listed(**{"filter[id]": f"{big['id']},{uuid.uuid4()}"}) == [big["id"]]
+    bad = await api.get(FILES, params={"filter[id]": "x"}, headers=reader)
+    assert (bad.status_code, error_sources(bad)) == (400, [{"parameter": "filter[id]"}])
+
+
+async def test_list_files_ready_rows_have_download_url(
+    api: httpx.AsyncClient, accounts: Accounts
+) -> None:
+    owner = await accounts.sign_in(await accounts.create())
+    reader = await accounts.sign_in(await accounts.create(permissions={"files:read"}))
+    ready = await upload_file(api, owner)
+    pending = (await api.post(FILES, **jsonapi_body(create_document(), owner))).json()["data"]
+    params = {"filter[id]": f"{ready['id']},{pending['id']}"}
+    rows = {
+        r["id"]: r for r in (await api.get(FILES, params=params, headers=reader)).json()["data"]
+    }
+    assert "downloadUrl" in rows[ready["id"]]["meta"]
+    assert "downloadUrl" not in rows[pending["id"]].get("meta", {})
+
+
+async def test_files_read_can_get_but_not_change_others_file(
+    api: httpx.AsyncClient, accounts: Accounts
+) -> None:
+    owner = await accounts.sign_in(await accounts.create())
+    reader = await accounts.sign_in(await accounts.create(permissions={"files:read"}))
+    file_id = (await upload_file(api, owner))["id"]
+    url = f"{FILES}/{file_id}"
+    got = await api.get(url, headers=reader)
+    assert got.status_code == 200
+    assert "downloadUrl" in got.json()["data"]["meta"]
+    assert (
+        await api.patch(url, **jsonapi_body(ready_document(file_id), reader))
+    ).status_code == 403
+    deleted = await api.delete(url, headers=reader)
+    assert (deleted.status_code, error_codes(deleted)) == (403, ["permission.denied"])

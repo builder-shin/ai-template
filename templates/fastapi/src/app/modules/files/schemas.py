@@ -1,5 +1,6 @@
 """파일의 JSON:API 문서 모델. 이름은 계약(files.tsp)과 같다."""
 
+import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -7,6 +8,7 @@ from pydantic import Field
 from pydantic.experimental.missing_sentinel import MISSING
 
 from app.core.jsonapi.models import (
+    CollectionDocument,
     CreateDocument,
     Document,
     Int64,
@@ -16,6 +18,7 @@ from app.core.jsonapi.models import (
     ToOne,
     UpdateDocument,
 )
+from app.core.jsonapi.query import FilterModel, IdList
 from app.modules.files.models import FileStatus
 
 FileType = Literal["files"]
@@ -61,6 +64,17 @@ class FileResource(ResourceWithRelationships[FileType, FileAttributes, FileRelat
 
 class FileDocument(Document[FileResource]):
     """단건 문서. 포함 리소스가 있으면 리소스 파일에서 included를 덧붙인다."""
+
+
+class FileCollectionDocument(CollectionDocument[FileResource]):
+    """컬렉션 문서. 페이지 링크와 페이지 메타를 항상 담는다."""
+
+
+class FileFilter(FilterModel):
+    q: Omittable[str] = MISSING
+    status: Omittable[FileStatus] = MISSING
+    owner: Omittable[uuid.UUID] = MISSING
+    id: Omittable[IdList] = MISSING
 
 
 class FileCreateAttributes(JsonApiModel):

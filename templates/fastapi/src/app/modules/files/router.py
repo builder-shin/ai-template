@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.core.db import SessionDep
 from app.core.jsonapi.errors import require_matching_id
 from app.core.jsonapi.media import JsonApiBody
+from app.core.jsonapi.models import CollectionMeta
 from app.core.jsonapi.operation import (
     AUTH_ERRORS,
     BODY_ERRORS,
@@ -19,13 +20,21 @@ from app.core.jsonapi.operation import (
     CONFLICT,
     CREATE_ERRORS,
     NOT_FOUND,
+    CollectionOperation,
     JsonApiRouter,
     Operation,
 )
-from app.core.jsonapi.query import ResourceQuery
-from app.core.jsonapi.rendering import render
+from app.core.jsonapi.query import CollectionQuery, ResourceQuery
+from app.core.jsonapi.rendering import pagination, render
 from app.core.storage import StorageDep
-from app.modules.files.schemas import FileCreateDocument, FileDocument, FileUpdateDocument
+from app.modules.files.permissions import FILES_READ
+from app.modules.files.schemas import (
+    FileCollectionDocument,
+    FileCreateDocument,
+    FileDocument,
+    FileFilter,
+    FileUpdateDocument,
+)
 
 files = JsonApiRouter(prefix="/files", tag="files", interface="Files")
 
@@ -38,14 +47,22 @@ CREATE = Operation(
         "meta.upload에 presigned URL을 담는다. 한도를 넘으면 422 file.quota_exceeded다."
     ),
 )
+LIST = CollectionOperation(
+    name="list",
+    permission=FILES_READ.code,
+    errors=AUTH_ERRORS + COMMON_ERRORS,
+    fields=("files",),
+    sort=("createdAt", "filename", "size"),
+    filter=FileFilter,
+)
 GET = Operation(
     name="get",
     auth="optional",
     errors=AUTH_ERRORS + NOT_FOUND + COMMON_ERRORS,
     fields=("files",),
     description=(
-        "소유자, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 조회한다"
-        "(예: 발행된 글의 커버 이미지는 누구나)."
+        "소유자, files:read를 가진 사람, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 "
+        "조회한다(예: 발행된 글의 커버 이미지는 누구나)."
     ),
 )
 UPDATE = Operation(
@@ -73,6 +90,32 @@ async def create_file(
     )
     resource = service.file_resource(file, storage, upload=upload)
     return render(FileDocument(data=resource), status_code=201)
+
+
+@files.route("GET", "", LIST, response_model=FileCollectionDocument)
+async def list_files(
+    request: Request,
+    session: SessionDep,
+    storage: StorageDep,
+    query: Annotated[CollectionQuery[FileFilter], Depends(LIST)],
+) -> Response:
+    wanted = query.filter
+    found, total = await service.list_files(
+        session,
+        q=None if wanted.q is MISSING else wanted.q,
+        status=None if wanted.status is MISSING else wanted.status,
+        owner_id=None if wanted.owner is MISSING else wanted.owner,
+        ids=None if wanted.id is MISSING else wanted.id,
+        sort=query.sort,
+        window=query.page,
+    )
+    links, page = pagination(request, query.page, total)
+    document = FileCollectionDocument(
+        data=[service.file_resource(file, storage) for file in found],
+        links=links,
+        meta=CollectionMeta(page=page),
+    )
+    return render(document, fields=query.fields)
 
 
 @files.route("GET", "/{id}", GET, response_model=FileDocument)
