@@ -176,6 +176,25 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | BulkExportButton                                    | Astryx ghost Button이다                                                                                                                                                            |
 | DeleteWithConfirmButton·BulkDeleteWithConfirmButton | 합친 DeleteButton·BulkDeleteButton을 따른다. 그래서 DeleteWithConfirmButton도 삭제 뒤 `unselect([id], true)`로 모든 store의 선택을 푼다(ra는 현재 store만). 쿼리 무효화도 유지한다 |
 
+### 값 필드(M2 Task 5)
+
+- `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 `dangerouslySetInnerHTML`을 className에 `"ra-rich-text"`를 둔 `<section>` 밖에서 막는다(D7의 유일한 예외).
+- DOMPurify 기본값 위에 세 가지를 더 막는다. `<style>` 요소는 사용자 `purifyOptions.FORBID_TAGS`와 합쳐 늘 막는다. `url(`·`image(`·`image-set(`이나 CSS 이스케이프(`\`)가 든 `style` 속성은 버린다. 다른 `style`(정렬·색)은 둔다. DOM이 없어 DOMPurify가 원문을 돌려줄 환경(서버 렌더)에서는 아무것도 그리지 않는다.
+- `EmailField`·`UrlField`·`FileField`는 react-admin처럼 라우터를 거치지 않는 `<a>`다(Astryx `Link as="a"`). `UrlField`·`FileField`는 ra-core `getSafeUrl`로 스크립트 URL을 막는다. 막힌 링크는 href가 없어 Astryx가 링크 모양 버튼으로 그린다.
+
+| 부품           | 다른 점                                                                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BooleanField   | MUI Tooltip 대신 Astryx `Icon label`이 접근 이름이다. `TrueIcon`·`FalseIcon`은 Astryx 아이콘 이름이나 SVG 컴포넌트다(기본 `ra:true`·`ra:false`)       |
+| ChipField      | Astryx `Token size="sm"`이다                                                                                                                          |
+| NumberField    | `locales`가 없으면 브라우저 대신 현재 ra 로케일이다. 표가 읽는 `NumberField.textAlign`은 `right`다                                                    |
+| UrlField       | 앵커 속성은 `target`·`rel`만 받는다                                                                                                                   |
+| TextArrayField | MUI Chip·Stack props(`size`·`color`·`variant`·`direction`)가 없다. `HStack gap wrap` 안의 Astryx `Token`이다                                          |
+| RecordField    | 라벨은 Astryx `FieldLabel`(`isGroupLabel`)이다. `inline`은 `HStack`이고 라벨 최소 너비가 없다. `TypographyProps`·`sx`가 없다                          |
+| RichTextField  | 루트가 `Typography` 안의 `span`이 아니라 `section.ra-rich-text`다. 본문 서식은 Task 11의 `src/app/rich-text.css`가 맡는다                             |
+| FileField      | 목록은 `ul`(`VStack`)·`li`(`HStack`)다. 단일 값의 빈 자리 `div`를 그리지 않는다                                                                       |
+| ImageField     | `img` 대신 Astryx `Thumbnail src alt`다. `title` 속성이 없다                                                                                          |
+| LinearProgress | `timeout` 전에는 높이를 잡는 빈 `span` 대신 아무것도 그리지 않는다. 막대는 Astryx `ProgressBar isIndeterminate`이고 접근 이름은 `ra.page.loading`이다 |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.

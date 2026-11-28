@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 상세·폼·버튼 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
-// 아직 없는 부품(RichTextInput·DateInput·NumberInput·RichTextField·NumberField)은 뺐다.
+// 아직 없는 부품(RichTextInput·DateInput·NumberInput)은 뺐다.
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -19,8 +19,10 @@ import {
   Labeled,
   List,
   ListButton,
+  NumberField,
   required,
   Resource,
+  RichTextField,
   SaveButton,
   Show,
   ShowButton,
@@ -40,8 +42,22 @@ afterEach(cleanup);
 
 const db = () => ({
   posts: [
-    { id: 1, title: "Hello", teaser: "First teaser", published_at: "2026-01-02T00:00:00Z" },
-    { id: 2, title: "World", teaser: "Second teaser", published_at: "2026-02-03T00:00:00Z" },
+    {
+      id: 1,
+      title: "Hello",
+      teaser: "First teaser",
+      body: "<p>First <b>body</b></p>",
+      nb_views: 1234,
+      published_at: "2026-01-02T00:00:00Z",
+    },
+    {
+      id: 2,
+      title: "World",
+      teaser: "Second teaser",
+      body: "<p>Second body</p>",
+      nb_views: 5678,
+      published_at: "2026-02-03T00:00:00Z",
+    },
   ],
   comments: [{ id: 1, body: "Nice post", author: { name: "Ann" } }],
   books: [{ id: 1, title: "Dune" }],
@@ -263,12 +279,13 @@ it("SaveButton 문서 예제: mutationOptions의 onSuccess가 알림을 띄우�
   expect((await screen.findAllByText('Post "Hello!" saved!')).length).toBeGreaterThan(0);
 });
 
-it("Show 문서 예제: 제목·요약·발행일을 라벨과 함께 보인다", async () => {
+it("Show 문서 예제: 제목·요약·본문·발행일을 라벨과 함께 보인다", async () => {
   const PostShow = () => (
     <Show>
       <SimpleShowLayout>
         <TextField source="title" />
         <TextField source="teaser" />
+        <RichTextField source="body" />
         <DateField label="Publication date" source="published_at" />
       </SimpleShowLayout>
     </Show>
@@ -276,6 +293,7 @@ it("Show 문서 예제: 제목·요약·발행일을 라벨과 함께 보인다"
   renderResource("posts", { show: PostShow }, "/posts/1/show");
 
   expect(await screen.findByText("First teaser")).toBeTruthy();
+  expect(screen.getByText("body").tagName).toBe("B");
   expect(screen.getByText("Publication date")).toBeTruthy();
   const date = new Date("2026-01-02T00:00:00Z").toLocaleDateString("ko-KR");
   expect(screen.getByText(date)).toBeTruthy();
@@ -319,6 +337,8 @@ it("SimpleShowLayout 문서 예제: 필드마다 라벨과 값을 보인다", as
     <Show>
       <SimpleShowLayout>
         <TextField source="title" />
+        <RichTextField source="body" />
+        <NumberField source="nb_views" />
       </SimpleShowLayout>
     </Show>
   );
@@ -326,6 +346,9 @@ it("SimpleShowLayout 문서 예제: 필드마다 라벨과 값을 보인다", as
 
   expect(await screen.findByText("제목")).toBeTruthy();
   expect(screen.getAllByText("World").length).toBeGreaterThan(0);
+  expect(screen.getByText("Second body")).toBeTruthy();
+  expect(screen.getByText("Nb views")).toBeTruthy();
+  expect(screen.getByText("5,678")).toBeTruthy();
 });
 
 it("Toolbar 문서 예제: label을 바꾼 SaveButton만 두고 중첩 source로 저장한다", async () => {

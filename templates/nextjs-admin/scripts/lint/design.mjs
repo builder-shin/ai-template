@@ -20,6 +20,12 @@ export function designConfig() {
           selector: "JSXAttribute[name.name='style']",
           message: "style 속성 대신 Astryx 컴포넌트 속성과 토큰을 쓴다.",
         },
+        {
+          // D7의 유일한 예외: className에 "ra-rich-text"를 둔 <section>(RichTextField)만 HTML을 넣는다.
+          selector:
+            "JSXOpeningElement:not([name.name='section']:has(JSXAttribute[name.name='className'] Literal[value='ra-rich-text'])) > JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "HTML은 DOMPurify를 거쳐 section.ra-rich-text(RichTextField)로만 그린다.",
+        },
         { selector: `Literal[value=/${COLOR}/]`, message: colorMsg },
         { selector: `Literal[value=/${PX}/]`, message: pxMsg },
         { selector: `TemplateElement[value.raw=/${COLOR}/]`, message: colorMsg },

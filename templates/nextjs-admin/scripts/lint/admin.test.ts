@@ -74,6 +74,24 @@ describe("디자인 안티목표", () => {
     expect(await lint("src/admin/x.tsx", code)).toHaveLength(1);
   });
 
+  it.each([
+    "export const a = <p dangerouslySetInnerHTML={{ __html: h }} />;",
+    "export const a = <section dangerouslySetInnerHTML={{ __html: h }} />;",
+    'export const a = <section className="other" dangerouslySetInnerHTML={{ __html: h }} />;',
+    'export const a = <section title="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
+    'export const a = <A className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
+    'export const a = <section dangerouslySetInnerHTML={{ __html: h }}><p className="ra-rich-text" /></section>;',
+  ])("HTML 주입은 section.ra-rich-text 밖에서 막는다: %s", async (code) => {
+    expect(await lint("src/admin/x.tsx", code)).toEqual(["no-restricted-syntax"]);
+  });
+
+  it.each([
+    'export const a = <section className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
+    'export const a = <section className={["ra-rich-text", c].join(" ")} dangerouslySetInnerHTML={{ __html: h }} />;',
+  ])("section.ra-rich-text의 HTML 주입은 허용한다: %s", async (code) => {
+    expect(await lint("src/admin/x.tsx", code)).toEqual([]);
+  });
+
   it("리소스 화면도 막는다", async () => {
     expect(await lint("src/resources/posts/x.tsx", "export const a = <span />;")).toHaveLength(1);
   });

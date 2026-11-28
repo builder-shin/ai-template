@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
 import {
+  BooleanField,
   CreateButton,
   DataTable,
   DateField,
@@ -152,8 +153,7 @@ it("FilterForm 문서 예제: ListBase 안의 필터 폼으로 목록을 거른�
   expect(screen.getByText("World")).toBeTruthy();
 });
 
-it("List 문서 예제: 글 제목 두 개를 보인다", async () => {
-  // BooleanField(Task 5)는 아직 없어 commentable 칸은 기본 TextField로 그린다.
+it("List 문서 예제: 글 제목 두 개와 댓글 허용 아이콘을 보인다", async () => {
   const PostList = () => (
     <List>
       <DataTable>
@@ -161,7 +161,7 @@ it("List 문서 예제: 글 제목 두 개를 보인다", async () => {
         <DataTable.Col source="title" />
         <DataTable.Col source="published_at" field={DateField} />
         <DataTable.Col source="category" />
-        <DataTable.Col source="commentable" />
+        <DataTable.Col source="commentable" field={BooleanField} />
       </DataTable>
     </List>
   );
@@ -169,6 +169,7 @@ it("List 문서 예제: 글 제목 두 개를 보인다", async () => {
 
   expect(await screen.findByText("Hello")).toBeTruthy();
   expect(screen.getByText("World")).toBeTruthy();
+  expect(screen.getAllByRole("img", { name: "예" })).toHaveLength(2);
   const date = new Date("2026-01-02T00:00:00Z").toLocaleDateString("ko-KR");
   expect(screen.getAllByText(date)).toHaveLength(2);
 });
