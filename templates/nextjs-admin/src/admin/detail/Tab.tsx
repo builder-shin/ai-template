@@ -3,13 +3,18 @@ import { Tab as AstryxTab } from "@astryxdesign/core/TabList";
 import { useTranslate, type RaRecord } from "ra-core";
 import {
   Children,
+  createContext,
   isValidElement,
+  useContext,
   type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
 import { tabLabel, useTabHref } from "../core/useTabHref";
 import { Labeled } from "./Labeled";
+
+/** TabbedShowLayout마다 다른 탭 머리·패널 id 앞부분. 한 화면의 두 레이아웃이 id를 나누지 않게 한다. */
+export const TabIdPrefixContext = createContext("show");
 
 export interface TabProps {
   children: ReactNode;
@@ -45,6 +50,7 @@ export function Tab({
 }: TabProps) {
   const translate = useTranslate();
   const href = useTabHref(value);
+  const idPrefix = useContext(TabIdPrefixContext);
   if (context === "header") {
     const isPrimitive = typeof count === "string" || typeof count === "number";
     return (
@@ -55,7 +61,7 @@ export function Tab({
         // 위치와 맞추지 않으면 머리가 role="tablist"라 Astryx Tab이 여는 패널을 알아야 한다.
         {...(syncWithLocation
           ? { href }
-          : { id: `show-tabheader-${value}`, panelId: `show-tabpanel-${value}` })}
+          : { id: `${idPrefix}-tabheader-${value}`, panelId: `${idPrefix}-tabpanel-${value}` })}
         {...(icon ? { icon } : {})}
         {...(count != null && !isPrimitive ? { endContent: count } : {})}
       />

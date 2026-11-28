@@ -9,12 +9,13 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useId,
   useState,
   type ReactElement,
   type ReactNode,
 } from "react";
 import { TabPanel } from "../core/TabPanel";
-import { Tab, type TabProps } from "./Tab";
+import { Tab, TabIdPrefixContext, type TabProps } from "./Tab";
 import {
   TabbedShowLayoutTabs,
   getShowLayoutTabFullPath,
@@ -43,6 +44,7 @@ export function TabbedShowLayout(props: TabbedShowLayoutProps) {
   const { Route, Routes, Outlet } = useRouterProvider();
   const record = useRecordContext(props);
   const [tabValue, setTabValue] = useState(0);
+  const idPrefix = `show-${useId()}`;
   const tabsOfLayout = Children.toArray(children).filter(isValidElement) as ReactElement<
     Record<string, unknown>
   >[];
@@ -53,10 +55,14 @@ export function TabbedShowLayout(props: TabbedShowLayoutProps) {
   };
   const content = (tab: ReactElement<Record<string, unknown>>) =>
     cloneElement(tab, { context: "content", ...(spacing !== undefined ? { spacing } : {}) });
-  const headers = cloneElement(
-    tabs,
-    { onChange: handleTabChange, syncWithLocation, value: tabValue },
-    tabsOfLayout,
+  const headers = (
+    <TabIdPrefixContext value={idPrefix}>
+      {cloneElement(
+        tabs,
+        { onChange: handleTabChange, syncWithLocation, value: tabValue },
+        tabsOfLayout,
+      )}
+    </TabIdPrefixContext>
   );
 
   return (
@@ -90,8 +96,8 @@ export function TabbedShowLayout(props: TabbedShowLayoutProps) {
             <VStack className="RaTabbedShowLayout-content" paddingBlock={1} paddingInline={2}>
               {tabsOfLayout[tabValue] ? (
                 <TabPanel
-                  id={`show-tabpanel-${tabValue}`}
-                  labelledBy={`show-tabheader-${tabValue}`}
+                  id={`${idPrefix}-tabpanel-${tabValue}`}
+                  labelledBy={`${idPrefix}-tabheader-${tabValue}`}
                   selected
                 >
                   {content(tabsOfLayout[tabValue])}

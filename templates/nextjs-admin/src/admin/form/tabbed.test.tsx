@@ -205,6 +205,30 @@ it("syncWithLocation={false} TabbedShowLayout은 고른 탭만 그리고 URL은 
   expect(where()).toBe("/posts/1/show");
 });
 
+it("syncWithLocation={false} TabbedShowLayout 둘이 한 화면에 있어도 탭 id가 겹치지 않는다", async () => {
+  const Layout = ({ name }: { name: string }) => (
+    <TabbedShowLayout syncWithLocation={false}>
+      <TabbedShowLayout.Tab label={`${name} summary`}>
+        <TextField source="title" />
+      </TabbedShowLayout.Tab>
+    </TabbedShowLayout>
+  );
+  const PostShowTwice = () => (
+    <Show>
+      <Layout name="first" />
+      <Layout name="second" />
+    </Show>
+  );
+  renderPosts({ show: PostShowTwice }, "/posts/1/show");
+  const tabs = await screen.findAllByRole("tab");
+  expect(new Set(tabs.map((tab) => tab.id)).size).toBe(2);
+  for (const name of ["first", "second"]) {
+    const tab = screen.getByRole("tab", { name: `${name} summary` });
+    const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "")!;
+    expect(screen.getByRole("tabpanel", { name: `${name} summary` })).toBe(panel);
+  }
+});
+
 it("TabbedFormView는 react-admin처럼 콘텐츠 탭에 syncWithLocation을 넘기지 않는다", async () => {
   const seen: Record<string, unknown>[] = [];
   const Custom = (props: Record<string, unknown>) => {
