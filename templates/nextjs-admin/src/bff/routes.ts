@@ -1,0 +1,37 @@
+import "server-only";
+import type { ApiPaths } from "@/lib/api/paths";
+
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+
+/** 브라우저가 부를 수 있는 계약 경로. /me·/sessions는 /bff/session이 맡는다. */
+export const proxyRoutes = {
+  "/posts": ["GET", "POST"],
+  "/posts/{id}": ["GET", "PATCH", "DELETE"],
+  "/users": ["GET"],
+  "/users/{id}": ["GET"],
+} as const satisfies { readonly [P in keyof ApiPaths]?: readonly Method[] };
+
+const segmentPattern = /^[A-Za-z0-9][A-Za-z0-9._:~-]*$/;
+
+export function matchProxyRoute(
+  segments: readonly string[],
+  method: string,
+):
+  | { ok: true; path: string }
+  | { ok: false; status: 404 }
+  | { ok: false; status: 405; allow: string } {
+  // 점 구간·디코딩된 슬래시·%·빈 구간은 백엔드에서 다른 경로가 될 수 있어 막는다.
+  if (!segments.every((segment) => segmentPattern.test(segment) && !segment.includes("..")))
+    return { ok: false, status: 404 };
+  for (const [route, methods] of Object.entries(proxyRoutes)) {
+    const parts = route.slice(1).split("/");
+    const matches =
+      parts.length === segments.length &&
+      parts.every((part, index) => part.startsWith("{") || part === segments[index]);
+    if (!matches) continue;
+    if (!(methods as readonly string[]).includes(method))
+      return { ok: false, status: 405, allow: methods.join(", ") };
+    return { ok: true, path: `/${segments.map(encodeURIComponent).join("/")}` };
+  }
+  return { ok: false, status: 404 };
+}
