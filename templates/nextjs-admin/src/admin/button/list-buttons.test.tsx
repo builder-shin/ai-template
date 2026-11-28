@@ -152,3 +152,26 @@ it("BulkDeleteButton은 undoable이면 알림을 띄우고 실행 취소하면 d
   expect(deleteMany).not.toHaveBeenCalled();
   expect(screen.getByText("첫 글")).toBeTruthy();
 });
+
+it("BulkDeleteButton은 pessimistic 삭제 뒤 목록을 다시 읽고 대화상자를 닫는다", async () => {
+  const deleteMany = vi.fn(async () => ({ data: [1] }));
+  const { getList, user } = setup(
+    <List>
+      <DataTable bulkActionButtons={<BulkDeleteButton mutationMode="pessimistic" />}>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>,
+    { dataProvider: { deleteMany } as never },
+  );
+
+  const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
+  const before = getList.mock.calls.length;
+  await user.click(first!);
+  await user.click(await screen.findByRole("button", { name: "삭제" }));
+  await user.click(await screen.findByRole("button", { name: "확인", hidden: true }));
+
+  await waitFor(() => expect(deleteMany).toHaveBeenCalledTimes(1));
+  // useDeleteMany의 onSettled가 getList 쿼리를 무효화해야 다시 읽는다.
+  await waitFor(() => expect(getList.mock.calls.length).toBeGreaterThan(before));
+  await waitFor(() => expect(document.querySelector("dialog[open]")).toBeNull());
+});

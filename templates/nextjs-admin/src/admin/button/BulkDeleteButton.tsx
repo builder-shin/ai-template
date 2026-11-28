@@ -4,11 +4,14 @@ import {
   useCanAccess,
   useGetResourceLabel,
   useListContext,
+  useNotify,
+  useRefresh,
   useResourceContext,
   useTranslate,
   type MutationMode,
   type RaRecord,
   type UseBulkDeleteControllerParams,
+  type UseDeleteManyOptions,
 } from "ra-core";
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { Confirm } from "../layout/Confirm";
@@ -50,20 +53,49 @@ export function BulkDeleteButton({
   }
   const { canAccess, isPending: isAccessPending } = useCanAccess({ action: "delete", resource });
   const [isOpen, setOpen] = useState(false);
-  const { selectedIds } = useListContext();
+  const { selectedIds, onUnselectItems } = useListContext();
   const translate = useTranslate();
   const getResourceLabel = useGetResourceLabel();
+  const notify = useNotify();
+  const refresh = useRefresh();
+  const { onSuccess, onError, ...otherMutationOptions } = mutationOptions ?? {};
+  // 확인을 거치는 모드는 onSuccess·onError를 감싸 대화상자를 닫는다.
+  // 호출 시점 onSettled를 넣으면 useDeleteMany의 삭제 뒤 쿼리 무효화가 빠지므로 쓰지 않는다.
+  const confirmMutationOptions: UseDeleteManyOptions = {
+    ...otherMutationOptions,
+    onSuccess: (...args) => {
+      setOpen(false);
+      if (onSuccess) return onSuccess(...args);
+      notify(rest.successMessage ?? `resources.${resource}.notifications.deleted`, {
+        type: "info",
+        messageArgs: {
+          smart_count: selectedIds.length,
+          _: translate("ra.notification.deleted", { smart_count: selectedIds.length }),
+        },
+        undoable: false,
+      });
+      onUnselectItems(true);
+    },
+    onError: (...args) => {
+      setOpen(false);
+      if (onError) return onError(...args);
+      const [error] = args;
+      const message = typeof error === "string" ? error : (error as Error | undefined)?.message;
+      notify(message || "ra.notification.http_error", {
+        type: "error",
+        messageArgs: { _: message },
+      });
+      refresh();
+    },
+  };
   const { handleDelete, isPending } = useBulkDeleteController({
     ...rest,
     mutationMode,
-    mutationOptions: {
-      ...mutationOptions,
-      onSettled(...args) {
-        // pessimistic은 끝난 뒤(성공·실패 모두) 대화상자를 닫는다.
-        if (mutationMode === "pessimistic") setOpen(false);
-        mutationOptions?.onSettled?.(...args);
-      },
-    },
+    ...(mutationMode === "undoable"
+      ? mutationOptions
+        ? { mutationOptions }
+        : {}
+      : { mutationOptions: confirmMutationOptions }),
   });
   if (!canAccess || isAccessPending) return null;
 
@@ -104,10 +136,7 @@ export function BulkDeleteButton({
           confirmColor={confirmColor}
           titleTranslateOptions={options}
           contentTranslateOptions={options}
-          onConfirm={() => {
-            if (mutationMode !== "pessimistic") setOpen(false);
-            run();
-          }}
+          onConfirm={() => run()}
           onClose={() => setOpen(false)}
         />
       )}
