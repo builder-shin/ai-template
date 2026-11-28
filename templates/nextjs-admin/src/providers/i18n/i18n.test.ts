@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import sharedEn from "../../../messages/shared/en.json";
 import sharedKo from "../../../messages/shared/ko.json";
 import { createI18nProvider, icuToPolyglot, locales } from "./polyglot";
+import { raAdmin } from "./ra-admin";
 import { raKorean } from "./ra-ko";
 import { raTiptap } from "./ra-tiptap";
 
@@ -42,6 +43,24 @@ describe("i18nProvider", () => {
     expect(provider.translate("ra.tiptap.bold")).toBe("굵게");
     await provider.changeLocale("en");
     expect(provider.translate("ra.tiptap.bold")).toBe("Bold");
+  });
+
+  it("화면층의 ra에 없는 문구는 ko·en 키가 같고 두 로케일에 합친다", async () => {
+    expect(Object.keys(flatten(raAdmin.ko)).sort()).toEqual(
+      Object.keys(flatten(raAdmin.en)).sort(),
+    );
+    for (const key of Object.keys(flatten(raAdmin.en))) expect(en[key], key).toBeUndefined();
+    const provider = createI18nProvider();
+    expect(provider.translate("ra.action.move_up_with_name", { name: "제목" })).toBe(
+      "위로 이동 (제목)",
+    );
+    expect(provider.translate("ra.configurable.customize_with_name", { name: "폼" })).toBe(
+      "사용자 지정 (폼)",
+    );
+    await provider.changeLocale("en");
+    expect(provider.translate("ra.action.move_down_with_name", { name: "Title" })).toBe(
+      "Move down (Title)",
+    );
   });
 
   it("공유 ICU 문구를 polyglot 변수로 바꾸면 중괄호가 남지 않는다", () => {

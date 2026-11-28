@@ -5,6 +5,7 @@ import appEn from "../../../messages/en.json";
 import appKo from "../../../messages/ko.json";
 import sharedEn from "../../../messages/shared/en.json";
 import sharedKo from "../../../messages/shared/ko.json";
+import { raAdmin } from "./ra-admin";
 import { raKorean } from "./ra-ko";
 import { raTiptap } from "./ra-tiptap";
 
@@ -32,6 +33,7 @@ export function createI18nProvider(): I18nProvider {
       return mergeTranslations(
         key === "en" ? englishMessages : raKorean,
         raTiptap[key],
+        raAdmin[key],
         icuToPolyglot(shared[key]),
         app[key],
       );

@@ -7,7 +7,7 @@ import {
   type RaRecord,
 } from "ra-core";
 import { Children, isValidElement, useEffect } from "react";
-import { Configurable } from "../../preferences/Configurable";
+import { Configurable, customizeLabel } from "../../preferences/Configurable";
 import { FieldsSelector } from "../../preferences/FieldsSelector";
 import { Datagrid, type DatagridProps } from "./Datagrid";
 import type { DatagridField } from "./DatagridParts";
@@ -82,7 +82,14 @@ export function DatagridConfigurable<RecordType extends RaRecord = RaRecord>({
   }, [availableColumns]); // eslint-disable-line react-hooks/exhaustive-deps -- 사유: react-admin처럼 목록이 바뀔 때만 다시 적는다.
 
   return (
-    <Configurable editor={<DatagridEditor />} preferenceKey={finalPreferenceKey}>
+    <Configurable
+      editor={<DatagridEditor />}
+      preferenceKey={finalPreferenceKey}
+      openButtonLabel={customizeLabel(
+        translate,
+        translate("ra.configurable.Datagrid.title", { _: "Datagrid" }),
+      )}
+    >
       <DatagridWithPreferences<RecordType> {...props} />
     </Configurable>
   );

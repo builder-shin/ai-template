@@ -56,7 +56,7 @@ it("편집 모드를 켜고 꺼도 SimpleFormConfigurable에 입력하던 값이
   await user.type(input, " 고침");
 
   await toggleMode(user);
-  await screen.findByRole("button", { name: "사용자 지정 (posts.simpleForm)" });
+  await screen.findByRole("button", { name: "사용자 지정 (폼)" });
   expect(screen.getByRole("textbox", { name: "제목" })).toBe(input);
   expect((input as HTMLInputElement).value).toBe("첫 글 고침");
 
@@ -156,10 +156,8 @@ it("편집 화면에서 바꾼 제목은 posts.edit.title에 남아 다른 레�
   const user = userEvent.setup();
   await screen.findByDisplayValue("첫 글");
   await toggleMode(user);
-  // react-admin은 모든 영역이 같은 이름이다. 화면 읽기에서 영역을 가르도록 preferenceKey를 붙인다.
-  const titleButton = await screen.findByRole("button", {
-    name: "사용자 지정 (posts.edit.title)",
-  });
+  // react-admin은 모든 영역이 같은 이름이다. 화면 읽기에서 영역을 가르도록 영역 이름을 붙인다.
+  const titleButton = await screen.findByRole("button", { name: "사용자 지정 (제목)" });
   await user.click(titleButton);
   const input = await within(drawer()).findByRole("textbox", { name: "title", hidden: true });
   await user.type(input, "글 고치기{Enter}");

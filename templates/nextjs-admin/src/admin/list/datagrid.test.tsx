@@ -8,6 +8,7 @@ import {
   Datagrid,
   DatagridConfigurable,
   DatagridInput,
+  InspectorButton,
   List,
   memoryStore,
   ResourceContextProvider,
@@ -151,4 +152,18 @@ it("DatagridInput은 고른 행 id를 값으로 저장한다", async () => {
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   expect(onSubmit.mock.calls[0]![0]).toEqual(expect.objectContaining({ tag_ids: [3] }));
+});
+
+it("DatagridConfigurable의 편집 버튼 이름은 데이터 그리드 영역 이름이다", async () => {
+  const { user } = setup(
+    <DatagridConfigurable bulkActionButtons={false}>
+      <TextField source="title" />
+    </DatagridConfigurable>,
+    <TopToolbar>
+      <InspectorButton />
+    </TopToolbar>,
+  );
+  await screen.findByText("첫 글");
+  await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
+  expect(await screen.findByRole("button", { name: "사용자 지정 (데이터 그리드)" })).toBeTruthy();
 });

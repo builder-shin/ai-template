@@ -1,6 +1,11 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { PreferenceKeyContextProvider, usePreferencesEditor, useTranslate } from "ra-core";
+import {
+  PreferenceKeyContextProvider,
+  usePreferencesEditor,
+  useTranslate,
+  type TranslateFunction,
+} from "ra-core";
 import { cloneElement, useEffect, useRef, type ReactElement } from "react";
 
 export interface ConfigurableProps {
@@ -10,6 +15,16 @@ export interface ConfigurableProps {
   openButtonLabel?: string;
   className?: string;
 }
+
+/**
+ * 편집 버튼 이름. ra는 모든 영역이 "Customize"라 한 화면의 영역을 가르지 못한다. 기본 감싸개는 사람이 읽는
+ * 영역 이름(폼·목록 등)을 openButtonLabel로 주고, 직접 쓴 Configurable은 preferenceKey를 이름으로 쓴다.
+ */
+export const customizeLabel = (translate: TranslateFunction, name: string) =>
+  translate("ra.configurable.customize_with_name", {
+    name,
+    _: `${translate("ra.configurable.customize")} (%{name})`,
+  });
 
 export const ConfigurableClasses = {
   root: "RaConfigurable-root",
@@ -76,11 +91,7 @@ export function Configurable({
           label={
             openButtonLabel
               ? translate(openButtonLabel, { _: openButtonLabel })
-              : // ra는 모든 버튼이 "Customize"다. 한 쪽의 여러 영역을 화면 읽기에서 가르도록 키를 붙인다.
-                translate("ra.configurable.customize_with_name", {
-                  name: preferenceKey,
-                  _: `${translate("ra.configurable.customize")} (%{name})`,
-                })
+              : customizeLabel(translate, preferenceKey)
           }
           icon={<Icon icon="ra:configure" />}
           variant={isEditorOpen ? "primary" : "secondary"}

@@ -6,7 +6,7 @@ import {
   useStore,
   useTranslate,
 } from "ra-core";
-import { Configurable } from "../preferences/Configurable";
+import { Configurable, customizeLabel } from "../preferences/Configurable";
 import { FieldsSelector, type SelectableField } from "../preferences/FieldsSelector";
 import { SimpleForm, type SimpleFormProps } from "./SimpleForm";
 
@@ -70,7 +70,14 @@ export function SimpleFormConfigurable({
   }, [availableInputs]); // eslint-disable-line react-hooks/exhaustive-deps -- 사유: react-admin처럼 목록이 바뀔 때만 다시 적는다.
 
   return (
-    <Configurable editor={<SimpleFormEditor />} preferenceKey={finalPreferenceKey}>
+    <Configurable
+      editor={<SimpleFormEditor />}
+      preferenceKey={finalPreferenceKey}
+      openButtonLabel={customizeLabel(
+        translate,
+        translate("ra.configurable.SimpleForm.title", { _: "Form" }),
+      )}
+    >
       <SimpleFormWithPreferences {...props} />
     </Configurable>
   );

@@ -58,7 +58,8 @@ it("InspectorButton을 누르면 편집 모드가 되고 Configurable에 편집 
 
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
 
-  expect(await screen.findByRole("button", { name: /^사용자 지정/ })).toBeTruthy();
+  // 직접 쓴 Configurable은 영역 이름이 없어 preferenceKey로 가른다.
+  expect(await screen.findByRole("button", { name: "사용자 지정 (textBlock)" })).toBeTruthy();
   expect(within(drawer()).getByText("설정할 앱 UI 요소 위에 마우스를 올리세요")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^사용자 지정/ }));
   // 편집기는 Configurable의 preference 키 문맥에서 그린다.
@@ -177,7 +178,8 @@ it("SimpleListConfigurable의 편집기로 바꾼 primaryText가 목록에 보�
   );
   const user = userEvent.setup();
   expect(await screen.findByText("첫 글")).toBeTruthy();
-  await openEditor(user);
+  await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
+  await user.click(await screen.findByRole("button", { name: "사용자 지정 (목록)" }));
 
   const primary = await within(drawer()).findByRole("textbox", { name: "주 텍스트", hidden: true });
   await user.type(primary, "%{{author}의 글{Enter}");
