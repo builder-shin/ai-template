@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 필드·입력 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
 import { afterEach, expect, it } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   memoryDataProvider,
@@ -12,6 +12,7 @@ import { VStack } from "@astryxdesign/core/Stack";
 import {
   BooleanField,
   ChipField,
+  Datagrid,
   DataTable,
   DateField,
   Edit,
@@ -259,17 +260,14 @@ it("FileField 문서 예제: 파일 제목을 파일 링크로 보인다", () =>
 });
 
 it("FunctionField 문서 예제: 이름과 성을 합쳐 보인다", async () => {
-  // Datagrid는 Task 17이 만든다. 같은 자리의 DataTable 열로 쓴다.
   const UserList = () => (
     <List>
-      <DataTable>
-        <DataTable.Col source="last_name">
-          <FunctionField
-            source="last_name"
-            render={(record) => `${record.first_name} ${record.last_name}`}
-          />
-        </DataTable.Col>
-      </DataTable>
+      <Datagrid>
+        <FunctionField
+          source="last_name"
+          render={(record) => `${record.first_name} ${record.last_name}`}
+        />
+      </Datagrid>
     </List>
   );
   renderAdminApp(<Resource name="users" list={UserList} />, {
@@ -339,26 +337,26 @@ it("UrlField 문서 예제: 주소를 링크로 보인다", () => {
   );
 });
 
-it("WrapperField 문서 예제: 라벨 하나 아래에 이름과 성을 함께 보인다", async () => {
-  // Datagrid는 Task 17이 만든다. 자식 label을 읽는 SimpleShowLayout으로 확인한다.
-  const BookShow = () => (
-    <Show>
-      <SimpleShowLayout>
+it("WrapperField 문서 예제: 한 열 머리 아래에 이름과 성을 함께 보이고 sortBy로 정렬한다", async () => {
+  const BookList = () => (
+    <List>
+      <Datagrid>
         <TextField source="title" />
         <WrapperField label="author" sortBy="author.last_name">
           <TextField source="author_first_name" />
           <TextField source="author_last_name" />
         </WrapperField>
-      </SimpleShowLayout>
-    </Show>
+      </Datagrid>
+    </List>
   );
-  renderAdminApp(<Resource name="books" show={BookShow} />, {
+  renderAdminApp(<Resource name="books" list={BookList} />, {
     dataProvider: memoryDataProvider({
       books: [{ id: 1, title: "Dune", author_first_name: "Frank", author_last_name: "Herbert" }],
     }),
-    path: "/books/1/show",
+    path: "/books",
   });
-  expect(await screen.findByText("author")).toBeTruthy();
-  expect(screen.getByText("Frank")).toBeTruthy();
+  expect(await screen.findByText("Frank")).toBeTruthy();
   expect(screen.getByText("Herbert")).toBeTruthy();
+  const header = screen.getByRole("columnheader", { name: "author" });
+  expect(within(header).getByRole("button").getAttribute("data-field")).toBe("author.last_name");
 });

@@ -16,16 +16,21 @@ import type { DataTableColumnProps } from "./DataTableColumn";
 
 const oppositeOrder = { ASC: "DESC", DESC: "ASC" } as const;
 
-export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTableColumnProps) {
+/** sortBy는 DataTable.Col의 prop이 아니다. Datagrid가 필드의 sortBy를 넘길 때만 쓴다(D14). */
+export type DataTableHeadCellProps = DataTableColumnProps & { sortBy?: string };
+
+export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTableHeadCellProps) {
   const {
     align = "left",
     className,
     disableSort = false,
     headerClassName,
     label,
+    sortBy,
     sortByOrder = "ASC",
     source,
   } = props;
+  const sortField = sortBy || source;
   const sort = useDataTableSortContext();
   const { handleSort } = useDataTableCallbacksContext();
   const resource = useResourceContext();
@@ -40,9 +45,9 @@ export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTabl
     ...(source ? { source } : {}),
   });
   const title = isValidElement(label) ? label : fieldLabel;
-  const active = sort?.field === source;
+  const active = sort?.field === sortField;
   const nextOrder = sort && active ? oppositeOrder[sort.order] : sortByOrder;
-  const sortable = handleSort && sort && !disableSort && source;
+  const sortable = handleSort && sort && !disableSort && sortField;
 
   return (
     <TableHeaderCell
@@ -66,7 +71,7 @@ export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTabl
               order: translate(`ra.sort.${nextOrder}`),
               _: translate("ra.action.sort"),
             })}
-            data-field={source}
+            data-field={sortField}
             data-order={sortByOrder}
             onClick={handleSort}
             {...(active

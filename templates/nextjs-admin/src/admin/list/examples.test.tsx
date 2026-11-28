@@ -10,6 +10,8 @@ import {
   BooleanField,
   CreateButton,
   DataTable,
+  Datagrid,
+  DatagridConfigurable,
   DateField,
   EditButton,
   Filter,
@@ -30,8 +32,11 @@ import {
   Resource,
   SavedQueriesList,
   SearchInput,
+  SelectColumnsButton,
   SimpleList,
+  TextField,
   TextInput,
+  TopToolbar,
   useListContext,
   type RaRecord,
 } from "..";
@@ -82,6 +87,52 @@ it("DataTable 문서 예제: 글마다 작성자 참조와 수정 버튼을 보�
   expect(
     screen.getAllByRole("link", { name: "수정" }).map((link) => link.getAttribute("href")),
   ).toEqual(["/posts/1", "/posts/2"]);
+});
+
+it("Datagrid 문서 예제: 글마다 작성자 참조와 수정 버튼을 보인다", async () => {
+  const PostList = () => (
+    <List>
+      <Datagrid>
+        <TextField source="id" />
+        <ReferenceField source="user_id" reference="users" />
+        <TextField source="title" />
+        <EditButton />
+      </Datagrid>
+    </List>
+  );
+  renderPosts(PostList);
+
+  expect(await screen.findByText("World")).toBeTruthy();
+  await waitFor(() => expect(screen.getAllByRole("link", { name: "Alice" })).toHaveLength(2));
+  expect(
+    screen.getAllByRole("link", { name: "수정" }).map((link) => link.getAttribute("href")),
+  ).toEqual(["/posts/1", "/posts/2"]);
+});
+
+it("SelectColumnsButton 문서 예제: 열 버튼이 DatagridConfigurable의 열 목록을 보인다", async () => {
+  const PostListActions = () => (
+    <TopToolbar>
+      <SelectColumnsButton />
+    </TopToolbar>
+  );
+  const PostList = () => (
+    <List actions={<PostListActions />}>
+      <DatagridConfigurable>
+        <TextField source="id" />
+        <TextField source="title" />
+        <TextField source="author" />
+        <TextField source="year" />
+      </DatagridConfigurable>
+    </List>
+  );
+  renderPosts(PostList);
+  const user = userEvent.setup();
+  expect(await screen.findByText("World")).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "열" }));
+  const boxes = await screen.findAllByRole("checkbox", { hidden: true });
+  const toggles = boxes.filter((box) => (box as HTMLInputElement).name.match(/^\d$/));
+  expect(toggles.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true, true, true]);
 });
 
 it("Empty 문서 예제: 결과가 없으면 empty로 준 안내와 CreateButton을 보인다", async () => {
