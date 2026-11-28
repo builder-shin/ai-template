@@ -13,5 +13,5 @@ export const auditLogsDeclaration = defineResource({
   relationships: { actor: { type: "users" } },
   // 감사 로그는 백엔드만 쓰고 API로는 읽기만 한다.
   writable: [],
-  access: { list: ["audit-logs:read"], show: ["audit-logs:read"], export: ["audit-logs:read"] },
+  access: { list: ["audit-logs:read"], show: ["audit-logs:read"] },
 });

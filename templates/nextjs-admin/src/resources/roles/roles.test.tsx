@@ -180,3 +180,9 @@ it("`:`가 든 권한 id의 상세는 %3A로 인코딩한 경로를 읽는다", 
   expect(await within(main).findByText("Write posts.")).toBeTruthy();
   expect(sent().map((call) => call.url)).toContain("/bff/api/permissions/posts%3Acreate");
 });
+
+it("권한 목록은 읽기만 하고 내보내기 버튼이 없다", async () => {
+  const { t } = setup("/permissions", ["admin:access", "roles:read"]);
+  expect(await screen.findByText("Write posts.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: t("ra.action.export") })).toBeNull();
+});

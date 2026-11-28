@@ -94,14 +94,11 @@ export function declarationFromContract(contract: OpenApi, name: string) {
   const updated = writeKeys(operation(item, "PATCH"));
 
   // GET 목록에 x-permission이 없으면 공개 읽기([])다. 쓰기에 없으면 키를 빼 canAccess가 거부한다(G14).
-  const access: Partial<
-    Record<"list" | "show" | "export" | "create" | "edit" | "delete", string[]>
-  > = {};
+  const access: Partial<Record<"list" | "show" | "create" | "edit" | "delete", string[]>> = {};
   const review: string[] = [];
   for (const [action, path, method] of [
     ["list", collection, "GET"],
     ["show", item, "GET"],
-    ["export", collection, "GET"],
     ["create", collection, "POST"],
     ["edit", item, "PATCH"],
     ["delete", item, "DELETE"],
@@ -134,7 +131,7 @@ export function declarationFromContract(contract: OpenApi, name: string) {
   // access 키가 있는 동작만 연다(G14). {id}가 BFF의 구체 경로(/sessions/current)에 걸리면 열지 않는다(G13).
   const routes: Record<string, Method[]> = {};
   for (const [path, method, actions] of [
-    [collection, "GET", ["list", "export"]],
+    [collection, "GET", ["list"]],
     [item, "GET", ["show"]],
     [collection, "POST", ["create"]],
     [item, "PATCH", ["edit"]],

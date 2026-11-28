@@ -1,6 +1,6 @@
 import type { PermissionCode } from "./identity";
 
-export type AccessAction = "list" | "show" | "create" | "edit" | "delete" | "export";
+export type AccessAction = "list" | "show" | "create" | "edit" | "delete";
 
 /** ra-core 리소스 하나와 계약 API의 대응. 선언에 없는 정렬·필터 키는 보내지 않는다(D7). */
 export interface ResourceDeclaration {

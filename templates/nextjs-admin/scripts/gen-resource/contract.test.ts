@@ -46,7 +46,6 @@ describe("계약에서 리소스 선언 만들기", () => {
     expect(posts.access).toEqual({
       list: postsDeclaration.access.list,
       show: postsDeclaration.access.show,
-      export: postsDeclaration.access.export,
       create: postsDeclaration.access.create,
     });
     expect(posts.review).toEqual([
@@ -62,7 +61,7 @@ describe("계약에서 리소스 선언 만들기", () => {
     expect(sessions.relationships).toEqual({ user: { type: "users" } });
     expect(sessions.writable).toEqual([]);
     expect(sessions.createOnly).toEqual([]);
-    expect(Object.keys(sessions.access)).toEqual(["list", "export"]);
+    expect(Object.keys(sessions.access)).toEqual(["list"]);
     expect(sessions.review.map((item) => item.split(":")[0])).toEqual([
       "show",
       "create",
@@ -76,7 +75,7 @@ describe("계약에서 리소스 선언 만들기", () => {
     stricter.paths["/api/v1/users/{id}"]!.get!["x-permission"] = "users:manage";
     const users = declarationFromContract(stricter, "users");
     expect(users.access.show).toEqual(["users:manage"]);
-    expect(users.access.export).toEqual(["users:read"]);
+    expect(users.access.list).toEqual(["users:read"]);
     expect(users.access.edit).toEqual(["users:manage"]);
   });
 

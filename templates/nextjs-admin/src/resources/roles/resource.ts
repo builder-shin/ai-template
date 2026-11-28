@@ -9,7 +9,6 @@ export const rolesDeclaration = defineResource({
   access: {
     list: ["roles:read"],
     show: ["roles:read"],
-    export: ["roles:read"],
     // 만들기·편집 화면은 권한 목록(Permissions_list, roles:read)을 읽는다.
     create: ["roles:read", "roles:manage"],
     // 편집 화면은 getOne(GET {id})으로 레코드를 읽는다.

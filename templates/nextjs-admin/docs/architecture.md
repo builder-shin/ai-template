@@ -47,9 +47,9 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - 쓰기 필드는 `writable`(생성·수정 공통)과 선택 키 `createOnly`·`updateOnly`로 나눈다(D9). `create`는 `writable`+`createOnly`, `update`·`updateMany`는 `writable`+`updateOnly`만 보낸다. users는 생성에 `email`·`password`·`name`·`locale`, 수정에 `status`, 둘 다 `roleIds`다. 그래서 비밀번호는 PATCH로 나가지 않는다. `resources.test.ts`가 POST·PATCH 계약 본문과 대조한다.
 - to-one 관계 `author`는 `authorId`로, to-many는 단수+`Ids`(`roles`→`roleIds`)로 펼친다. 쓰기 필드에 있는 관계 키만 `relationships`로 보낸다. `update`는 `previousData`와 비교해 바뀐 값만 보낸다. `updateMany`·`deleteMany`는 한 건씩 차례로 부르고 첫 실패에서 멈춘다.
 - 등록 형식(D10): `src/resources/index.ts`가 `declarations`(dataProvider·authProvider용)와 `resources: ResourceProps[]`를 낸다. `src/app/admin-app.tsx`는 `resources.map((r) => <Resource key={r.name} {...r} />)`이다. 새 리소스는 `index.ts` 하나만 고친다.
-- 리소스 6개와 동작별 권한 코드(선언의 `access`). `(없음)`은 로그인만 요구하고 `-`는 화면이 없다. 만들기·편집이 읽기 권한도 요구하는 것은 그 화면이 `getOne`·권한 목록을 읽고 ra 기본 redirect가 편집 화면이기 때문이다. 메뉴 순서는 아래와 같다.
+- 리소스 6개와 동작별 권한 코드(선언의 `access`). `(없음)`은 로그인만 요구하고 `-`는 화면이 없다. 만들기·편집이 읽기 권한도 요구하는 것은 그 화면이 `getOne`·권한 목록을 읽고 ra 기본 redirect가 편집 화면이기 때문이다. 내보내기는 ra-core(OSS)처럼 따로 권한 동작이 없고 목록 권한을 따른다. 목록에 내보내기를 두지 않으려면 `exporter={false}`를 준다. 메뉴 순서는 아래와 같다.
 
-  | 리소스      | 화면                  | 목록·상세·내보내기          | 만들기                      | 편집                        | 삭제           |
+  | 리소스      | 화면                  | 목록·상세                   | 만들기                      | 편집                        | 삭제           |
   | ----------- | --------------------- | --------------------------- | --------------------------- | --------------------------- | -------------- |
   | posts       | 목록·상세·만들기·편집 | (없음)                      | `posts:create`              | `posts:manage`              | `posts:manage` |
   | users       | 목록·상세·만들기·편집 | `users:read`                | `users:read`+`users:manage` | `users:read`+`users:manage` | `users:manage` |

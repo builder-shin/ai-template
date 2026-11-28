@@ -2,7 +2,7 @@ import { DataTable, List } from "@/admin";
 
 export function PermissionList() {
   return (
-    <List sort={{ field: "id", order: "ASC" }}>
+    <List sort={{ field: "id", order: "ASC" }} exporter={false}>
       <DataTable rowClick="show" bulkActionButtons={false}>
         <DataTable.Col source="id" />
         <DataTable.Col source="group" disableSort />

@@ -9,7 +9,7 @@ export const filesDeclaration = defineResource({
   relationships: { owner: { type: "users" } },
   // 업로드는 dataProvider가 리소스 저장 전에 POST·PATCH /files로 따로 한다(D8).
   writable: [],
-  access: { list: ["files:read"], show: ["files:read"], export: ["files:read"] },
+  access: { list: ["files:read"], show: ["files:read"] },
 });
 
 export const statusChoices = [

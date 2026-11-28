@@ -10,7 +10,6 @@ export const postsDeclaration = defineResource({
   access: {
     list: [],
     show: [],
-    export: [],
     create: ["posts:create"],
     edit: ["posts:manage"],
     delete: ["posts:manage"],
