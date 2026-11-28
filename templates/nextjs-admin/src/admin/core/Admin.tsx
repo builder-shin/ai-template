@@ -20,12 +20,13 @@ import { Layout } from "../layout/Layout";
 import { Loading } from "../layout/Loading";
 import { NotFound } from "../layout/NotFound";
 import { Notification } from "../layout/Notification";
+import { listReorderKo } from "./astryx-ko";
 import "./icons";
 import { RouterLink } from "./RouterLink";
 import { DefaultThemeContext, useTheme } from "./useTheme";
 
 // Astryx 내부 문구(D14). 영어는 Astryx에 들어 있다.
-const astryxMessages = { ko: koKR };
+const astryxMessages = { ko: { ...koKR, ...listReorderKo } };
 
 export interface AdminContextProps extends Omit<CoreAdminContextProps, "children"> {
   children?: ReactNode;

@@ -1,0 +1,82 @@
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { HStack } from "@astryxdesign/core/Stack";
+import { TableHeaderCell } from "@astryxdesign/core/Table";
+import { Text } from "@astryxdesign/core/Text";
+import {
+  useDataTableCallbacksContext,
+  useDataTableSortContext,
+  useResourceContext,
+  useTranslate,
+  useTranslateLabel,
+} from "ra-core";
+import { isValidElement, memo } from "react";
+import { hAlign, joinClass, useIsColumnHidden } from "./DataTableCell";
+import type { DataTableColumnProps } from "./DataTableColumn";
+
+const oppositeOrder = { ASC: "DESC", DESC: "ASC" } as const;
+
+export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTableColumnProps) {
+  const {
+    align = "left",
+    className,
+    disableSort = false,
+    headerClassName,
+    label,
+    sortByOrder = "ASC",
+    source,
+  } = props;
+  const sort = useDataTableSortContext();
+  const { handleSort } = useDataTableCallbacksContext();
+  const resource = useResourceContext();
+  const translate = useTranslate();
+  const translateLabel = useTranslateLabel();
+  const hidden = useIsColumnHidden(props);
+  if (hidden) return null;
+
+  const fieldLabel = translateLabel({
+    ...(typeof label === "string" ? { label } : {}),
+    ...(resource ? { resource } : {}),
+    ...(source ? { source } : {}),
+  });
+  const title = isValidElement(label) ? label : fieldLabel;
+  const active = sort?.field === source;
+  const nextOrder = sort && active ? oppositeOrder[sort.order] : sortByOrder;
+  const sortable = handleSort && sort && !disableSort && source;
+
+  return (
+    <TableHeaderCell
+      className={joinClass(className, headerClassName, `column-${source}`)}
+      {...(active && sortable
+        ? { "aria-sort": sort.order === "ASC" ? "ascending" : "descending" }
+        : {})}
+    >
+      <HStack hAlign={hAlign[align]}>
+        {sortable ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            label={String(fieldLabel)}
+            tooltip={translate("ra.sort.sort_by", {
+              field: fieldLabel,
+              field_lower_first:
+                typeof fieldLabel === "string"
+                  ? fieldLabel.charAt(0).toLowerCase() + fieldLabel.slice(1)
+                  : undefined,
+              order: translate(`ra.sort.${nextOrder}`),
+              _: translate("ra.action.sort"),
+            })}
+            data-field={source}
+            data-order={sortByOrder}
+            onClick={handleSort}
+            {...(active
+              ? { endContent: <Icon icon={sort.order === "ASC" ? "arrowUp" : "arrowDown"} /> }
+              : {})}
+          />
+        ) : (
+          <Text>{title}</Text>
+        )}
+      </HStack>
+    </TableHeaderCell>
+  );
+});

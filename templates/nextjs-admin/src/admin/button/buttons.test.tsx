@@ -22,6 +22,7 @@ import {
   RefreshButton,
   ResourceContextProvider,
   ResourceDefinitionContextProvider,
+  BulkActionsToolbar,
   SelectAllButton,
   SkipNavigationButton,
   SortButton,
@@ -179,7 +180,8 @@ it("SortButton은 고른 필드로 setSort하고 같은 필드를 다시 고르�
 it("SelectAllButton은 onSelectAll을 부르고 모두 고르면 숨는다", async () => {
   const { user } = setup(
     <List actions={false} perPage={2}>
-      <DataTable bulkActionButtons={<SelectAllButton />}>
+      {/* react-admin처럼 BulkActionsToolbar가 SelectAllButton을 기본으로 둔다(M2 Task 15). */}
+      <DataTable bulkActionsToolbar={<BulkActionsToolbar selectAllButton={<SelectAllButton />} />}>
         <DataTable.Col source="title" />
       </DataTable>
     </List>,
