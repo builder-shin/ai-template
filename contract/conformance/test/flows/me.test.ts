@@ -8,6 +8,7 @@ import {
   PASSWORD,
   problems,
   register,
+  signInAdmin,
   target,
   uploadFile,
 } from "./support.ts";
@@ -88,7 +89,7 @@ describe(`내 정보 (${target.name})`, () => {
   });
 
   it("올린 이미지를 아바타로 걸면 누구나 읽고, 탈퇴하면 그 파일도 지워진다", async () => {
-    const [user, other] = await Promise.all([newUser(), newUser()]);
+    const [user, other, manager] = await Promise.all([newUser(), newUser(), signInAdmin()]);
     const image = await uploadFile(user);
     const avatar = { data: { type: "files" as const, id: image.id } };
     const updated = await user.api.PATCH("/api/v1/me", {
@@ -107,8 +108,10 @@ describe(`내 정보 (${target.name})`, () => {
     expect(removed.response.status).toBe(403);
     expect(codes(removed.error)).toEqual(["permission.denied"]);
     // 탈퇴하면 다른 리소스가 가리키지 않는 내 파일을 지운다(아바타 포함).
+    // files:read를 가진 관리자는 참조와 상관없이 읽으므로 행이 정말 지워졌는지 본다.
+    expect((await manager.api.GET("/api/v1/files/{id}", path)).response.status).toBe(200);
     expect((await user.api.DELETE("/api/v1/me")).response.status).toBe(204);
-    expect((await other.api.GET("/api/v1/files/{id}", path)).response.status).toBe(404);
+    expect((await manager.api.GET("/api/v1/files/{id}", path)).response.status).toBe(404);
   });
 
   it("아바타는 내가 올리고 업로드를 마친 파일이어야 한다", async () => {
