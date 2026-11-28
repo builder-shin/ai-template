@@ -166,8 +166,8 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ### 변경 버튼(M2 Task 4)
 
 - `UpdateButton`·`BulkUpdateButton`은 Delete처럼 Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `UpdateWithUndoButton`·`UpdateWithConfirmButton`·`BulkUpdateWithUndoButton`·`BulkUpdateWithConfirmButton`·`DeleteWithUndoButton`·`DeleteWithConfirmButton`·`BulkDeleteWithUndoButton`·`BulkDeleteWithConfirmButton`은 합친 버튼에 `mutationMode`를 고정한 래퍼다.
-- 확인 래퍼는 `pessimistic`(기본)·`optimistic`만 받는다. 타입을 피해 `undoable`을 넘겨도 `pessimistic`으로 돌려 늘 Confirm을 띄운다.
-- 확인 모드는 감싼 `onSuccess`·`onError`에서 대화상자를 닫는다. ra 5.15.7은 `onSettled`로 닫는다. ra-core `useUpdate`·`useUpdateMany`는 pessimistic에서 쿼리를 무효화하지 않고 서버 응답으로 getList·getOne 캐시를 고친다. 그래서 목록을 다시 받지는 않고 캐시 반영을 유지한다.
+- 확인 래퍼는 `pessimistic`(기본)·`optimistic`만 받는다. ra의 WithConfirm 컴포넌트는 `undoable`도 받아 Confirm 뒤 undoable로 부른다. 여기서는 타입에서 빼고, 타입을 피해 넘겨도 `pessimistic`으로 바꿔 Confirm을 띄운다.
+- Update·BulkUpdate의 확인 모드는 ra 5.15.7처럼 pessimistic이면 `mutationOptions.onSettled`에서, optimistic이면 확인을 누를 때 대화상자를 닫는다. 알림·이동·선택 풀기는 ra-core 컨트롤러 기본값 그대로다. `useUpdate`·`useUpdateMany`에는 자기 `onSettled`가 없어 Delete와 달리 잃는 갱신이 없다. pessimistic에서는 쿼리를 무효화하지 않고 서버 응답으로 getList·getOne 캐시를 고친다. 감싼 `onSuccess`·`onError`로 닫는 방식(M1 Task 12 판정)은 Delete에만 쓴다.
 
 | 부품                                                | 다른 점                                                                                                                                                                            |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

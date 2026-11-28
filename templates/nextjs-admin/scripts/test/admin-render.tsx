@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import {
   Admin,
@@ -157,3 +157,10 @@ export function renderAdminApp(
     </TestMemoryRouter>,
   );
 }
+
+/**
+ * 토스트 카드에 보이는 문구. Astryx는 토스트 문구를 document.body의 aria-live 영역에도 옮겨 적고,
+ * 그 영역은 cleanup 뒤에도 남으므로 뺀다.
+ */
+export const toastTexts = (text: string) =>
+  screen.queryAllByText(text).filter((element) => !element.closest("[aria-live]"));

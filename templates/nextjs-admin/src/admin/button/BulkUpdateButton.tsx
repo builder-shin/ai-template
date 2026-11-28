@@ -4,8 +4,6 @@ import {
   useBulkUpdateController,
   useGetResourceLabel,
   useListContext,
-  useNotify,
-  useRefresh,
   useResourceContext,
   useTranslate,
   type MutationMode,
@@ -48,41 +46,17 @@ export function BulkUpdateButton({
 }: BulkUpdateButtonProps) {
   const resource = useResourceContext(rest);
   const [isOpen, setOpen] = useState(false);
-  const { selectedIds, onUnselectItems } = useListContext();
+  const { selectedIds } = useListContext();
   const translate = useTranslate();
   const getResourceLabel = useGetResourceLabel();
-  const notify = useNotify();
-  const refresh = useRefresh();
   const undoable = mutationMode === "undoable";
-  const { onSuccess, onError, ...otherMutationOptions } = mutationOptions ?? {};
-  // 확인 모드는 onSuccess·onError를 감싸 대화상자를 닫는다. 호출 시점 onSettled는 쓰지 않는다.
+  // react-admin BulkUpdateWithConfirmButton처럼 pessimistic은 onSettled에서 닫는다.
+  // useUpdateMany에는 자기 onSettled가 없어 잃는 갱신이 없다.
   const confirmMutationOptions: UseUpdateManyOptions = {
-    ...otherMutationOptions,
-    onSuccess: (...args) => {
-      setOpen(false);
-      if (onSuccess) return onSuccess(...args);
-      if (rest.onSuccess) return rest.onSuccess();
-      notify(rest.successMessage ?? `resources.${resource}.notifications.updated`, {
-        type: "info",
-        messageArgs: {
-          smart_count: selectedIds.length,
-          _: translate("ra.notification.updated", { smart_count: selectedIds.length }),
-        },
-        undoable: false,
-      });
-      onUnselectItems();
-    },
-    onError: (...args) => {
-      setOpen(false);
-      if (onError) return onError(...args);
-      const [error] = args;
-      if (rest.onError) return rest.onError(error);
-      const message = typeof error === "string" ? error : (error as Error | undefined)?.message;
-      notify(message || "ra.notification.http_error", {
-        type: "error",
-        messageArgs: { _: message },
-      });
-      refresh();
+    ...mutationOptions,
+    onSettled: (...args) => {
+      if (mutationMode === "pessimistic") setOpen(false);
+      return mutationOptions?.onSettled?.(...args);
     },
   };
   const { handleUpdate, isPending } = useBulkUpdateController({
@@ -130,7 +104,11 @@ export function BulkUpdateButton({
           content={confirmContent}
           titleTranslateOptions={options}
           contentTranslateOptions={options}
-          onConfirm={() => run()}
+          onConfirm={() => {
+            // optimistic은 결과를 기다리지 않고 바로 닫는다(react-admin과 같다).
+            if (mutationMode !== "pessimistic") setOpen(false);
+            run();
+          }}
           onClose={() => setOpen(false)}
         />
       )}
@@ -154,7 +132,7 @@ export interface BulkUpdateWithConfirmButtonProps<
   mutationMode?: "pessimistic" | "optimistic";
 }
 
-/** 늘 Confirm 뒤에 부른다. 기본은 pessimistic이고 undoable은 받지 않는다. */
+/** 늘 Confirm 뒤에 부른다. 기본은 pessimistic이다. react-admin은 undoable도 받지만 여기서는 pessimistic으로 바꾼다. */
 export function BulkUpdateWithConfirmButton(props: BulkUpdateWithConfirmButtonProps) {
   return <BulkUpdateButton {...props} mutationMode={confirmMode(props.mutationMode)} />;
 }

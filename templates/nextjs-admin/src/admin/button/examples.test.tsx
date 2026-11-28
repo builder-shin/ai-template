@@ -3,7 +3,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
+import { memoryDataProvider, renderAdminApp, toastTexts } from "../../../scripts/test/admin-render";
 import {
   BulkDeleteButton,
   BulkExportButton,
@@ -178,7 +178,7 @@ it("BulkUpdateButton 문서 예제: 고른 행을 수정하고 선택을 푼다"
   await user.click(within(toolbar).getByRole("button", { name: "수정" }));
   // undoable이라 알림과 선택 풀기가 먼저 오고, updateMany는 알림이 끝난 뒤 불린다.
   await waitFor(() => expect(screen.queryByText("1개 선택됨")).toBeNull());
-  expect((await screen.findAllByText("1개 항목을 수정했습니다")).length).toBeGreaterThan(0);
+  await waitFor(() => expect(toastTexts("1개 항목을 수정했습니다")).toHaveLength(1));
   expect(updateMany).not.toHaveBeenCalled();
 });
 
@@ -204,6 +204,6 @@ it("UpdateButton 문서 예제: 수정 화면 actions의 버튼이 조회수를 
 
   expect(await screen.findByDisplayValue("Hello")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Reset views" }));
-  expect((await screen.findAllByText("1개 항목을 수정했습니다")).length).toBeGreaterThan(0);
+  await waitFor(() => expect(toastTexts("1개 항목을 수정했습니다")).toHaveLength(1));
   expect(screen.getByRole("button", { name: "되돌리기", hidden: true })).toBeTruthy();
 });

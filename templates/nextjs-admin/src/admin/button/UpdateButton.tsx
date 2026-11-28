@@ -3,9 +3,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import {
   useGetRecordRepresentation,
   useGetResourceLabel,
-  useNotify,
   useRecordContext,
-  useRedirect,
   useResourceContext,
   useResourceTranslation,
   useTranslate,
@@ -61,36 +59,14 @@ export function UpdateButton<RecordType extends RaRecord = RaRecord>(
   const resource = useResourceContext(props);
   const [isOpen, setOpen] = useState(false);
   const translate = useTranslate();
-  const notify = useNotify();
-  const redirectTo = useRedirect();
   const undoable = mutationMode === "undoable";
-  const { onSuccess, onError, ...otherMutationOptions } = mutationOptions ?? {};
-  // DeleteButton과 같이 onSuccess·onError를 감싸 대화상자를 닫는다.
-  // 호출 시점 onSettled로 닫지 않아 훅의 쿼리 갱신이 그대로 남는다(M1 Task 12 판정).
+  // react-admin UpdateWithConfirmButton처럼 pessimistic은 onSettled에서 닫는다.
+  // useUpdate에는 자기 onSettled가 없어 Delete와 달리 잃는 갱신이 없다.
   const confirmMutationOptions: UseUpdateOptions<RecordType> = {
-    ...otherMutationOptions,
-    onSuccess: (...args) => {
-      setOpen(false);
-      if (onSuccess) return onSuccess(...args);
-      notify(successMessage ?? `resources.${resource}.notifications.updated`, {
-        type: "info",
-        messageArgs: {
-          smart_count: 1,
-          _: translate("ra.notification.updated", { smart_count: 1 }),
-        },
-        undoable: false,
-      });
-      redirectTo(redirect, resource);
-    },
-    onError: (...args) => {
-      setOpen(false);
-      if (onError) return onError(...args);
-      const [error] = args;
-      const message = typeof error === "string" ? error : (error as Error | undefined)?.message;
-      notify(message || "ra.notification.http_error", {
-        type: "error",
-        messageArgs: { _: message },
-      });
+    ...mutationOptions,
+    onSettled: (...args) => {
+      if (mutationMode === "pessimistic") setOpen(false);
+      return mutationOptions?.onSettled?.(...args);
     },
   };
   const { handleUpdate, isPending } = useUpdateController<RecordType>({
@@ -163,7 +139,11 @@ export function UpdateButton<RecordType extends RaRecord = RaRecord>(
           content={content.text}
           titleTranslateOptions={title.options}
           contentTranslateOptions={content.options}
-          onConfirm={() => run()}
+          onConfirm={() => {
+            // optimistic은 결과를 기다리지 않고 바로 닫는다(react-admin과 같다).
+            if (mutationMode !== "pessimistic") setOpen(false);
+            run();
+          }}
           onClose={() => setOpen(false)}
         />
       )}
@@ -190,7 +170,10 @@ export interface UpdateWithConfirmButtonProps<RecordType extends RaRecord = RaRe
   mutationMode?: "pessimistic" | "optimistic";
 }
 
-/** 늘 Confirm 뒤에 부른다. 기본은 pessimistic이고 undoable은 받지 않는다(react-admin 타입과 같다). */
+/**
+ * 늘 Confirm 뒤에 부른다. 기본은 pessimistic이다.
+ * react-admin은 undoable도 받아 Confirm 뒤 undoable로 부르지만, 여기서는 pessimistic으로 바꾼다.
+ */
 export function UpdateWithConfirmButton<RecordType extends RaRecord = RaRecord>(
   props: UpdateWithConfirmButtonProps<RecordType>,
 ) {

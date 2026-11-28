@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
+import { memoryDataProvider, renderAdminApp, toastTexts } from "../../../scripts/test/admin-render";
 import {
   BulkExportButton,
   BulkUpdateButton,
@@ -68,7 +68,7 @@ async function updateWithUndoable(undo: boolean) {
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
   fireEvent.click(button);
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(screen.getByText("1개 항목을 수정했습니다")).toBeTruthy();
+  expect(toastTexts("1개 항목을 수정했습니다")).toHaveLength(1);
   expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
   expect(update).not.toHaveBeenCalled();
 
@@ -104,8 +104,6 @@ it("UpdateButton pessimistic은 Confirm 뒤 update를 부르고 목록 캐시에
   const getList = vi.spyOn(dataProvider, "getList");
   const [first] = await screen.findAllByRole("button", { name: "Reset" });
   const listCalls = getList.mock.calls.length;
-  const notices = () => screen.queryAllByText("1개 항목을 수정했습니다").length;
-  const noticesBefore = notices();
 
   await user.click(first!);
   expect(update).not.toHaveBeenCalled();
@@ -123,8 +121,7 @@ it("UpdateButton pessimistic은 Confirm 뒤 update를 부르고 목록 캐시에
   expect(await screen.findByRole("cell", { name: "0" })).toBeTruthy();
   expect(screen.queryByRole("cell", { name: "5" })).toBeNull();
   expect(getList).toHaveBeenCalledTimes(listCalls);
-  // onSuccess는 한 번 불리지만 토스트 DOM에 같은 문구가 둘 잡혀 개수가 늘었는지만 본다.
-  await waitFor(() => expect(notices()).toBeGreaterThan(noticesBefore));
+  await waitFor(() => expect(toastTexts("1개 항목을 수정했습니다")).toHaveLength(1));
 });
 
 const openDialog = () =>
@@ -165,6 +162,38 @@ it("BulkUpdateButton은 선택한 id로 updateMany(data)를 부르고 선택을 
   );
   await waitFor(() => expect(screen.queryByText("1개 선택됨")).toBeNull());
   await waitFor(() => expect(document.querySelector("dialog[open]")).toBeNull());
+});
+
+async function bulkUpdateWithUndoable(undo: boolean) {
+  const { dataProvider } = setup(() => (
+    <BulkList bulk={<BulkUpdateButton data={{ views: 0 }} />} />
+  ));
+  const updateMany = vi.spyOn(dataProvider, "updateMany");
+  const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
+  fireEvent.click(first!);
+  const button = await screen.findByRole("button", { name: "수정" });
+
+  vi.useFakeTimers();
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  fireEvent.click(button);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(toastTexts("1개 항목을 수정했습니다")).toHaveLength(1);
+  expect(screen.queryByText("1개 선택됨")).toBeNull();
+  expect(updateMany).not.toHaveBeenCalled();
+
+  if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  return updateMany;
+}
+
+it("BulkUpdateButton은 undoable이면 알림이 끝난 뒤 updateMany를 부르고 실행 취소하면 부르지 않는다", async () => {
+  expect(await bulkUpdateWithUndoable(true)).not.toHaveBeenCalled();
+  cleanup();
+  vi.useRealTimers();
+  expect(await bulkUpdateWithUndoable(false)).toHaveBeenCalledWith(
+    "posts",
+    expect.objectContaining({ ids: [1], data: { views: 0 } }),
+  );
 });
 
 it("BulkExportButton은 선택한 레코드만 exporter에 넘긴다", async () => {

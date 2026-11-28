@@ -163,7 +163,7 @@ export interface BulkDeleteWithConfirmButtonProps extends Omit<
   mutationMode?: "pessimistic" | "optimistic";
 }
 
-/** 늘 Confirm 뒤에 지운다. 기본은 pessimistic이고 undoable은 받지 않는다. */
+/** 늘 Confirm 뒤에 지운다. 기본은 pessimistic이다. react-admin은 undoable도 받지만 여기서는 pessimistic으로 바꾼다. */
 export function BulkDeleteWithConfirmButton(props: BulkDeleteWithConfirmButtonProps) {
   return <BulkDeleteButton {...props} mutationMode={confirmMode(props.mutationMode)} />;
 }
