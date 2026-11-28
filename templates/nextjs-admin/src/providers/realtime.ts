@@ -24,7 +24,7 @@ export function connectRealtime(options: RealtimeOptions): () => void {
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
 
-  // web provider의 1초 재시도에 더해, 거절(티켓 403·5xx 등)이 이어지면 간격을 30초까지 늘린다.
+  // web provider처럼 거절(티켓 403·5xx 등)이 이어지면 1초부터 간격을 30초까지 늘린다.
   const retry = () => {
     if (!active || retryTimer) return;
     generation++;
