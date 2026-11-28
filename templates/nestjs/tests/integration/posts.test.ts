@@ -128,8 +128,35 @@ it("filter[id]는 볼 수 없는 남의 초안을 드러내지 않는다", async
   const asMember = await f.get(`posts?filter[id]=${draft}`, member.session.attributes.accessToken);
   expect(asMember.status).toBe(200);
   expect(JSON.parse(asMember.text)).toMatchObject({ data: [], meta: { page: { total: 0 } } });
-  const asAuthor = await f.get(`posts?filter[id]=${draft}`, author.session.attributes.accessToken);
+  const asAuthor = await f.get(
+    `posts?filter[id]=${draft}&filter[author]=${author.user.id}`,
+    author.session.attributes.accessToken,
+  );
+  expect(asAuthor.status).toBe(200);
   expect((JSON.parse(asAuthor.text) as { data: { id: string }[] }).data.map((r) => r.id)).toEqual([
     draft,
+  ]);
+  const asManager = await f.get(`posts?filter[id]=${draft}`);
+  expect(asManager.status).toBe(200);
+  expect((JSON.parse(asManager.text) as { data: { id: string }[] }).data.map((r) => r.id)).toEqual([
+    draft,
+  ]);
+});
+it("filter[id]는 발행한 글 중 고른 것만 준다", async () => {
+  const f = await adminFixture(),
+    author = await f.addUser("member");
+  const ids: string[] = [];
+  for (const title of ["하나", "둘"]) {
+    const created = await f.post(
+      "posts",
+      { title, body: "본문", status: "published" },
+      author.session.attributes.accessToken,
+    );
+    ids.push(resourceDocument(created.text).data.id);
+  }
+  const res = await f.get(`posts?filter[id]=${String(ids[0])}`);
+  expect(res.status).toBe(200);
+  expect((JSON.parse(res.text) as { data: { id: string }[] }).data.map((r) => r.id)).toEqual([
+    ids[0],
   ]);
 });
