@@ -177,12 +177,29 @@ describe(`사용자 관리 (${target.name})`, () => {
       manager.api.POST("/api/v1/users", {
         body: { data: { type: "users", attributes: { email, password: PASSWORD } } },
       });
-    const first = await make(`${local.replace("foo", "Foo")}@Example.com`);
+    const first = await make(` ${local.replace("foo", "Foo")}@Example.com `);
     expect(first.response.status).toBe(201);
+    // 가입(register)이 저장하는 값과 같다: 공백을 지우고 소문자로 바꾼다.
     expect(first.data?.data.attributes.email).toBe(`${local}@example.com`);
     const again = await make(`${local.toUpperCase()}@EXAMPLE.COM`);
     expect(again.response.status).toBe(422);
     expect(problems(again.error)).toEqual([["validation.already_taken", "/data/attributes/email"]]);
+  });
+
+  it("공백뿐인 이름은 가입과 같게 거절한다", async () => {
+    const manager = await signInAdmin();
+    const attributes = { password: PASSWORD, name: "   " };
+    const registered = await api().POST("/api/v1/registrations", {
+      body: {
+        data: { type: "registrations", attributes: { email: uniqueEmail(), ...attributes } },
+      },
+    });
+    const created = await manager.api.POST("/api/v1/users", {
+      body: { data: { type: "users", attributes: { email: uniqueEmail(), ...attributes } } },
+    });
+    expect(registered.response.status).toBeGreaterThanOrEqual(400);
+    expect(created.response.status).toBe(registered.response.status);
+    expect(codes(created.error)).toEqual(codes(registered.error));
   });
 
   it("역할을 지정하면 그 역할만 갖고, 내 권한을 넘는 역할은 주지 못한다", async () => {

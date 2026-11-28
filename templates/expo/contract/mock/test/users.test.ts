@@ -6,8 +6,7 @@
 
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { PERMISSIONS, type PermissionCode } from "../src/core/permissions.ts";
-import { createUser } from "../src/modules/users/management.ts";
+import { PERMISSIONS } from "../src/core/permissions.ts";
 import { findRoleByName } from "../src/modules/roles/service.ts";
 import type { MockState } from "../src/state.ts";
 import {
@@ -17,6 +16,7 @@ import {
   newUser,
   PASSWORD,
   passwordGrant,
+  registration,
   send,
   type SignedIn,
   signIn,
@@ -446,19 +446,15 @@ describe("사용자 만들기", () => {
     const { app, state } = testApp();
     const manager = await userWith(app, state, [...MANAGER]);
     const local = `foo-${randomUUID()}`;
-    const user = createUser(
-      state,
-      {
-        userId: manager.userId,
-        sessionId: "",
-        permissions: new Set<PermissionCode>(["users:manage"]),
-        loggedInAt: 0,
-      },
-      { ip: null, userAgent: null },
-      { email: ` ${local}@Example.com `, password: PASSWORD },
-      undefined,
-    );
-    expect(user.email).toBe(`${local}@example.com`);
+    const first = await create(app, manager, {
+      email: ` ${local.replace("foo", "Foo")}@Example.com `,
+      password: PASSWORD,
+      name: "  만듦  ",
+    });
+    expect(first.status, await first.clone().text()).toBe(201);
+    const body = (await first.json()) as { data: { attributes: Record<string, unknown> } };
+    expect(body.data.attributes.email).toBe(`${local}@example.com`);
+    expect(body.data.attributes.name).toBe("만듦");
     const again = await create(app, manager, {
       email: `${local.toUpperCase()}@EXAMPLE.COM`,
       password: PASSWORD,
@@ -467,6 +463,21 @@ describe("사용자 만들기", () => {
     expect(errors.map((error) => [error.code, error.source?.pointer])).toEqual([
       ["validation.already_taken", "/data/attributes/email"],
     ]);
+  });
+
+  it("공백뿐인 이름은 가입과 같게 거절한다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const attributes = { password: PASSWORD, name: "   " };
+    const registered = await send(app, "POST", "/api/v1/registrations", {
+      document: registration(newEmail(), attributes),
+    });
+    const created = await create(app, manager, { email: newEmail(), ...attributes });
+    expect(created.status).toBe(registered.status);
+    expect(registered.status).toBeGreaterThanOrEqual(400);
+    expect(await codesOf(created, created.status)).toEqual(
+      await codesOf(registered, registered.status),
+    );
   });
 
   it("역할을 지정하면 그 역할만 갖고, 내 권한을 넘는 역할은 주지 못한다", async () => {
