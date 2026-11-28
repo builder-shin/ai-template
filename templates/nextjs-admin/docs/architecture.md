@@ -45,6 +45,31 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - 테마를 바꾸려면 `pnpm exec astryx theme add <name>`을 실행한다. `src/astryx-themes.ts`가 바뀌고 `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`(필수)에 넘긴다. 테스트는 `scripts/test/admin-render.tsx`의 `testTheme`을 넘긴다.
 - 모드는 ra-core store `theme`(`light`|`dark`)이며 값이 없으면 시스템 설정을 따른다.
 
+## 1:1 목록
+
+`src/admin/parity/react-admin-5.15.7.json`이 `@/admin`이 내야 할 react-admin 이름을 고정한다. `src/admin/parity/parity.test.ts`가 진입점과 목록을 맞춘다.
+
+- 버전은 react-admin `v5.15.7`(ra-core와 같다)로 고정한다. 버전을 올리면 목록을 다시 뽑는다.
+- 출처는 세 곳이다(JSON `sources`).
+  - `docs/Reference.md`: Enterprise 아이콘이 없는 컴포넌트(`components`)와 Hooks 절의 훅(`hooks`). 링크 없이 적힌 `Tab`도 센다.
+  - `packages/ra-ui-materialui/src/index.ts`와 그 아래 `export *` 전부
+  - `packages/ra-input-rich-text/src/index.ts`: `RichTextInput` 문서 예제가 쓰는 툴바 이름 때문이다
+  - 뒤의 두 곳에서 앞의 두 목록에 없는 값 export가 `exports`다.
+- 제외 규칙(`excluded`, 이름→이유)
+  - Enterprise Edition 컴포넌트(`FilterValue`)
+  - MUI에만 의미가 있는 값: `*Classes`, MUI 테마 객체·문맥, `sx` 문맥, styled 루트·접두사·스타일, Drawer 폭 상수, MUI 테스트 도구, MUI 스크롤 래퍼
+- 값 export만 센다. 타입은 런타임에 없어 검사하지 않는다. ra-ui-materialui가 `ra-core`에서 다시 내보내는 이름은 `export * from "ra-core"`가 낸다.
+- `pendingNames`는 아직 없는 이름이다. 이름을 내는 Task가 자기 줄을 지운다. 테스트는 두 방향을 본다: 목록 이름은 `pendingNames`가 아니면 진입점에 있어야 하고, `pendingNames`의 이름은 진입점에 없어야 한다.
+- `components`의 이름마다 `"<Name> 문서 예제`로 시작하는 제목의 테스트가 `src/admin/**/*.test.tsx`에 있어야 한다. 아직 없는 이름은 `pendingExamples`에 둔다.
+
+목록을 다시 뽑는 절차(원본은 저장하지 않고 출력만 본다):
+
+1. `gh api 'repos/marmelab/react-admin/contents/docs/Reference.md?ref=v5.15.7' -H 'Accept: application/vnd.github.raw'`에서 `## Components`·`## Hooks` 절의 ``* [`<Name>`]``·`` * `<Name>` `` 줄을 읽는다. `premium.svg` 아이콘이 붙은 줄은 뺀다.
+2. `gh api 'repos/marmelab/react-admin/git/trees/v5.15.7?recursive=1'`로 파일 목록(tree)을 읽는다. `export * from "./x"`를 `x.ts`·`x.tsx`·`x/index.ts`·`x/index.tsx` 순으로 풀 때 쓴다.
+3. 두 패키지의 `src/index.ts`부터 각 파일을 `gh api 'repos/marmelab/react-admin/contents/<경로>?ref=v5.15.7' -H 'Accept: application/vnd.github.raw'`로 읽으며 상대 경로의 `export *`를 따라간다.
+4. 각 파일에서 값 export만 모은다: `export const|let|function|class|enum <이름>`, `export { a, b as c }`(`type` 지정은 뺀다). `export type`·`export interface`는 세지 않는다. 주석과 생성기의 템플릿 문자열(`export const ${…}`)은 이름이 아니다. `export * from "ra-core"`는 ra-core가 맡는다.
+5. 1·4의 결과를 제외 규칙으로 나누고 각 목록을 정렬해 JSON에 쓴다.
+
 ## MUI와 다른 점
 
 화면층의 이름·props·기본값·동작은 react-admin 5.15.7과 같다. 아래는 Astryx로 그리면서 생긴 차이와 일부러 다르게 한 것이다.
