@@ -98,7 +98,7 @@ it("Authenticated 문서 예제: 로그인하지 않으면 checkAuth가 거절�
   expect(screen.queryByText("Foo content")).toBeNull();
 });
 
-it("CanAccess 문서 예제: 권한이 없는 역할 입력은 그리지 않는다", async () => {
+function renderUserEdit(canEditRole: boolean) {
   const UserEdit = () => (
     <Edit>
       <SimpleForm>
@@ -110,17 +110,32 @@ it("CanAccess 문서 예제: 권한이 없는 역할 입력은 그리지 않는�
       </SimpleForm>
     </Edit>
   );
-  const canAccess = vi.fn(async ({ resource }: { resource: string }) => resource !== "users.role");
+  const canAccess = vi.fn(
+    async ({ resource }: { resource: string }) => canEditRole || resource !== "users.role",
+  );
   renderAdminApp(<Resource name="users" edit={UserEdit} />, {
     authProvider: auth({ canAccess }),
     dataProvider: memoryDataProvider(db()),
     path: "/users/1",
   });
+  return canAccess;
+}
+
+it("CanAccess 문서 예제: 권한이 있으면 역할 입력을 그린다", async () => {
+  renderUserEdit(true);
+
+  expect(await screen.findByDisplayValue("Lovelace")).toBeTruthy();
+  expect(await screen.findByRole("combobox", { name: /Role/ })).toBeTruthy();
+});
+
+it("CanAccess 문서 예제: 권한이 없는 역할 입력은 그리지 않는다", async () => {
+  const canAccess = renderUserEdit(false);
 
   expect(await screen.findByDisplayValue("Lovelace")).toBeTruthy();
   await waitFor(() =>
     expect(canAccess).toHaveBeenCalledWith(expect.objectContaining({ resource: "users.role" })),
   );
+  // 허용 경우가 같은 시점에 입력을 그리므로, 여기서 없으면 거절 때문이다.
   expect(screen.queryByRole("combobox", { name: /Role/ })).toBeNull();
 });
 

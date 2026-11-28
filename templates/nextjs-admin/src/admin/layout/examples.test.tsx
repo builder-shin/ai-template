@@ -290,7 +290,16 @@ it("Menu 문서 예제: 리소스 항목과 사용자 항목을 링크로 보인
   );
 });
 
-it("Notification 문서 예제: autoHideDuration 5000이면 4초 뒤에도 알림이 남는다", async () => {
+// Astryx는 숨길 때 행을 접고 transitionend 뒤에 지운다. jsdom은 전환이 없어 그 이벤트를 직접 쏜다.
+function finishToastTransitions() {
+  for (const row of document.querySelectorAll("[data-toast-id]")) {
+    const event = new Event("transitionend", { bubbles: true });
+    Object.defineProperty(event, "propertyName", { value: "grid-template-rows" });
+    fireEvent(row, event);
+  }
+}
+
+it("Notification 문서 예제: autoHideDuration 5000이면 5초가 지나야 알림이 사라진다", async () => {
   const MyNotification = () => <Notification autoHideDuration={5000} />;
   const Trigger = () => {
     const notify = useNotify();
@@ -307,10 +316,16 @@ it("Notification 문서 예제: autoHideDuration 5000이면 4초 뒤에도 알�
   );
   fireEvent.click(screen.getByRole("button", { name: "notify" }));
   await act(async () => {});
-  expect(screen.getAllByText("Saved!").length).toBeGreaterThan(0);
-
-  await act(() => vi.advanceTimersByTimeAsync(4500));
   expect(screen.queryAllByText("Saved!").length).toBeGreaterThan(0);
+
+  // 기본값(4000ms)이면 이 시점에 사라진다.
+  await act(() => vi.advanceTimersByTimeAsync(4999));
+  act(finishToastTransitions);
+  expect(screen.queryAllByText("Saved!").length).toBeGreaterThan(0);
+
+  await act(() => vi.advanceTimersByTimeAsync(2));
+  act(finishToastTransitions);
+  expect(screen.queryAllByText("Saved!")).toHaveLength(0);
 });
 
 it("Sidebar 문서 예제: sidebar로 바꾼 사이드바 안에 메뉴를 그린다", async () => {

@@ -54,44 +54,74 @@ const matches = (record: RaRecord, filter: Record<string, unknown>) =>
       : String(record[key]).includes(String(value)),
   );
 
-/** 문서 예제용 메모리 dataProvider. 필터는 부분 일치(q는 모든 필드), 정렬과 쪽 나누기를 한다. */
+const sameId = (a: unknown, b: unknown) => String(a) === String(b); // URL의 id는 문자열이다
+const copy = <T,>(record: T): T => structuredClone(record);
+
+function compare(a: unknown, b: unknown) {
+  if (a === b) return 0;
+  if (a == null) return -1;
+  if (b == null) return 1;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * 문서 예제용 메모리 dataProvider. 필터는 부분 일치(q는 모든 필드), 정렬과 쪽 나누기를 한다.
+ * 받은 db를 바꾸며, 돌려주는 레코드는 사본이다.
+ */
 export function memoryDataProvider(db: Record<string, RaRecord[]>): DataProvider {
   const rows = (resource: string) => (db[resource] ??= []);
-  const find = (resource: string, id: unknown) =>
-    rows(resource).find((r) => String(r.id) === String(id)); // URL의 id는 문자열이다
+  const find = (resource: string, id: unknown) => rows(resource).find((r) => sameId(r.id, id));
+  const nextId = (resource: string) =>
+    Math.max(
+      0,
+      ...rows(resource)
+        .map((r) => Number(r.id))
+        .filter(Number.isFinite),
+    ) + 1;
   return testDataProvider({
     getList: async (resource, { filter = {}, sort, pagination = { page: 1, perPage: 10 } }) => {
       const data = rows(resource).filter((r) => matches(r, filter));
       if (sort?.field) {
         const sign = sort.order === "DESC" ? -1 : 1;
-        data.sort((a, b) => (a[sort.field] > b[sort.field] ? sign : -sign));
+        data.sort((a, b) => sign * compare(a[sort.field], b[sort.field]));
       }
       const { page, perPage } = pagination;
       return {
-        data: data.slice((page - 1) * perPage, page * perPage),
+        data: data.slice((page - 1) * perPage, page * perPage).map(copy),
         total: data.length,
       } as never;
     },
-    getOne: async (resource, { id }) => ({ data: find(resource, id) }) as never,
+    getOne: async (resource, { id }) => {
+      const record = find(resource, id);
+      if (!record) throw new Error(`${resource} ${String(id)} not found`);
+      return { data: copy(record) } as never;
+    },
     getMany: async (resource, { ids }) =>
-      ({ data: ids.map((id) => find(resource, id)).filter(Boolean) }) as never,
+      ({
+        data: ids.flatMap((id) => {
+          const record = find(resource, id);
+          return record ? [copy(record)] : [];
+        }),
+      }) as never,
     update: async (resource, { id, data }) => {
-      const record = find(resource, id)!;
-      Object.assign(record, data);
-      return { data: record } as never;
+      const record = find(resource, id);
+      if (!record) throw new Error(`${resource} ${String(id)} not found`);
+      Object.assign(record, copy(data));
+      return { data: copy(record) } as never;
     },
     create: async (resource, { data }) => {
-      const record = { ...data, id: rows(resource).length + 1 };
+      const record = { ...copy(data), id: nextId(resource) };
       rows(resource).push(record);
-      return { data: record } as never;
+      return { data: copy(record) } as never;
     },
     delete: async (resource, { id }) => {
-      const record = find(resource, id)!;
+      const record = find(resource, id);
+      if (!record) throw new Error(`${resource} ${String(id)} not found`);
       db[resource] = rows(resource).filter((r) => r !== record);
-      return { data: record } as never;
+      return { data: copy(record) } as never;
     },
     deleteMany: async (resource, { ids }) => {
-      db[resource] = rows(resource).filter((r) => !ids.includes(r.id));
+      db[resource] = rows(resource).filter((r) => !ids.some((id) => sameId(r.id, id)));
       return { data: ids } as never;
     },
   });
