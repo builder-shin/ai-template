@@ -2,6 +2,7 @@ import { HStack } from "@astryxdesign/core/Stack";
 import { TopNav } from "@astryxdesign/core/TopNav";
 import { useLocales } from "ra-core";
 import { Children, type ReactNode } from "react";
+import { LoadingIndicator } from "./LoadingIndicator";
 import { LocalesMenuButton } from "./LocalesMenuButton";
 import { TitlePortal } from "./TitlePortal";
 import { ToggleThemeButton } from "./ToggleThemeButton";
@@ -20,6 +21,7 @@ function DefaultToolbar() {
     <>
       {locales.length > 1 ? <LocalesMenuButton /> : null}
       <ToggleThemeButton />
+      <LoadingIndicator />
     </>
   );
 }

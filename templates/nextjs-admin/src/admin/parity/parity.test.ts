@@ -6,24 +6,6 @@ import list from "./react-admin-5.15.7.json";
 
 // 아직 @/admin이 내지 않는 1:1 이름이다. 각 Task가 이름을 내면서 자기 줄을 지운다(D3).
 const pendingNames: string[] = [
-  // Task 18
-  "DashboardMenuItem",
-  "MenuItemLink",
-  "ResourceMenuItem",
-  "ResourceMenuItems",
-  "SidebarToggleButton",
-  "LoadingIndicator",
-  "LoadingPage",
-  "CheckForApplicationUpdate",
-  "ApplicationUpdatedNotification",
-  "Offline",
-  "Link",
-  "KeyboardShortcut",
-  "useMediaQuery",
-  "AuthCallback",
-  "AuthError",
-  "AuthLayout",
-  "LoginWithEmail",
   // Task 19
   "EditGuesser",
   "EditGuesserView",

@@ -166,4 +166,21 @@ describe("authProvider", () => {
     const { provider } = setup(() => json(200, { ...admin, name: null }));
     expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "admin@example.com" });
   });
+
+  it("login은 email과 username 중 있는 값을 보낸다", async () => {
+    const { provider, fetch } = setup(() => json(200, admin));
+    await provider.login({ email: "mail@example.com", password: "pw" });
+    await provider.login({ username: "name@example.com", password: "pw" });
+    const emails = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).email);
+    expect(emails).toEqual(["mail@example.com", "name@example.com"]);
+  });
+
+  it("login 네트워크 오류는 ra.notification.http_error다", async () => {
+    const { provider } = setup(() => {
+      throw new TypeError("Failed to fetch");
+    });
+    const error = await provider.login({ email: "a@example.com", password: "pw" }).catch((e) => e);
+    expect(error).toBeInstanceOf(HttpError);
+    expect(error).toMatchObject({ message: "ra.notification.http_error", status: 0 });
+  });
 });

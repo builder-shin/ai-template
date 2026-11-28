@@ -1,9 +1,7 @@
-import { Card } from "@astryxdesign/core/Card";
-import { Center } from "@astryxdesign/core/Center";
 import { Heading } from "@astryxdesign/core/Heading";
-import { VStack } from "@astryxdesign/core/Stack";
 import { useCheckAuth, useDefaultTitle, useNavigate, useTranslate } from "ra-core";
 import { useEffect, type ReactNode } from "react";
+import { AuthLayout } from "./AuthLayout";
 import { LoginForm } from "./LoginForm";
 
 export interface LoginProps {
@@ -25,15 +23,11 @@ export function Login({ children = <LoginForm />, className }: LoginProps) {
       .catch(() => undefined);
   }, [checkAuth, navigate]);
   return (
-    <Center className={className} minHeight="100dvh" padding={4}>
-      <Card width="100%" maxWidth={400}>
-        <VStack gap={4}>
-          <Heading level={1}>
-            {typeof title === "string" ? translate(title, { _: title }) : title}
-          </Heading>
-          {children}
-        </VStack>
-      </Card>
-    </Center>
+    <AuthLayout {...(className ? { className } : {})}>
+      <Heading level={1}>
+        {typeof title === "string" ? translate(title, { _: title }) : title}
+      </Heading>
+      {children}
+    </AuthLayout>
   );
 }

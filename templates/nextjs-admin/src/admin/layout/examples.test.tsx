@@ -18,6 +18,7 @@ import {
   Admin,
   AppBar,
   Button,
+  CheckForApplicationUpdate,
   Confirm,
   CustomRoutes,
   Layout,
@@ -25,6 +26,7 @@ import {
   LocalesMenuButton,
   Login,
   LoginForm,
+  LoginWithEmail,
   Logout,
   memoryStore,
   Menu,
@@ -185,16 +187,14 @@ const MyLogin = () => (
 );
 
 // 예제의 ...는 인증이 필요한 화면이다. 빈 화면은 인증을 확인하지 않아 requireAuth를 켠다.
-it("Login 문서 예제: 로그인 화면에 덧붙인 내용을 보인다", async () => {
-  // LoginWithEmail(Task 18)은 아직 없어 같은 절의 Login 자식 예제를 쓴다.
+it("Login 문서 예제: loginPage를 LoginWithEmail로 바꾸면 이메일 칸으로 로그인한다", async () => {
   renderAdminApp(<Resource name="posts" list={() => null} />, {
     authProvider: auth(false),
-    loginPage: MyLogin,
+    loginPage: LoginWithEmail,
     requireAuth: true,
   });
 
-  const link = await screen.findByRole("link", { name: "Forgot password?" });
-  expect(link.getAttribute("href")).toBe("/forgot-password");
+  expect(await screen.findByRole("textbox", { name: /이메일/ })).toBeTruthy();
   expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
 });
 
@@ -261,9 +261,10 @@ it("UserMenu 문서 예제: 사용자 메뉴에 설정 항목과 로그아웃을
 });
 
 it("Menu 문서 예제: 리소스 항목과 사용자 항목을 링크로 보인다", async () => {
-  // Menu.DashboardItem(Task 18)과 MUI 아이콘은 뺐다.
+  // MUI 아이콘(LabelIcon)은 뺐다.
   const MyMenu = () => (
     <Menu>
+      <Menu.DashboardItem />
       <Menu.ResourceItem name="posts" />
       <Menu.ResourceItem name="comments" />
       <Menu.ResourceItem name="users" />
@@ -283,7 +284,7 @@ it("Menu 문서 예제: 리소스 항목과 사용자 항목을 링크로 보인
   await screen.findByText("PostList page");
   const hrefs = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
   await waitFor(() =>
-    expect(hrefs()).toEqual(expect.arrayContaining(["/posts", "/comments", "/users"])),
+    expect(hrefs()).toEqual(expect.arrayContaining(["/", "/posts", "/comments", "/users"])),
   );
   expect(screen.getByRole("link", { name: "Miscellaneous" }).getAttribute("href")).toBe(
     "/custom-route",
@@ -390,4 +391,42 @@ it("ToggleThemeButton 문서 예제: toolbar를 테마 전환 버튼 하나로 �
 
   expect(screen.getByRole("button", { name: "라이트·다크 모드 전환" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "한국어" })).toBeNull();
+});
+
+it("CheckForApplicationUpdate 문서 예제: 레이아웃에 두면 production이 아닐 때는 확인하지 않는다", async () => {
+  // ListGuesser 대신 단순 목록 화면을 쓴다.
+  const fetch = vi.spyOn(globalThis, "fetch");
+  const MyLayout = ({ children }: { children: ReactNode }) => (
+    <Layout>
+      {children}
+      <CheckForApplicationUpdate />
+    </Layout>
+  );
+  renderAdminApp(<Resource name="posts" list={() => <p>PostList page</p>} />, {
+    layout: MyLayout,
+  });
+
+  expect(await screen.findByText("PostList page")).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("DashboardMenuItem 문서 예제: Menu.DashboardItem이 대시보드로 가는 항목을 그린다", async () => {
+  // Menu.md#menudashboarditem. 예제의 ...는 리소스 항목으로 채웠다.
+  const MyMenu = () => (
+    <Menu>
+      <Menu.DashboardItem />
+      <Menu.ResourceItems />
+    </Menu>
+  );
+  const MyLayout = ({ children }: LayoutProps) => <Layout menu={MyMenu}>{children}</Layout>;
+  renderAdminApp(<Resource name="posts" list={() => <p>PostList page</p>} />, {
+    layout: MyLayout,
+    dashboard: () => <p>Dashboard page</p>,
+  });
+
+  expect(await screen.findByText("Dashboard page")).toBeTruthy();
+  const item = await screen.findByRole("link", { name: "대시보드" });
+  expect(item.getAttribute("href")).toBe("/");
+  await userEvent.setup().click(await screen.findByRole("link", { name: "글" }));
+  expect(await screen.findByText("PostList page")).toBeTruthy();
 });

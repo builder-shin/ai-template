@@ -15,6 +15,7 @@ import {
 import type { MouseEvent, ReactNode } from "react";
 import type { UseQueryOptions } from "@tanstack/react-query";
 import { loadingPrimaryKey } from "../layout/keys";
+import { Offline } from "../layout/Offline";
 import type { FieldProps } from "./TextField";
 
 export interface ReferenceFieldProps<
@@ -31,12 +32,21 @@ export interface ReferenceFieldProps<
 }
 
 const stopPropagation = (event: MouseEvent) => event.stopPropagation();
+const defaultOffline = <Offline variant="inline" />;
 
 export function ReferenceField<
   RecordType extends Record<string, unknown> = Record<string, unknown>,
   ReferenceRecordType extends RaRecord = RaRecord,
 >(props: ReferenceFieldProps<RecordType, ReferenceRecordType>) {
-  const { children, render, emptyText, empty, className, ...rest } = props;
+  const {
+    children,
+    render,
+    emptyText,
+    empty,
+    className,
+    offline = defaultOffline,
+    ...rest
+  } = props;
   const translate = useTranslate();
   const emptyNode = emptyText ? (
     <Text>{translate(emptyText, { _: emptyText })}</Text>
@@ -49,6 +59,7 @@ export function ReferenceField<
     <ReferenceFieldBase<ReferenceRecordType>
       {...(rest as ReferenceFieldBaseProps<ReferenceRecordType>)}
       empty={emptyNode}
+      offline={offline}
     >
       <ReferenceFieldView
         reference={props.reference}

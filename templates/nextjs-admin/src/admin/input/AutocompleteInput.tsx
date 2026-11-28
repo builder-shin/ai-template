@@ -14,6 +14,7 @@ import {
   type SupportCreateSuggestionOptions,
 } from "ra-core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Offline } from "../layout/Offline";
 import type { CommonInputProps } from "./TextInput";
 import { useInputParts } from "./useInputParts";
 
@@ -31,6 +32,8 @@ export type AutocompleteInputProps = Omit<CommonInputProps, "source" | "onChange
     matchSuggestion?: (filter: string, suggestion: RaRecord, exact?: boolean) => boolean;
     multiple?: boolean;
     noOptionsText?: string;
+    /** 연결이 없어 선택지를 받지 못했을 때 입력 대신 그린다. false면 그리지 않는다. */
+    offline?: ReactNode;
     onChange?: (value: unknown, record: unknown) => void;
     placeholder?: string;
     shouldRenderSuggestions?: (filter: string) => boolean;
@@ -38,6 +41,8 @@ export type AutocompleteInputProps = Omit<CommonInputProps, "source" | "onChange
   };
 
 type Item = SearchableItem<RaRecord>;
+
+const defaultOffline = <Offline variant="inline" />;
 
 const defaultFilterToQuery = (searchText: string) => ({ q: searchText });
 
@@ -64,6 +69,7 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     matchSuggestion,
     multiple = false,
     noOptionsText,
+    offline = defaultOffline,
     onCreate,
     optionText,
     optionValue,
@@ -85,7 +91,15 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     ...(resourceProp ? { resource: resourceProp } : {}),
     ...(sourceProp ? { source: sourceProp } : {}),
   });
-  const { allChoices, error: fetchError, isFromReference, resource, setFilters } = context;
+  const {
+    allChoices,
+    error: fetchError,
+    isFromReference,
+    isPaused,
+    isPending,
+    resource,
+    setFilters,
+  } = context;
   const source = context.source as string;
   // 선택지 props도 함께 넘긴다. useInput은 모르는 값을 무시한다(react-admin과 같다).
   const input = useInput({ ...props, resource, source });
@@ -254,6 +268,9 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     if (!item?.auxiliaryData || item.id === support.createHintId) return;
     void support.handleChange(item.auxiliaryData);
   };
+
+  // react-admin과 같다: 받은 선택지 없이 요청이 멈췄으면(연결 없음) offline을 그린다.
+  if (isPending && isPaused && offline !== false && offline !== undefined) return offline;
 
   return (
     <>

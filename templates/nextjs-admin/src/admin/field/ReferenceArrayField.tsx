@@ -8,6 +8,7 @@ import {
 } from "ra-core";
 import type { ReactNode } from "react";
 import { LinearProgress } from "../layout/LinearProgress";
+import { Offline } from "../layout/Offline";
 import { SingleFieldList } from "./SingleFieldList";
 import type { FieldProps } from "./TextField";
 
@@ -32,12 +33,21 @@ export interface ReferenceArrayFieldProps<
     ReferenceArrayFieldViewProps<RecordType, ReferenceRecordType>,
     Omit<FieldProps<RecordType>, "source"> {}
 
+const defaultOffline = <Offline variant="inline" />;
+
 /** 레코드의 id 배열(source)로 reference 레코드를 getMany 한 번에 읽어 목록 문맥으로 준다. */
 export function ReferenceArrayField<
   RecordType extends RaRecord = RaRecord,
   ReferenceRecordType extends RaRecord = RaRecord,
 >(props: ReferenceArrayFieldProps<RecordType, ReferenceRecordType>) {
-  const { pagination, children, className, render, offline, ...controllerProps } = props;
+  const {
+    pagination,
+    children,
+    className,
+    render,
+    offline = defaultOffline,
+    ...controllerProps
+  } = props;
   return (
     <ReferenceArrayFieldBase<RecordType, ReferenceRecordType> {...controllerProps}>
       <PureReferenceArrayFieldView<RecordType, ReferenceRecordType>

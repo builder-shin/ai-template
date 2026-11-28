@@ -12,12 +12,13 @@ import {
   type CoreAdminUIProps,
 } from "ra-core";
 import { createElement, useMemo, type ComponentType, type ReactNode } from "react";
+import { AuthCallback } from "../auth/AuthCallback";
 import { Login } from "../auth/Login";
 import { AccessDenied } from "../layout/AccessDenied";
 import { AuthenticationError } from "../layout/AuthenticationError";
 import { Error } from "../layout/Error";
 import { Layout } from "../layout/Layout";
-import { Loading } from "../layout/Loading";
+import { LoadingPage } from "../layout/LoadingPage";
 import { NotFound } from "../layout/NotFound";
 import { Notification } from "../layout/Notification";
 import { listReorderKo } from "./astryx-ko";
@@ -69,11 +70,12 @@ export function AdminContext({ theme, defaultTheme, children, ...rest }: AdminCo
 
 export function AdminUI({
   accessDenied = AccessDenied,
+  authCallbackPage = AuthCallback,
   authenticationError = AuthenticationError,
   catchAll = NotFound,
   error = Error,
   layout = Layout,
-  loading = Loading,
+  loading = LoadingPage,
   loginPage = Login,
   notification = Notification,
   ...rest
@@ -82,6 +84,7 @@ export function AdminUI({
     <>
       <CoreAdminUI
         accessDenied={accessDenied}
+        authCallbackPage={authCallbackPage}
         authenticationError={authenticationError}
         catchAll={catchAll}
         error={error}

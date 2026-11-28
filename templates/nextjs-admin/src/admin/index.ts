@@ -2,6 +2,11 @@
 export * from "ra-core";
 export { Login, type LoginProps } from "./auth/Login";
 export { LoginForm, type LoginFormProps } from "./auth/LoginForm";
+export { AuthCallback } from "./auth/AuthCallback";
+export { AuthError, type AuthErrorProps } from "./auth/AuthError";
+export { AuthLayout, type AuthLayoutProps } from "./auth/AuthLayout";
+export { LoginWithEmail } from "./auth/LoginWithEmail";
+export * from "./layout/helpers";
 export {
   Admin,
   AdminContext,
@@ -20,12 +25,7 @@ export { Layout, type LayoutProps } from "./layout/Layout";
 export { Loading, type LoadingProps } from "./layout/Loading";
 export { LocalesMenuButton, type LocalesMenuButtonProps } from "./layout/LocalesMenuButton";
 export { Logout, type LogoutProps } from "./layout/Logout";
-export {
-  Menu,
-  type MenuItemProps,
-  type MenuProps,
-  type ResourceMenuItemProps,
-} from "./layout/Menu";
+export { Menu, type MenuProps } from "./layout/Menu";
 export { NotFound, type NotFoundProps } from "./layout/NotFound";
 export { Notification, type NotificationProps } from "./layout/Notification";
 export { Sidebar, type SidebarProps } from "./layout/Sidebar";

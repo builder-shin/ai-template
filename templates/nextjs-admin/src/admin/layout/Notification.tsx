@@ -1,6 +1,7 @@
 import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
+  CloseNotificationContext,
   undoableEventEmitter,
   useNotificationContext,
   useTakeUndoableMutation,
@@ -59,7 +60,12 @@ export function Notification({ type = "info", autoHideDuration = 4000 }: Notific
     };
     if (undoable) window.addEventListener("beforeunload", beforeunload);
     const dismiss = showToast({
-      body: typeof message === "string" ? translate(message, messageArgs) : message,
+      // react-admin처럼 알림 안의 useCloseNotification이 이 토스트를 닫는다.
+      body: (
+        <CloseNotificationContext.Provider value={() => dismiss()}>
+          {typeof message === "string" ? translate(message, messageArgs) : message}
+        </CloseNotificationContext.Provider>
+      ),
       type: messageType === "error" ? "error" : "info",
       isAutoHide: duration != null,
       ...(duration != null ? { autoHideDuration: duration } : {}),

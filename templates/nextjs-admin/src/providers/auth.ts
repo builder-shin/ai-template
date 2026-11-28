@@ -1,4 +1,5 @@
 import type { AuthProvider } from "ra-core";
+import { fetchOrHttpError } from "./data/errors";
 import type { AdminIdentity } from "./identity";
 import type { AccessAction, ResourceDeclaration } from "./resource";
 
@@ -22,8 +23,9 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
   const { declarations, locale, fetch: send = globalThis.fetch } = options;
   let identity: Promise<AdminIdentity> | null = null;
 
+  // 네트워크 오류(TypeError)는 HttpError("ra.notification.http_error", 0)이다(D23). checkAuth는 401·403만 거절한다.
   const session = (method: string, body?: unknown) =>
-    send("/bff/session", {
+    fetchOrHttpError(send, "/bff/session", {
       method,
       credentials: "same-origin",
       headers: {
@@ -53,8 +55,17 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
   const current = () => identity ?? load();
 
   return {
-    async login({ username, password }: { username: string; password: string }) {
-      const response = await session("POST", { email: username, password });
+    // LoginForm은 username, LoginWithEmail은 email을 보낸다(D20).
+    async login({
+      email,
+      username,
+      password,
+    }: {
+      email?: string;
+      username?: string;
+      password: string;
+    }) {
+      const response = await session("POST", { email: email ?? username, password });
       if (!response.ok) {
         const code = (await errorCode(response)) ?? "auth.unauthenticated";
         // 비관리자만 앱 문구로 바꾼다. 비활성·미인증 403은 자기 코드의 문구를 쓴다.

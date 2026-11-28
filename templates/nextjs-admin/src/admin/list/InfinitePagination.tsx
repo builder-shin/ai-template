@@ -3,6 +3,7 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { useEvent, useInfinitePaginationContext, useListContext, useTranslate } from "ra-core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { loadingPrimaryKey } from "../layout/keys";
+import { Offline } from "../layout/Offline";
 
 export interface InfinitePaginationProps {
   className?: string;
@@ -11,11 +12,12 @@ export interface InfinitePaginationProps {
 }
 
 const defaultOptions = { threshold: 0 };
+const defaultOffline = <Offline />;
 
 /** 목록 끝 표시가 화면에 들어오면 다음 쪽을 읽는다. 읽는 동안 스피너다. */
 export function InfinitePagination({
   className,
-  offline,
+  offline = defaultOffline,
   options = defaultOptions,
 }: InfinitePaginationProps) {
   const { isPaused, isPending } = useListContext();
