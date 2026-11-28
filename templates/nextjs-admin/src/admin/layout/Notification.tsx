@@ -9,6 +9,7 @@ import {
   type NotificationType,
 } from "ra-core";
 import { useEffect, useRef, useState } from "react";
+import { defaultAutoHideDuration } from "./keys";
 
 export interface NotificationProps {
   className?: string;
@@ -18,7 +19,10 @@ export interface NotificationProps {
 }
 
 /** ra-core 알림 큐를 한 번에 하나씩 Astryx 토스트로 보인다(ra-ui-materialui 5.15.7과 같은 동작). */
-export function Notification({ type = "info", autoHideDuration = 4000 }: NotificationProps) {
+export function Notification({
+  type = "info",
+  autoHideDuration = defaultAutoHideDuration,
+}: NotificationProps) {
   const { notifications, takeNotification } = useNotificationContext();
   const takeMutation = useTakeUndoableMutation();
   const translate = useTranslate();

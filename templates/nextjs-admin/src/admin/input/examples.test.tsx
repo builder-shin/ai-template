@@ -41,6 +41,7 @@ import {
   TimeInput,
   TranslatableInputs,
 } from "..";
+import { defaultAutoHideDuration } from "../layout/keys";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -137,14 +138,14 @@ it("NumberInput 문서 예제: average_note를 숫자로 고쳐 저장한다", a
   await user.clear(note);
   await user.type(note, "4.5");
   await user.tab();
-  // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
+  // Edit 기본 undoable이라 알림이 닫히는 defaultAutoHideDuration 뒤에 update를 부른다.
   vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(screen.getByText("posts list")).toBeTruthy();
   expect(update).not.toHaveBeenCalled();
   await act(async () => {
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(defaultAutoHideDuration);
   });
   vi.useRealTimers();
   await waitFor(() =>
@@ -406,13 +407,13 @@ it("ArrayInput 문서 예제: 주문 항목을 한 줄씩 보이고 지운 결�
   await user.click(screen.getAllByRole("button", { name: "제거" })[2]!);
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
 
-  // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
+  // Edit 기본 undoable이라 알림이 닫히는 defaultAutoHideDuration 뒤에 update를 부른다.
   vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(screen.getByText("orders list")).toBeTruthy();
   await act(async () => {
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(defaultAutoHideDuration);
   });
   vi.useRealTimers();
   await waitFor(() =>

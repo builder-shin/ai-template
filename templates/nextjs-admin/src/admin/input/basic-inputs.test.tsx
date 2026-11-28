@@ -276,17 +276,29 @@ it.each([
   await waitFor(() => expect(touched()).not.toBe(""));
 });
 
-it("DateInput은 Date와 ISO 일시를 지역 날짜로 보인다", () => {
-  const local = new Date(2026, 2, 4, 23, 0);
-  renderForm(
-    <>
-      <DateInput source="a" />
-      <DateInput source="b" />
-    </>,
-    { a: local, b: local.toISOString() },
-  );
-  expect(screen.getAllByDisplayValue(/2026.*3.*4/)).toHaveLength(2);
-});
+// UTC로 앞 10자를 자르는 구현은 양의 오프셋에서 00:30, 음의 오프셋에서 23:30을 다른 날로 보인다.
+it.each(["Asia/Seoul", "America/Los_Angeles"])(
+  "DateInput은 Date와 ISO 일시를 지역 날짜로 보인다(%s)",
+  (timeZone) => {
+    vi.stubEnv("TZ", timeZone);
+    try {
+      const early = new Date(2026, 2, 4, 0, 30);
+      const late = new Date(2026, 2, 4, 23, 30);
+      renderForm(
+        <>
+          <DateInput source="a" />
+          <DateInput source="b" />
+          <DateInput source="c" />
+          <DateInput source="d" />
+        </>,
+        { a: early, b: early.toISOString(), c: late, d: late.toISOString() },
+      );
+      expect(screen.getAllByDisplayValue(/2026.*3.*4/)).toHaveLength(4);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
 
 it("LoadingInput은 꺼진 입력 칸을 바로 그리고 timeout 뒤에 진행 표시만 더한다", async () => {
   renderAdmin(<LoadingInput label="Tags" timeout={10} />);

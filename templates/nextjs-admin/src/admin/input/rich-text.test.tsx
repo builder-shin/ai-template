@@ -26,6 +26,7 @@ import {
   TextInput,
   type RaRecord,
 } from "..";
+import { defaultAutoHideDuration } from "../layout/keys";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -341,13 +342,13 @@ it("RichTextInput 문서 예제: 글 수정 화면에서 본문을 굵게 바꿔
   await user.click(editor);
   await user.keyboard("{Control>}a{/Control}");
   await user.click(screen.getByRole("button", { name: "굵게" }));
-  // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
+  // Edit 기본 undoable이라 알림이 닫히는 defaultAutoHideDuration 뒤에 update를 부른다.
   vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(screen.getByText("posts list")).toBeTruthy();
   expect(update).not.toHaveBeenCalled();
-  await act(() => vi.advanceTimersByTimeAsync(4000));
+  await act(() => vi.advanceTimersByTimeAsync(defaultAutoHideDuration));
   vi.useRealTimers();
   await waitFor(() =>
     expect(update).toHaveBeenCalledWith(

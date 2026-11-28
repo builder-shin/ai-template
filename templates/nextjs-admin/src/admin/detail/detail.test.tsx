@@ -21,6 +21,7 @@ import {
   type DataProvider,
   type I18nProvider,
 } from "..";
+import { defaultAutoHideDuration } from "../layout/keys";
 
 afterEach(() => {
   cleanup();
@@ -115,7 +116,7 @@ it("Edit는 폼 값과 previousData를 update에 넘기고 기본 undoable이라
   expect(screen.getAllByText("1개 항목을 수정했습니다").length).toBeGreaterThan(0);
   expect(update).not.toHaveBeenCalled();
   await act(async () => {
-    vi.advanceTimersByTime(4000);
+    vi.advanceTimersByTime(defaultAutoHideDuration);
   });
 
   expect(update).toHaveBeenCalledTimes(1);

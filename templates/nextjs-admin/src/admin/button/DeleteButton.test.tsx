@@ -21,6 +21,7 @@ import {
   type DataProvider,
   type I18nProvider,
 } from "..";
+import { defaultAutoHideDuration } from "../layout/keys";
 
 afterEach(() => {
   cleanup();
@@ -100,7 +101,7 @@ async function deleteWithUndoable(undo: boolean) {
 
   // 토스트 영역은 jsdom이 열지 못하는 popover 안에 있다.
   if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
-  await act(() => vi.advanceTimersByTimeAsync(4000));
+  await act(() => vi.advanceTimersByTimeAsync(defaultAutoHideDuration));
   return remove;
 }
 

@@ -18,6 +18,7 @@ import {
   UpdateButton,
   UpdateWithConfirmButton,
 } from "..";
+import { defaultAutoHideDuration } from "../layout/keys";
 
 afterEach(() => {
   cleanup();
@@ -73,7 +74,7 @@ async function updateWithUndoable(undo: boolean) {
   expect(update).not.toHaveBeenCalled();
 
   if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
-  await act(() => vi.advanceTimersByTimeAsync(4000));
+  await act(() => vi.advanceTimersByTimeAsync(defaultAutoHideDuration));
   return update;
 }
 
@@ -182,7 +183,7 @@ async function bulkUpdateWithUndoable(undo: boolean) {
   expect(updateMany).not.toHaveBeenCalled();
 
   if (undo) fireEvent.click(screen.getByRole("button", { name: "되돌리기", hidden: true }));
-  await act(() => vi.advanceTimersByTimeAsync(4000));
+  await act(() => vi.advanceTimersByTimeAsync(defaultAutoHideDuration));
   return updateMany;
 }
 
