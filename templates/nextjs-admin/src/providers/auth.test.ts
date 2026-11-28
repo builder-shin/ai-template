@@ -282,6 +282,58 @@ describe("authProvider", () => {
     },
   );
 
+  it.each([
+    ["성공 뒤 늦은 401", json(200, admin), failure(401, "auth.unauthenticated"), true],
+    ["성공 뒤 늦은 403", json(200, admin), failure(403, "permission.denied"), true],
+    [
+      "권한 축소 뒤 늦은 옛 200",
+      json(200, { ...admin, permissions: ["admin:access"] }),
+      json(200, admin),
+      false,
+    ],
+    [
+      "중단 뒤 늦은 401",
+      failure(503, "service.unavailable"),
+      failure(401, "auth.unauthenticated"),
+      false,
+    ],
+  ])(
+    "늦게 끝난 옛 읽기는 더 새 읽기가 정한 사용자만 덮지 않는다(%s)",
+    async (_name, newer, older, allowed) => {
+      const pending: ((response: Response) => void)[] = [];
+      let down = false;
+      const fetch = vi.fn(async () =>
+        down
+          ? failure(503, "service.unavailable")
+          : new Promise<Response>((resolve) => pending.push(resolve)),
+      );
+      const raced = createAuthProvider({
+        declarations: [posts],
+        locale: () => "ko",
+        fetch: fetch as typeof globalThis.fetch,
+      });
+      const can = () => raced.canAccess!({ resource: "posts", action: "create" });
+      const warm = can();
+      await vi.waitFor(() => expect(pending).toHaveLength(1));
+      pending[0]!(json(200, admin));
+      expect(await warm).toBe(true);
+      // 읽기 #1이 끝나기 전에 me.updated가 와서 읽기 #2를 시작한다.
+      raced.invalidate();
+      const first = can();
+      raced.invalidate();
+      const second = can();
+      await vi.waitFor(() => expect(pending).toHaveLength(3));
+      pending[2]!(newer);
+      await second;
+      pending[1]!(older);
+      await first;
+      // 다음 다시 읽기가 중단되면 기억한 사용자로 판단한다.
+      down = true;
+      raced.invalidate();
+      expect(await can()).toBe(allowed);
+    },
+  );
+
   it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {
     const { provider, fetch } = setup((method) => {
       if (method === "DELETE") throw new TypeError("Failed to fetch");

@@ -27,6 +27,14 @@ export function createAuthProvider(
   let identity: Promise<AdminIdentity> | null = null;
   // 마지막으로 읽은 사용자. 다시 읽기가 중단(5xx·네트워크)되면 이것으로 화면을 유지한다.
   let last: AdminIdentity | null = null;
+  // 읽기 순번. 늦게 끝난 옛 읽기가 그 뒤의 읽기·로그인·로그아웃이 정한 사용자를 덮지 않게 한다.
+  let started = 0;
+  let settled = 0;
+  const remember = (user: AdminIdentity | null, order = ++started) => {
+    if (order < settled) return;
+    settled = order;
+    last = user;
+  };
 
   // 네트워크 오류(TypeError)는 HttpError("ra.notification.http_error", 0)이다(D23). checkAuth는 401·403만 거절한다.
   const session = (method: string, body?: unknown) =>
@@ -42,16 +50,18 @@ export function createAuthProvider(
     });
 
   function load(): Promise<AdminIdentity> {
+    const order = ++started;
     const pending = session("GET").then(async (response) => {
       // 세션 없음·권한 상실이면 직전 사용자도 버린다.
-      if (response.status === 401 || response.status === 403) last = null;
+      if (response.status === 401 || response.status === 403) remember(null, order);
       if (!response.ok)
         throw Object.assign(
           new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`),
           { status: response.status },
         );
-      last = (await response.json()) as AdminIdentity;
-      return last;
+      const user = (await response.json()) as AdminIdentity;
+      remember(user, order);
+      return user;
     });
     identity = pending;
     // 실패한 읽기는 기억하지 않는다. 그 사이 새 읽기가 시작됐으면 그것을 남긴다.
@@ -92,12 +102,13 @@ export function createAuthProvider(
             : `errors.${code}`,
         );
       }
-      last = (await response.json()) as AdminIdentity;
-      identity = Promise.resolve(last);
+      const user = (await response.json()) as AdminIdentity;
+      remember(user);
+      identity = Promise.resolve(user);
     },
     async logout() {
       identity = null;
-      last = null;
+      remember(null);
       // 최선 노력: 네트워크 오류여도 ra가 캐시를 비우고 로그인으로 가도록 거절하지 않는다.
       await session("DELETE").catch(() => undefined);
     },
@@ -119,7 +130,7 @@ export function createAuthProvider(
     async checkError(error: { status?: number }) {
       if (error?.status !== 401) return;
       identity = null;
-      last = null;
+      remember(null);
       throw error;
     },
     async getIdentity() {
