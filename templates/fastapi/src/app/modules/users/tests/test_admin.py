@@ -303,6 +303,14 @@ def create_document(
     return {"data": data}
 
 
+async def role_ids_of(db: async_sessionmaker[AsyncSession], user_id: str) -> list[uuid.UUID]:
+    async with db() as session:
+        found = await session.scalars(
+            select(UserRole.role_id).where(UserRole.user_id == uuid.UUID(user_id))
+        )
+        return sorted(found)
+
+
 async def role_names_of(db: async_sessionmaker[AsyncSession], user_id: str) -> list[str]:
     async with db() as session:
         found = await session.scalars(
@@ -377,6 +385,21 @@ async def test_create_user_gives_the_requested_roles(
         response = await api.post(USERS, **jsonapi_body(document, headers))
         assert response.status_code == 201, response.text
         assert await role_names_of(db, response.json()["data"]["id"]) == expected
+
+
+async def test_create_user_grants_the_checked_role_ids(
+    api: httpx.AsyncClient, accounts: Accounts, db: async_sessionmaker[AsyncSession]
+) -> None:
+    headers = await accounts.sign_in(await accounts.create(permissions=MANAGER))
+    first, second = await new_role(db, ["users:read"]), await new_role(db, [])
+    document = create_document(new_email(), roles=[second.id, first.id])
+    response = await api.post(USERS, **jsonapi_body(document, headers))
+    assert response.status_code == 201, response.text
+    data = response.json()["data"]
+    assert await role_ids_of(db, data["id"]) == sorted([first.id, second.id])
+    assert sorted(item["id"] for item in data["relationships"]["roles"]["data"]) == sorted(
+        [str(first.id), str(second.id)]
+    )
 
 
 async def test_create_user_role_escalation_is_403(

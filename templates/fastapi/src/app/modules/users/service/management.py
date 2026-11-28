@@ -186,10 +186,9 @@ async def create_user(
     1. 없는 역할 404, 내 권한을 넘는 역할 403
     2. 이미 쓰는 이메일: 422 validation.already_taken
     """
-    role_names: Sequence[str] = (roles.MEMBER_ROLE,)
+    added: list[roles.Role] | None = None
     if role_ids is not None:
         added, _ = await _role_changes(session, registry, actor, [], role_ids)
-        role_names = [role.name for role in added]
     locale = (
         accounts.locale_from(accept_language) if attributes.locale is MISSING else attributes.locale
     )
@@ -201,7 +200,7 @@ async def create_user(
             name=None if attributes.name is MISSING else attributes.name,
             locale=locale,
             verified=True,
-            role_names=role_names,
+            role_names=(roles.MEMBER_ROLE,) if added is None else (),
         )
     except IntegrityError as error:
         if violates(error, EMAIL_CONSTRAINT):
@@ -211,6 +210,10 @@ async def create_user(
                 422, ErrorCode.VALIDATION_ALREADY_TAKEN, detail, pointer=pointer
             ) from None
         raise
+    if added is not None:
+        # 검사한 Role 객체(id)를 그대로 준다. 이름으로 다시 찾으면 그사이 이름이 바뀐 역할이
+        # 들어간다.
+        await roles.change_roles(session, user.id, added, [])
     await record_audit(
         session,
         AuditLogAction.USER_CREATED,
