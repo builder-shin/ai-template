@@ -28,8 +28,9 @@ const json = (status: number, body: unknown) =>
 const failure = (status: number, code: string) => json(status, { errors: [{ code }] });
 
 function setup(respond: (method: string) => Response, locale = "ko") {
-  const fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
-    Promise.resolve(respond(init?.method ?? "GET")),
+  // 실제 fetch처럼 네트워크 오류는 거절로 돌려준다.
+  const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+    respond(init?.method ?? "GET"),
   );
   const provider = createAuthProvider({
     declarations: [posts],
@@ -57,6 +58,10 @@ describe("authProvider", () => {
     await expect(denied.login({ username: "member@example.com", password: "pw" })).rejects.toThrow(
       "auth.noAdminAccess",
     );
+    const deactivated = setup(() => failure(403, "auth.account_deactivated")).provider;
+    await expect(
+      deactivated.login({ username: "old@example.com", password: "pw" }),
+    ).rejects.toThrow("errors.auth.account_deactivated");
     const invalid = setup(() => failure(401, "auth.invalid_credentials")).provider;
     await expect(invalid.login({ username: "a@example.com", password: "x" })).rejects.toThrow(
       "errors.auth.invalid_credentials",
@@ -92,14 +97,14 @@ describe("authProvider", () => {
     await provider.canAccess!({ resource: "posts", action: "list" });
     expect(fetch).toHaveBeenCalledTimes(1);
 
-    await expect(provider.checkError(new HttpError("expired", 401))).rejects.toBeDefined();
+    await expect(provider.checkError(new HttpError("expired", 401))).rejects.toThrow("expired");
     await provider.canAccess!({ resource: "posts", action: "list" });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("checkAuth는 세션이 없으면 거절하고 로그아웃은 세션을 지운다", async () => {
     const anonymous = setup(() => failure(401, "auth.unauthenticated")).provider;
-    await expect(anonymous.checkAuth({})).rejects.toBeDefined();
+    await expect(anonymous.checkAuth({})).rejects.toThrow("errors.auth.unauthenticated");
     expect(await anonymous.canAccess!({ resource: "posts", action: "list" })).toBe(false);
 
     const { provider, fetch } = setup((method) =>
@@ -108,6 +113,17 @@ describe("authProvider", () => {
     await provider.checkAuth({});
     await provider.logout({});
     expect(fetch.mock.calls[1]![1]?.method).toBe("DELETE");
+    await provider.getIdentity!();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {
+    const { provider, fetch } = setup((method) => {
+      if (method === "DELETE") throw new TypeError("Failed to fetch");
+      return json(200, admin);
+    });
+    await provider.checkAuth({});
+    await expect(provider.logout({})).resolves.toBeUndefined();
     await provider.getIdentity!();
     expect(fetch).toHaveBeenCalledTimes(3);
   });

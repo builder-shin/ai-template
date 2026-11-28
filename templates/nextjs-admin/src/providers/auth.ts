@@ -52,14 +52,21 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
   return {
     async login({ username, password }: { username: string; password: string }) {
       const response = await session("POST", { email: username, password });
-      if (response.status === 403) throw new Error("auth.noAdminAccess");
-      if (!response.ok)
-        throw new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`);
+      if (!response.ok) {
+        const code = (await errorCode(response)) ?? "auth.unauthenticated";
+        // 비관리자만 앱 문구로 바꾼다. 비활성·미인증 403은 자기 코드의 문구를 쓴다.
+        throw new Error(
+          response.status === 403 && code === "permission.denied"
+            ? "auth.noAdminAccess"
+            : `errors.${code}`,
+        );
+      }
       identity = Promise.resolve((await response.json()) as AdminIdentity);
     },
     async logout() {
       identity = null;
-      await session("DELETE");
+      // 최선 노력: 네트워크 오류여도 ra가 캐시를 비우고 로그인으로 가도록 거절하지 않는다.
+      await session("DELETE").catch(() => undefined);
     },
     async checkAuth() {
       // 화면을 옮길 때마다 다시 읽어 권한 변경을 반영한다(D10).
