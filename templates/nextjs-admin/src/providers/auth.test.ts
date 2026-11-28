@@ -1,5 +1,5 @@
 import { HttpError } from "ra-core";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthProvider } from "./auth";
 import type { AdminIdentity } from "./identity";
 import { defineResource } from "./resource";
@@ -41,6 +41,10 @@ function setup(respond: (method: string) => Response, locale = "ko") {
 }
 
 describe("authProvider", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("로그인은 이메일로 /bff/session에 보내고 관리 권한이 없으면 auth.noAdminAccess로 실패한다", async () => {
     const { provider, fetch } = setup(() => json(200, admin), "en");
     await provider.login({ username: "admin@example.com", password: "pw" });
@@ -137,6 +141,7 @@ describe("authProvider", () => {
       },
     ],
   ])("checkAuth는 %s이면 거절하지 않아 로그아웃하지 않는다", async (_name, outage) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     let down = true;
     const { provider, fetch } = setup((method) => {
       if (method !== "GET") throw new Error(`unexpected ${method}`);
@@ -149,6 +154,34 @@ describe("authProvider", () => {
     await provider.checkAuth({});
     expect(await provider.canAccess!({ resource: "posts", action: "list" })).toBe(true);
     expect(fetch.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it("checkAuth는 503이면 로그아웃하지 않는다", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let down = false;
+    const { provider, fetch } = setup(() =>
+      down ? failure(503, "service.unavailable") : json(200, admin),
+    );
+    await provider.checkAuth({});
+    down = true;
+    // 중단 중에는 기억한 사용자를 유지해 canAccess가 /access-denied로 보내지 않는다.
+    await expect(provider.checkAuth({})).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
+    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("invalidate 뒤 canAccess는 /bff/session을 다시 읽는다", async () => {
+    let permissions: AdminIdentity["permissions"] = ["admin:access", "posts:create"];
+    const { provider, fetch } = setup(() => json(200, { ...admin, permissions }));
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
+    permissions = ["admin:access"];
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
+    (provider as ReturnType<typeof createAuthProvider>).invalidate();
+    expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(String(fetch.mock.calls[1]![0])).toBe("/bff/session");
   });
 
   it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {

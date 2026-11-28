@@ -9,6 +9,7 @@ export const proxyRoutes = {
   "/files/{id}": ["GET", "PATCH"],
   "/posts": ["GET", "POST"],
   "/posts/{id}": ["GET", "PATCH", "DELETE"],
+  "/realtime-tickets": ["POST"],
   "/users": ["GET"],
   "/users/{id}": ["GET"],
 } as const satisfies { readonly [P in keyof ApiPaths]?: readonly Method[] };

@@ -27,7 +27,11 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
   2. 발급 토큰으로 `/me`를 읽는다.
   3. `admin:access`가 없으면 그 세션을 백엔드에서 폐기하고 403을 준다. 쿠키는 쓰지 않는다. 화면은 `auth.noAdminAccess`를 보인다.
   4. `/me`를 읽지 못해도 세션을 폐기한다.
-- 현재 계정(`GET /bff/session`)은 요청마다 `/me`를 읽는다. 관리 권한을 잃었으면 세션을 폐기하고 쿠키를 지운 뒤 403이다. ra-core `checkAuth`가 화면을 옮길 때마다 부르므로 권한 변경은 다음 이동에서 반영된다. `checkAuth`는 401·403에서만 거절해 로그아웃시키고, 5xx·네트워크 오류는 통과시켜 잠깐의 백엔드 중단에 관리자를 내보내지 않는다. 실시간 `me.updated` 반영은 M2다.
+- 현재 계정(`GET /bff/session`)은 요청마다 `/me`를 읽는다. 관리 권한을 잃었으면 세션을 폐기하고 쿠키를 지운 뒤 403이다. ra-core `checkAuth`가 화면을 옮길 때마다 부르므로 권한 변경은 다음 이동에서도 반영된다. `checkAuth`는 401·403에서만 거절해 로그아웃시키고, 5xx·네트워크 오류는 기억한 사용자를 유지한 채 통과시키고 `console.warn`해 잠깐의 백엔드 중단에 관리자를 내보내거나 `/access-denied`로 보내지 않는다.
+- 실시간(D12): `page.tsx`가 요청 때(`await connection()`) `NEXT_PUBLIC_REALTIME_URL`을 읽어 `AdminApp`에 넘긴다. 인증된 화면의 `Layout`(`admin-app.tsx`의 `RealtimeLayout`)만 `src/providers/realtime.ts`의 `connectRealtime`으로 붙으므로 로그인 화면은 티켓을 요청하지 않는다. socket.io의 auth 콜백이 연결마다 `POST /bff/api/realtime-tickets`로 1회용 티켓을 받아 `{ ticket }`으로 인증한다. 브라우저는 access token을 모른다.
+  - `me.updated`: `authProvider.invalidate()`로 기억한 사용자를 지우고 `queryClient.invalidateQueries({ queryKey: ["auth"] })`로 `canAccess`·`getIdentity`·`checkAuth`를 다시 돌린다. 역할에서 권한을 빼면 화면 이동 없이 메뉴·버튼이 사라진다.
+  - `session.revoked`나 티켓 401: `checkAuth({})`가 거절하면 `/login`으로 간다. 이벤트는 사용자 룸 전체에 오므로 다른 세션의 폐기면 `checkAuth`가 통과해 그대로 남는다. 티켓 401이면 다시 연결하지 않는다.
+  - 그 밖의 티켓 실패와 서버의 연결 거절은 1초 뒤 새 티켓으로 한 번 다시 붙는다(예약은 하나). 전송 단절은 socket.io가 다시 붙는다. 실시간이 죽어도 화면은 막지 않는다.
 - 로그아웃(`DELETE /bff/session`)은 백엔드 폐기를 시도하고, 실패해도 쿠키를 지운 뒤 204다.
 - 갱신은 `src/proxy.ts`만 한다. 액세스 토큰 만료 60초 전이면 refresh 토큰으로 새 세션을 받아 응답 쿠키와 같은 요청의 쿠키를 함께 바꾼다. 그래서 BFF route는 갱신하지 않고 요청 쿠키를 읽는다. 갱신이 실패하거나 쿠키를 풀지 못하면 쿠키를 지운다. proxy는 리디렉션하지 않는다. 로그인 화면 이동은 ra-core `checkAuth`·`checkError`(401)가 맡는다.
 - 여러 인스턴스에서는 같은 refresh 토큰으로 동시에 갱신할 수 있다. 갱신 요청을 같은 프로세스로 보내는 sticky session을 둔다.
@@ -398,7 +402,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
-- E2E 11개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+- E2E 12개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
 
 ## 실행과 이미지
 

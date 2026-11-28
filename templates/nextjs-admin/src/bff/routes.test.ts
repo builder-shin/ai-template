@@ -57,3 +57,16 @@ it("files는 POST와 {id}의 GET·PATCH만 열린다", () => {
     allow: "GET, PATCH",
   });
 });
+
+it("realtime-tickets는 POST만 열린다", () => {
+  expect(matchProxyRoute(["realtime-tickets"], "POST")).toEqual({
+    ok: true,
+    path: "/realtime-tickets",
+  });
+  for (const method of ["GET", "PATCH", "DELETE"])
+    expect(matchProxyRoute(["realtime-tickets"], method)).toEqual({
+      ok: false,
+      status: 405,
+      allow: "POST",
+    });
+});

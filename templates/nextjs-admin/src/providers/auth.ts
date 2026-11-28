@@ -19,7 +19,9 @@ async function errorCode(response: Response): Promise<string | undefined> {
 }
 
 /** ra-core authProvider. 세션은 BFF 쿠키에만 있고 브라우저는 /bff/session으로 사용자 정보만 읽는다(§7.3). */
-export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
+export function createAuthProvider(
+  options: AuthProviderOptions,
+): AuthProvider & { invalidate(): void } {
   const { declarations, locale, fetch: send = globalThis.fetch } = options;
   let identity: Promise<AdminIdentity> | null = null;
 
@@ -85,10 +87,17 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
     async checkAuth() {
       // 화면을 옮길 때마다 다시 읽어 권한 변경을 반영한다(D10).
       // ra는 거절하면 logout()으로 쿠키까지 지운다. 세션 없음·권한 상실(401·403)만 거절하고
-      // 5xx·네트워크 오류는 통과시켜 다음 데이터 요청의 503 알림에 맡긴다.
+      // 5xx·네트워크 오류는 기억한 사용자를 유지한 채 통과시켜 다음 데이터 요청의 503 알림에 맡긴다(D23).
+      const remembered = identity;
       await load().catch((error: { status?: number }) => {
         if (error.status === 401 || error.status === 403) throw error;
+        console.warn("세션 확인 실패", { status: error.status });
+        identity ??= remembered;
       });
+    },
+    // 실시간 me.updated가 부른다. 다음 canAccess·getIdentity가 /bff/session을 다시 읽는다.
+    invalidate() {
+      identity = null;
     },
     async checkError(error: { status?: number }) {
       if (error?.status !== 401) return;
