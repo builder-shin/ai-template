@@ -14,6 +14,8 @@ const routes = [
   ["GET", "/api/v1/users"],
   ["GET", "/api/v1/users/" + otherId],
   ["PATCH", "/api/v1/users/" + otherId],
+  ["POST", "/api/v1/users"],
+  ["DELETE", "/api/v1/users/" + otherId],
   ["GET", "/api/v1/roles"],
   ["GET", "/api/v1/roles/" + customId],
   ["POST", "/api/v1/roles"],
@@ -53,10 +55,10 @@ async function setup(principal: Principal = admin) {
       { provide: PRINCIPAL_RESOLVER, useValue: { resolve: () => Promise.resolve(principal) } },
     ],
   });
-  const users = new UsersAdminService(f.unit, f.users, f.roles, f.sessions, f.control, f.includes);
+  const users = f.service();
   const roles = new RolesAdminService(f.unit, f.roles, f.control);
   const audit = new AuditLogsService(f.unit, new AuditLogsRepository(), f.includes);
-  for (const name of ["list", "get", "update"] as const)
+  for (const name of ["list", "get", "update", "create", "delete"] as const)
     app.app.get(UsersAdminService)[name] = users[name].bind(users) as never;
   for (const name of ["list", "get", "create", "update", "delete"] as const)
     app.app.get(RolesAdminService)[name] = roles[name].bind(roles) as never;
@@ -194,4 +196,39 @@ it.each([
     .send({ data: { type: "roles", attributes } });
   expect(r.status).toBe(422);
   expect(errorDocument(r.text).errors[0]?.code).toBe(code);
+});
+it("POST /users trims email and name like registration, takes the locale from Accept-Language and sends no Location", async () => {
+  const { http, f } = await setup();
+  const post = (attributes: object) =>
+    http
+      .post("/api/v1/users")
+      .set("Authorization", "Bearer fixture")
+      .set("Content-Type", mediaType)
+      .set("Accept-Language", "en")
+      .send({
+        data: {
+          type: "users",
+          attributes: { password: "admin-created-password", ...attributes }, // betterleaks:allow 사유: HTTP 시험의 가짜 비밀번호다
+        },
+      });
+  const created = await post({ email: " New@Example.COM ", name: "  새 회원  " });
+  expect(created.status).toBe(201);
+  expect(created.headers.location).toBeUndefined();
+  expect(JSON.parse(created.text)).toMatchObject({
+    data: { attributes: { email: "new@example.com", name: "새 회원", locale: "en" } },
+  });
+  const blank = await post({ email: "blank@example.com", name: "   " });
+  expect(blank.status).toBe(422);
+  expect(errorDocument(blank.text).errors[0]).toMatchObject({
+    code: "validation.too_short",
+    source: { pointer: "/data/attributes/name" },
+  });
+  expect(f.state.users).toHaveLength(3);
+});
+it("DELETE /users/{id} answers an empty 204", async () => {
+  const { http, f } = await setup();
+  const r = await http.delete("/api/v1/users/" + otherId).set("Authorization", "Bearer fixture");
+  expect(r.status).toBe(204);
+  expect(r.text).toBe("");
+  expect(f.state.users.find((u) => u.id === otherId)?.status).toBe("deleted");
 });

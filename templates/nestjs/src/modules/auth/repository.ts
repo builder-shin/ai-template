@@ -15,8 +15,9 @@ export interface AuthUser {
 export interface NewUser {
   email: string;
   passwordHash: string;
-  name: string;
+  name: string | null;
   locale: "ko" | "en";
+  emailVerifiedAt?: Date;
 }
 @Injectable()
 export class AuthRepository {

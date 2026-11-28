@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { UnitOfWork, type Tx } from "../../core/db/unit-of-work.js";
+import { UnitOfWork, type AfterCommit, type Tx } from "../../core/db/unit-of-work.js";
 import { SETTINGS, type Settings } from "../../core/config/settings.js";
 import type { Principal } from "../../core/security/principal.js";
 import { tokenError } from "../../core/security/jwt.js";
@@ -98,14 +98,27 @@ export class MeService {
       await assertNotLastActiveAdmin(tx, principal.userId);
       await this.users.lock(tx, principal.userId);
       const user = await this.current(tx, principal);
-      await this.sessions.revokeForAccountDeletion(tx, afterCommit, user.id, at);
-      if (user.avatarFileId) await this.files.detach(tx, [user.avatarFileId]);
-      await anonymizeUser(tx, user.id);
-      await recordAudit(tx, {
-        action: "user.deleted",
-        actorUserId: user.id,
-        target: { type: "users", id: user.id },
-      });
+      await this.deleteAccount(tx, afterCommit, user, user.id, at);
+    });
+  }
+  /**
+   * 탈퇴의 공통 단계(DELETE /me, 관리자 DELETE /users/{id}): 세션 폐기, 아바타 detach, 익명화, 감사 로그
+   * user.deleted. 부른 쪽이 사용자 행을 잠그고 막는 검사를 모두 마친 뒤 그 잠근 행으로 부른다.
+   */
+  async deleteAccount(
+    tx: Tx,
+    afterCommit: AfterCommit,
+    user: UserRecord,
+    actorUserId: string,
+    at = new Date(),
+  ): Promise<void> {
+    await this.sessions.revokeForAccountDeletion(tx, afterCommit, user.id, at);
+    if (user.avatarFileId) await this.files.detach(tx, [user.avatarFileId]);
+    await anonymizeUser(tx, user.id);
+    await recordAudit(tx, {
+      action: "user.deleted",
+      actorUserId,
+      target: { type: "users", id: user.id },
     });
   }
   private async current(tx: Tx, principal: Principal): Promise<UserRecord> {

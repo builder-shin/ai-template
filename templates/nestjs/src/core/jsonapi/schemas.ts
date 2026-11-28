@@ -23,9 +23,15 @@ const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\
 export function hasLoneSurrogate(value: string): boolean {
   return loneSurrogate.test(value);
 }
-export function codePointString(options: { min?: number; max?: number } = {}): z.ZodString {
-  return z
-    .string()
+const EDGE_WHITESPACE = /^\p{White_Space}+|\p{White_Space}+$/gu;
+/** trim이면 검증 전에 앞뒤 공백(Unicode White_Space)을 지운다. 목의 NORMALIZED_ATTRIBUTES와 같다. */
+function baseString(trim = false): z.ZodString {
+  return trim ? z.string().overwrite((value) => value.replace(EDGE_WHITESPACE, "")) : z.string();
+}
+export function codePointString(
+  options: { min?: number; max?: number; trim?: boolean } = {},
+): z.ZodString {
+  return baseString(options.trim)
     .check((ctx) => {
       const value = ctx.value;
       if ((options.min !== undefined || options.max !== undefined) && hasLoneSurrogate(value)) {
@@ -55,6 +61,29 @@ export function codePointString(options: { min?: number; max?: number } = {}): z
       ...(options.max === undefined ? {} : { maxLength: options.max }),
     });
 }
+/** 비밀번호: 코드 포인트 8~128자. 짝 없는 서로게이트도 그대로 받아 해시에 넘긴다. */
+export const passwordString = z
+  .string()
+  .check((ctx) => {
+    const length = Array.from(ctx.value).length;
+    if (length < 8)
+      ctx.issues.push({
+        code: "too_small",
+        origin: "string",
+        minimum: 8,
+        inclusive: true,
+        input: ctx.value,
+      });
+    if (length > 128)
+      ctx.issues.push({
+        code: "too_big",
+        origin: "string",
+        maximum: 128,
+        inclusive: true,
+        input: ctx.value,
+      });
+  })
+  .meta({ minLength: 8, maxLength: 128 });
 export function jsonInteger(options: {
   min?: number;
   max?: number;
@@ -68,17 +97,20 @@ export function jsonInteger(options: {
   if (options.max !== undefined) schema = schema.max(options.max);
   return schema.meta({ type: "integer", format: options.format });
 }
-function formattedString(format: string, valid: (value: string) => boolean): z.ZodString {
-  return z
-    .string()
+function formattedString(
+  format: string,
+  valid: (value: string) => boolean,
+  trim = false,
+): z.ZodString {
+  return baseString(trim)
     .check((ctx) => {
       if (hasLoneSurrogate(ctx.value) || !valid(ctx.value))
         ctx.issues.push({ code: "invalid_format", format, input: ctx.value });
     })
     .meta({ format });
 }
-export function emailString(): z.ZodString {
-  return formattedString("email", (value) => z.regexes.email.test(value));
+export function emailString(options: { trim?: boolean } = {}): z.ZodString {
+  return formattedString("email", (value) => z.regexes.email.test(value), options.trim);
 }
 export function uuidString(): z.ZodString {
   return formattedString("uuid", (value) => z.regexes.uuid().test(value));

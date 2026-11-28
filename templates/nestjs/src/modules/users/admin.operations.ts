@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineOperation } from "../../core/jsonapi/operation.js";
 import { idList, jsonInteger, uuidString } from "../../core/jsonapi/schemas.js";
-import { userStatusSchema, userUpdateDocumentSchema } from "./schemas.js";
+import { userCreateDocumentSchema, userStatusSchema, userUpdateDocumentSchema } from "./schemas.js";
 const failure = { schema: "ErrorDocument", description: "요청에 실패했다" };
 const failures = {
   400: failure,
@@ -113,4 +113,53 @@ export const updateUser = defineOperation({
     "validation.invalid_choice",
     "role.last_admin_protected",
   ],
+});
+export const createUser = defineOperation({
+  ...common,
+  permission: "users:manage",
+  operationId: "Users_create",
+  method: "POST",
+  path: "/api/v1/users",
+  summary: "관리자가 이메일이 인증된 활성 사용자를 만든다",
+  body: userCreateDocumentSchema,
+  responses: {
+    201: { schema: "UserDocument", description: "사용자를 만들었다" },
+    ...failures,
+    404: failure,
+    409: failure,
+    413: failure,
+    415: failure,
+    422: failure,
+  },
+  errors: [
+    ...errors,
+    "resource.not_found",
+    "resource.conflict",
+    "jsonapi.invalid_document",
+    "jsonapi.unsupported_media_type",
+    "jsonapi.content_too_large",
+    "validation.required",
+    "validation.invalid_format",
+    "validation.too_short",
+    "validation.too_long",
+    "validation.invalid_choice",
+    "validation.already_taken",
+  ],
+});
+export const deleteUser = defineOperation({
+  ...common,
+  permission: "users:manage",
+  operationId: "Users_delete",
+  method: "DELETE",
+  path: "/api/v1/users/{id}",
+  summary: "관리자가 사용자를 탈퇴시킨다",
+  params,
+  responses: {
+    204: { description: "사용자를 탈퇴시켰다" },
+    ...failures,
+    404: failure,
+    409: failure,
+    422: failure,
+  },
+  errors: [...errors, "resource.not_found", "resource.conflict", "role.last_admin_protected"],
 });

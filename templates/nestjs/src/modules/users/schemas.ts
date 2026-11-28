@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { registerComponent, dateTimeString, codePointString } from "../../core/jsonapi/schemas.js";
+import {
+  registerComponent,
+  dateTimeString,
+  codePointString,
+  emailString,
+  passwordString,
+} from "../../core/jsonapi/schemas.js";
 import { localeSchema } from "../../core/config/locale.js";
 import { permissionCodeSchema } from "../../core/security/permissions.js";
 import { roleResourceSchema } from "../roles/index.js";
@@ -71,6 +77,34 @@ export const userUpdateDocumentSchema = registerComponent(
       id: z.string(),
       attributes: userUpdateAttributesSchema.optional(),
       relationships: userUpdateRelationshipsSchema.optional(),
+    }),
+  }),
+);
+// 이메일과 이름은 가입(RegistrationCreateAttributes)과 같이 검증 전에 앞뒤 공백을 지운다.
+const userCreateAttributesSchema = registerComponent(
+  "UserCreateAttributes",
+  z.object({
+    email: emailString({ trim: true }),
+    password: passwordString,
+    name: codePointString({ min: 1, max: 100, trim: true }).optional(),
+    locale: localeSchema.optional(),
+  }),
+);
+const userCreateRelationshipsSchema = registerComponent(
+  "UserCreateRelationships",
+  z.object({
+    roles: z
+      .object({ data: z.array(z.object({ type: z.enum(["roles"]), id: z.string() })) })
+      .optional(),
+  }),
+);
+export const userCreateDocumentSchema = registerComponent(
+  "UserCreateDocument",
+  z.object({
+    data: z.object({
+      type: z.enum(["users"]),
+      attributes: userCreateAttributesSchema,
+      relationships: userCreateRelationshipsSchema.optional(),
     }),
   }),
 );

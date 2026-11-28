@@ -28,7 +28,12 @@ export class UsersModule {
                   list: unavailable,
                   get: unavailable,
                   update: unavailable,
-                } satisfies Pick<UsersAdminService, "list" | "get" | "update">,
+                  create: unavailable,
+                  delete: unavailable,
+                } satisfies Pick<
+                  UsersAdminService,
+                  "list" | "get" | "update" | "create" | "delete"
+                >,
               },
               {
                 provide: MeService,

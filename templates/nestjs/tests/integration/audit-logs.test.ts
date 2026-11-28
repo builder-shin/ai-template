@@ -89,6 +89,11 @@ it("감사 행위는 실제 원인 API를 통해 기록되고 목록에서 조�
         .set("Authorization", "Bearer " + sessionDocument(login.text).data.attributes.accessToken)
     ).status,
   ).toBe(204);
+  const createdUser = await f.post("users", {
+    email: `audit-created-${member.user.id}@example.test`,
+    password: replacement,
+  });
+  expect(createdUser.status).toBe(201);
   const listed = await f.get("audit-logs?page[size]=100");
   expect(listed.status).toBe(200);
   expect([...new Set(collection(listed.text).data.map((r) => r.attributes.action))].sort()).toEqual(
@@ -100,6 +105,7 @@ it("감사 행위는 실제 원인 API를 통해 기록되고 목록에서 조�
       "session.all_revoked",
       "session.login_failed",
       "session.login_succeeded",
+      "user.created",
       "user.deactivated",
       "user.deleted",
       "user.password_changed",

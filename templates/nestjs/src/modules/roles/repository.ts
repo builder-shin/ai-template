@@ -103,6 +103,14 @@ export class RolesRepository {
       skipDuplicates: true,
     });
   }
+  /** 검사한 역할을 id로 준다(이름으로 다시 찾지 않는다). */
+  async assignIds(tx: Tx, userId: string, roleIds: readonly string[]): Promise<void> {
+    if (!roleIds.length) return;
+    await tx.userRole.createMany({
+      data: roleIds.map((roleId) => ({ userId, roleId })),
+      skipDuplicates: true,
+    });
+  }
   async seedRoles(tx: Tx): Promise<void> {
     for (const role of SYSTEM_ROLES) {
       const data = { ...role, permissions: [...role.permissions], system: true };

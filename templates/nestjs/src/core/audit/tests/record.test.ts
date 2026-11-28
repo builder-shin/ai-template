@@ -53,6 +53,7 @@ it("대상 없는 감사도 기본 빈 메타를 저장하고 계약 행위만 �
     "user.deactivated",
     "user.reactivated",
     "user.deleted",
+    "user.created",
     "role.created",
     "role.updated",
     "role.deleted",
@@ -60,6 +61,6 @@ it("대상 없는 감사도 기본 빈 메타를 저장하고 계약 행위만 �
   ]);
   expect(rows.every((r) => Object.keys(r.meta).length === 0)).toBe(true);
   await expect(recordAudit(tx, { action: "test.invalid" as AuditLogAction })).rejects.toThrow();
-  expect(rows).toHaveLength(13);
+  expect(rows).toHaveLength(14);
   expect(components().get("AuditLogAction")?.schema.safeParse("test.invalid").success).toBe(false);
 });

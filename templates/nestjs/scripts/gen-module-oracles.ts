@@ -22,6 +22,7 @@ const actionMarkers = [
   "user.deactivated",
   "user.reactivated",
   "user.deleted",
+  "user.created",
   "role.created",
   "role.updated",
   "role.deleted",

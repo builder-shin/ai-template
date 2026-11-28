@@ -44,3 +44,37 @@ it.each(["roles", "status"] as const)(
     ).toBe(1);
   },
 );
+it("admin DELETE /users/{id} keeps the last active admin", async () => {
+  const f = await adminFixture(),
+    second = await f.addUser("admin");
+  // 두 관리자가 서로를 동시에 지운다. 인증을 끝낸 뒤 실제 DB 트랜잭션에서 경쟁하게 한다.
+  const service = f.app.get(UsersAdminService),
+    remove = service.delete.bind(service);
+  let arrived = 0,
+    release = () => {};
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  service.delete = async (...args) => {
+    if (++arrived === 2) release();
+    await ready;
+    return remove(...args);
+  };
+  const results = await Promise.all([
+    f.http.delete("/api/v1/users/" + second.user.id).set("Authorization", "Bearer " + f.token),
+    f.http
+      .delete("/api/v1/users/" + f.user.id)
+      .set("Authorization", "Bearer " + second.session.attributes.accessToken),
+  ]);
+  expect(results.map((r) => r.status).sort()).toEqual([204, 422]);
+  expect(errorCode(results.find((r) => r.status === 422)?.text ?? "")).toBe(
+    "role.last_admin_protected",
+  );
+  expect(
+    await f.unit.run((tx) =>
+      tx.user.count({
+        where: { status: "active", roles: { some: { role: { name: "admin", system: true } } } },
+      }),
+    ),
+  ).toBe(1);
+});

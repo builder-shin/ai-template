@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { parseQuery } from "../../../core/jsonapi/query.js";
-import { UsersAdminService } from "../index.js";
+import type { UsersAdminService } from "../index.js";
 import { adminFixture, admin, uid, otherId, adminId, memberId, customId } from "./admin-fixture.js";
 const fixtures: ReturnType<typeof adminFixture>[] = [];
 afterEach(() => {
@@ -12,7 +12,7 @@ function setup() {
   return {
     ...f,
     f,
-    service: new UsersAdminService(f.unit, f.users, f.roles, f.sessions, f.control, f.includes),
+    service: f.service(),
   };
 }
 const query = () => parseQuery("", { page: { defaultSize: 20, maxSize: 100 } });
@@ -235,4 +235,148 @@ it("조회는 없는 사용자를 404로 응답한다", async () => {
   await expect(service.get(admin, customId, query())).rejects.toMatchObject({
     init: { status: 404, code: "resource.not_found" },
   });
+});
+const password = "admin-created-password"; // betterleaks:allow 사유: 단위 시험의 가짜 비밀번호다
+const fileId = "01900000-0000-7000-8000-000000000006";
+const missingId = "01900000-0000-7000-8000-000000000099";
+const creation = (attributes: object, roleIds?: string[]) => ({
+  type: "users" as const,
+  attributes: { email: "new@example.test", password, ...attributes },
+  ...(roleIds === undefined
+    ? {}
+    : {
+        relationships: { roles: { data: roleIds.map((id) => ({ type: "roles" as const, id })) } },
+      }),
+});
+it("create makes a verified active member and audits user.created", async () => {
+  const { f, service } = setup();
+  const doc = await service.create(admin, creation({ name: "새 회원" }), "en-US,en;q=0.9");
+  expect(doc.data).toMatchObject({
+    type: "users",
+    attributes: { email: "new@example.test", name: "새 회원", locale: "en", status: "active" },
+    relationships: { roles: { data: [{ type: "roles", id: memberId }] } },
+  });
+  const stored = f.state.users.find((u) => u.id === doc.data.id);
+  expect(stored?.emailVerifiedAt).toBeInstanceOf(Date);
+  expect(stored?.passwordHash).toMatch(/^\$argon2id\$/);
+  expect(f.state.audits).toMatchObject([
+    { action: "user.created", actorUserId: uid, targetType: "users", targetId: doc.data.id },
+  ]);
+  // 만들기는 역할 변경 감사나 me.updated·재검사를 내지 않는다.
+  expect(f.events).toEqual([]);
+});
+it("create normalizes the email and rejects a case-only duplicate", async () => {
+  const { f, service } = setup();
+  const doc = await service.create(admin, creation({ email: " New@Example.TEST " }, []));
+  expect(doc.data.attributes).toMatchObject({
+    email: "new@example.test",
+    name: null,
+    locale: "ko",
+  });
+  expect(doc.data.relationships).toMatchObject({ roles: { data: [] } });
+  const error = await service
+    .create(admin, creation({ email: "NEW@example.test" }))
+    .catch((error: unknown) => error);
+  expect(error).toMatchObject({
+    init: {
+      status: 422,
+      code: "validation.already_taken",
+      source: { pointer: "/data/attributes/email" },
+    },
+  });
+  expect(f.state.users).toHaveLength(3);
+  expect(f.state.audits.map((a) => a.action)).toEqual(["user.created"]);
+});
+it("create rejects a role beyond the actor's permissions with 403 before a taken email", async () => {
+  const { f, service } = setup();
+  const limited = { ...admin, permissions: new Set(["users:manage"] as const) };
+  const before = structuredClone(f.state);
+  for (const email of ["new@example.test", "member@example.test"])
+    await expect(service.create(limited, creation({ email }, [adminId]))).rejects.toMatchObject({
+      init: { status: 403, code: "permission.denied" },
+    });
+  expect(f.state).toEqual(before);
+});
+it("create rejects an unknown role with 404 at its pointer before escalation", async () => {
+  const { f, service } = setup();
+  const limited = { ...admin, permissions: new Set(["users:manage"] as const) };
+  const before = structuredClone(f.state);
+  for (const unknown of [missingId, "bad-role"])
+    await expect(service.create(limited, creation({}, [adminId, unknown]))).rejects.toMatchObject({
+      init: {
+        status: 404,
+        code: "resource.not_found",
+        source: { pointer: "/data/relationships/roles/data/1" },
+      },
+    });
+  expect(f.state).toEqual(before);
+});
+it("delete anonymizes the user, revokes sessions, detaches the avatar and audits", async () => {
+  const { f, service } = setup();
+  const target = f.state.users.find((u) => u.id === otherId);
+  if (!target) throw new Error("대상 사용자가 없다");
+  Object.assign(target, { avatarFileId: fileId, passwordHash: "fixture-hash" });
+  f.state.files.push({ id: fileId, ownerId: otherId, detachedAt: null });
+  await expect(service.delete(admin, otherId)).resolves.toBeUndefined();
+  expect(f.state.users.find((u) => u.id === otherId)).toMatchObject({
+    status: "deleted",
+    email: null,
+    name: null,
+    passwordHash: null,
+    avatarFileId: null,
+  });
+  expect(f.state.assignments.filter((a) => a.userId === otherId)).toEqual([]);
+  expect(f.state.sessions.map((s) => s.revokedReason)).toEqual([
+    "account_deleted",
+    "account_deleted",
+  ]);
+  expect(f.state.files[0]?.detachedAt).toBeInstanceOf(Date);
+  expect(f.state.audits).toMatchObject([
+    { action: "user.deleted", actorUserId: uid, targetType: "users", targetId: otherId },
+  ]);
+  expect(f.events).toContainEqual({
+    name: "session.revoked",
+    rooms: ["user:" + otherId],
+    payload: { meta: { reason: "account_deleted" } },
+  });
+});
+it("delete blocks a missing user 404, a deleted user 409, self 403, then a stronger user 403", async () => {
+  const { f, service } = setup();
+  // 대상 uid는 마지막 활성 admin이다. 권한이 작은 관리자에게는 422보다 403이 먼저다.
+  const limited = { ...admin, userId: otherId, permissions: new Set(["users:manage"] as const) };
+  const before = structuredClone(f.state);
+  await expect(service.delete(limited, missingId)).rejects.toMatchObject({
+    init: { status: 404, code: "resource.not_found" },
+  });
+  await expect(service.delete(admin, uid)).rejects.toMatchObject({
+    init: { status: 403, code: "permission.denied" },
+  });
+  await expect(service.delete(limited, uid)).rejects.toMatchObject({
+    init: { status: 403, code: "permission.denied" },
+  });
+  expect(f.state).toEqual(before);
+  await service.delete(admin, otherId);
+  const error = await service.delete(admin, otherId).catch((error: unknown) => error);
+  expect(error).toMatchObject({
+    init: {
+      status: 409,
+      code: "resource.conflict",
+      detail: `User ${otherId} has left and cannot be changed.`,
+    },
+  });
+  expect(f.state.audits.map((a) => a.action)).toEqual(["user.deleted"]);
+});
+it("delete keeps the last active admin with 422", async () => {
+  const { f, service } = setup();
+  // 자기 삭제와 권한 검사의 403을 통과하도록 다른 사용자가 일반 역할로 같은 실제 권한을 가진다.
+  const role = f.state.roles.find((r) => r.id === customId);
+  if (!role) throw new Error("관리 역할이 없다");
+  role.permissions = [...admin.permissions];
+  f.state.assignments.push({ userId: otherId, roleId: customId });
+  const before = structuredClone(f.state);
+  await expect(service.delete({ ...admin, userId: otherId }, uid)).rejects.toMatchObject({
+    init: { status: 422, code: "role.last_admin_protected" },
+  });
+  expect(f.state).toEqual(before);
+  expect(f.events).toEqual([]);
 });

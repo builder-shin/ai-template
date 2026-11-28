@@ -274,6 +274,7 @@ it("권한 목록 선언은 오류 문서와 계약 enum을 참조하는 OpenAPI
         "user.deactivated",
         "user.reactivated",
         "user.deleted",
+        "user.created",
         "role.created",
         "role.updated",
         "role.deleted",
