@@ -1,1 +1,5 @@
-{ "app": { "title": "Admin" } }
+{
+  "app": { "title": "Admin" },
+  "auth": { "noAdminAccess": "This account does not have admin access." },
+  "ra": { "auth": { "username": "Email" } }
+}

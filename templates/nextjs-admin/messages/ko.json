@@ -1,1 +1,5 @@
-{ "app": { "title": "관리" } }
+{
+  "app": { "title": "관리" },
+  "auth": { "noAdminAccess": "관리 권한이 없는 계정입니다." },
+  "ra": { "auth": { "username": "이메일" } }
+}
