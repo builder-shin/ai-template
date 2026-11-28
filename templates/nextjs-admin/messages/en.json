@@ -11,6 +11,7 @@
         "status": "Status",
         "authorId": "Author",
         "createdAt": "Created",
+        "coverImageId": "Cover image",
         "publishedAt": "Published"
       },
       "status": { "draft": "Draft", "published": "Published" }
@@ -18,6 +19,7 @@
     "users": {
       "name": "User |||| Users",
       "fields": { "createdAt": "Joined", "name": "Name", "email": "Email", "status": "Status" }
-    }
+    },
+    "files": { "name": "File |||| Files" }
   }
 }

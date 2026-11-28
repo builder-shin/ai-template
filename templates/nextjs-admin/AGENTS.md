@@ -12,7 +12,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 | `pnpm check --fast -- <파일...>` | Stop hook의 빠른 검사                                              |
 | `pnpm fix`                       | 포맷·자동 수정 가능한 린트                                         |
 | `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                      |
-| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글 Chromium E2E 10개            |
+| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글 Chromium E2E 11개            |
 | `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                              |
 | `pnpm skills:sync`               | 공식 skill 사본 복원                                               |
 | `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                       |

@@ -11,8 +11,11 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ```
 
 - 브라우저는 백엔드 API를 직접 부르지 않는다. ra-core의 dataProvider(`src/providers/data`)는 JSON:API 문서를 `/bff/api/*`로, authProvider(`src/providers/auth.ts`)는 로그인·로그아웃·현재 계정을 `/bff/session`으로 보낸다.
-- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다.
+- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다. M2 Task 10이 업로드용 `/files`(POST)·`/files/{id}`(GET·PATCH)를 더한다.
 - 전달할 때 헤더를 새로 만든다. 브라우저의 Cookie·Authorization·전달 헤더는 옮기지 않는다. `Accept-Language`는 첫 태그가 `en`으로 시작하면 `en`, 아니면 `ko`로 정해 넘기고(`src/bff/locale.ts`) `traceparent`를 새로 붙인다. 응답은 `Content-Type`·`Retry-After`·`Location`만 돌려주고 `Cache-Control: no-store`를 단다.
+- 파일 업로드는 dataProvider의 `create`·`update`·`updateMany`가 맡는다(`src/providers/data/upload.ts`). `type: "files"`인 to-one 관계 값이 `{ rawFile }`이면 `POST /bff/api/files` → `meta.upload.url`에 브라우저가 직접 `PUT`(헤더 그대로, 쿠키 없음) → `PATCH /bff/api/files/{id}`(`status: "ready"`) 뒤 그 id로 바꾼다. 어느 단계든 실패하면 리소스 요청을 보내지 않고 `HttpError`(`errors.<계약 코드>` 또는 `ra.notification.http_error`)를 던진다. 리소스 `meta`는 `record.meta`로 남아 화면이 `meta.downloadUrl`을 쓴다.
+- §7.4 예외: `files` 선언은 id 필터가 없다. 계약 `filter[id]`가 `files:read`를 요구하므로 커버 참조의 `getMany`는 `/files/{id}`를 병렬로 부른다.
+- fetch의 네트워크 오류(`TypeError`)는 `HttpError("ra.notification.http_error", 0)`이다.
 - 백엔드에 닿지 못하면 503 오류 문서다. 백엔드 오류 응답은 상태와 본문을 그대로 돌려준다.
 - BFF의 API 요청은 기본적으로 BFF 주소에서 나간다. 신뢰 ingress의 단일 주소를 넘기려면 [클라이언트 주소 배포](recipes/client-address.md)를 따른다.
 
@@ -265,10 +268,19 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | TranslatableInputsTabs       | `TabsProps`(MUI)가 없다                                                                                                                                                                                        |
 | TranslatableInputsTabContent | 고르지 않은 로케일도 그려 두고 숨긴다(폼 그룹의 검증·오류 점이 이어진다). Astryx 스택의 `display`가 `hidden`을 덮으므로 display를 정하지 않는 `section`이 `hidden`을 맡는다. 레이아웃은 그 안의 `VStack`이다   |
 
+### 파일 입력(M2 Task 10)
+
+| 부품              | 다른 점                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FileInput         | react-dropzone 대신 Astryx `FileInput mode="dropzone"`이다. Astryx 값은 늘 비워 두고(이름 표시·지우기 버튼이 `validateFileRemoval`을 건너뛰므로) 고른 파일은 아래 미리보기로만 보인다. `maxSize`는 Astryx가 검사해 오류 문구를 보이고(react-dropzone은 조용히 버린다), `minSize`는 조용히 버린다 |
+| FileInput props   | `accept`는 react-dropzone 객체 형식을 받아 `type,확장자` 문자열로 넘긴다. `options`는 react-dropzone 옵션 대신 Astryx FileInput props이고 `options.onDrop`이 없다. `placeholder`는 문자열, `removeIcon`은 MUI SvgIcon 대신 아이콘 컴포넌트다. `inputProps`·`sx`가 없다                           |
+| ImageInput        | react-admin과 같이 `accept` 기본값이 없고 문구 키(`ra.input.image.*`)만 다르다                                                                                                                                                                                                                   |
+| ImageInputPreview | react-admin 내부 `FileInputPreview`를 같은 이름으로 낸다. MUI IconButton 대신 `IconButtonWithTooltip`(`ra.action.delete`, 기본 아이콘 `ra:remove`)과 미리보기를 `HStack`에 둔다                                                                                                                  |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
-- E2E 10개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 5개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+- E2E 11개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
 
 ## 실행과 이미지
 

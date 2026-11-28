@@ -45,3 +45,15 @@ it("허용 목록의 모든 경로·메서드가 계약에 있다", () => {
         `${method} ${route}`,
       ).toBeDefined();
 });
+
+it("files는 POST와 {id}의 GET·PATCH만 열린다", () => {
+  expect(matchProxyRoute(["files"], "POST")).toEqual({ ok: true, path: "/files" });
+  expect(matchProxyRoute(["files", "f1"], "GET")).toEqual({ ok: true, path: "/files/f1" });
+  expect(matchProxyRoute(["files", "f1"], "PATCH")).toEqual({ ok: true, path: "/files/f1" });
+  expect(matchProxyRoute(["files"], "GET")).toEqual({ ok: false, status: 405, allow: "POST" });
+  expect(matchProxyRoute(["files", "f1"], "DELETE")).toEqual({
+    ok: false,
+    status: 405,
+    allow: "GET, PATCH",
+  });
+});

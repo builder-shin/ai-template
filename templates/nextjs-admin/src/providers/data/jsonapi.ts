@@ -7,6 +7,7 @@ export interface JsonApiResource {
   id: string;
   attributes?: object;
   relationships?: Record<string, { data?: unknown }>;
+  meta?: object;
 }
 
 export interface JsonApiDocument {
@@ -38,6 +39,8 @@ const linkageId = (value: unknown) => (plain(value) ? value.id : value);
 
 export function toRecord(resource: JsonApiResource): RaRecord {
   const record: RaRecord = { ...resource.attributes, id: resource.id };
+  // files의 meta.downloadUrl처럼 화면이 쓰는 리소스 meta를 남긴다(D8).
+  if (resource.meta) record.meta = resource.meta;
   for (const [name, relationship] of Object.entries(resource.relationships ?? {})) {
     if (!("data" in relationship)) continue;
     const { data } = relationship;

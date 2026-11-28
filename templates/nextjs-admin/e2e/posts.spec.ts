@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { admin, expect, login, test, translator } from "./fixtures";
+import { mockOrigin, targetName } from "./targets";
 
 type Owner = Awaited<ReturnType<typeof admin>>["owner"];
 
@@ -130,6 +131,42 @@ test("상세 화면은 작성자 이름과 상태 이름을 보여 준다", asyn
   await expect(
     main.getByText(t("resources.posts.status.published"), { exact: true }),
   ).toBeVisible();
+});
+
+// 1x1 투명 PNG
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("커버 이미지를 올리면 상세에 이미지가 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request);
+  const title = `커버-${randomUUID()}`;
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto("/posts/create");
+  await page.getByRole("textbox", { name: t("resources.posts.fields.title") }).fill(title);
+  await page
+    .locator(".ra-input-coverImageId input[type=file]")
+    .setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("img", { name: "cover.png" })).toBeVisible();
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
+  // 저장한 id는 편집 화면에서 files 참조로 다시 그린다.
+  await expect(page.getByRole("img", { name: "cover.png" })).toBeVisible();
+
+  await page.goto(`${new URL(page.url()).pathname}/show`);
+  const image = page.getByRole("main").getByRole("img", { name: "cover.png" });
+  await expect(image).toBeVisible();
+  const src = new URL((await image.getAttribute("src"))!);
+  expect(src.protocol).toMatch(/^https?:$/);
+  if (targetName() === "mock") {
+    expect(src.origin).toBe(new URL(mockOrigin).origin);
+    expect(src.pathname).toMatch(/^\/_storage\//);
+  }
+  // 브라우저가 실제로 내려받아 그렸다.
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
 });
 
 test("삭제는 실행 취소하면 남고, 알림이 끝나면 API에서 사라진다", async ({ request, page }) => {

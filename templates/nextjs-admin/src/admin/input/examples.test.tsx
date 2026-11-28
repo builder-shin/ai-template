@@ -19,7 +19,11 @@ import {
   DateInput,
   DateTimeInput,
   Edit,
+  FileField,
+  FileInput,
   Form,
+  ImageField,
+  ImageInput,
   NullableBooleanInput,
   NumberInput,
   PasswordInput,
@@ -471,4 +475,52 @@ it("TranslatableInputs 문서 예제: 로케일 탭마다 name·description을 �
       .getAllByRole("textbox")
       .map((input) => (input as HTMLInputElement).value),
   ).toEqual(["Pantalon blanc", "Pantalon ajusté pour un usage quotidien"]);
+});
+
+const attachments = [
+  { title: "Invoice-2929-01-06.pdf", src: "https://example.com/uploads/invoice-2929-01-06.pdf" },
+  { title: "export.pdf", src: "https://example.com/uploads/export.pdf" },
+];
+const pictures = [
+  { title: "cat.png", src: "https://example.com/uploads/cat1234.png" },
+  { title: "dog.png", src: "https://example.com/uploads/dog5678.png" },
+];
+
+it("FileInput 문서 예제: 첨부 파일마다 이름 링크를 미리보기로 보인다", () => {
+  renderInForm(
+    <FileInput source="attachments">
+      <FileField source="src" title="title" />
+    </FileInput>,
+    { id: 123, attachments },
+  );
+  for (const { title, src } of attachments)
+    expect(screen.getByRole("link", { name: title }).getAttribute("href")).toBe(src);
+  expect(screen.getByText("업로드할 파일을 놓거나 클릭해서 선택하세요.")).toBeTruthy();
+});
+
+it("ImageInput 문서 예제: Related pictures 라벨과 그림 미리보기를 보인다", () => {
+  renderInForm(
+    <ImageInput source="pictures" label="Related pictures">
+      <ImageField source="src" title="title" />
+    </ImageInput>,
+    { id: 123, pictures },
+  );
+  expect(screen.getAllByText("Related pictures").length).toBeGreaterThan(0);
+  expect(screen.getByText("업로드할 이미지를 놓거나 클릭해서 선택하세요.")).toBeTruthy();
+  for (const { title, src } of pictures)
+    expect(screen.getByRole("img", { name: title }).getAttribute("src")).toBe(src);
+});
+
+it("ImageInputPreview 문서 예제: ImageInput의 그림마다 지우기 버튼을 둔다", async () => {
+  const user = renderInForm(
+    <ImageInput source="pictures" label="Related pictures" multiple>
+      <ImageField source="src" title="title" />
+    </ImageInput>,
+    { id: 123, pictures },
+  );
+  const removes = screen.getAllByRole("button", { name: "삭제" });
+  expect(removes).toHaveLength(2);
+  await user.click(removes[0]!);
+  await waitFor(() => expect(screen.queryByRole("img", { name: "cat.png" })).toBeNull());
+  expect(screen.getByRole("img", { name: "dog.png" })).toBeTruthy();
 });

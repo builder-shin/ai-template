@@ -5,7 +5,7 @@ export const postsDeclaration = defineResource({
   sort: ["createdAt", "publishedAt", "title"],
   filters: { q: "q", status: "status", authorId: "author", id: "id" },
   relationships: { author: { type: "users" }, coverImage: { type: "files" } },
-  writable: ["title", "body", "status"],
+  writable: ["title", "body", "status", "coverImageId"],
   access: {
     list: [],
     show: [],

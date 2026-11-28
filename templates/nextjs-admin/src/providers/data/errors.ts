@@ -45,3 +45,17 @@ export function toHttpError(
     Object.keys(fields).length ? { ...(rest as object), errors: fields } : rest,
   );
 }
+
+/** fetch의 네트워크 오류(TypeError)는 응답이 없으므로 상태 0의 ra 기본 알림으로 바꾼다(D23). */
+export async function fetchOrHttpError(
+  send: typeof fetch,
+  input: string,
+  init: RequestInit,
+): Promise<Response> {
+  try {
+    return await send(input, init);
+  } catch (error) {
+    if (error instanceof TypeError) throw new HttpError("ra.notification.http_error", 0);
+    throw error;
+  }
+}

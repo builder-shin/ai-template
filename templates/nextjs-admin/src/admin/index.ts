@@ -198,6 +198,9 @@ export {
 export { AddItemButton, type AddItemButtonProps } from "./input/ArrayInput/AddItemButton";
 export { RemoveItemButton, type RemoveItemButtonProps } from "./input/ArrayInput/RemoveItemButton";
 export { ReOrderButtons, type ReOrderButtonsProps } from "./input/ArrayInput/ReOrderButtons";
+export { FileInput, type FileInputProps } from "./input/FileInput";
+export { ImageInput, type ImageInputProps } from "./input/ImageInput";
+export { ImageInputPreview, type ImageInputPreviewProps } from "./input/ImageInputPreview";
 export { TranslatableInputs, type TranslatableInputsProps } from "./input/TranslatableInputs";
 export {
   TranslatableInputsTab,

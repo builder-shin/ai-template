@@ -5,7 +5,7 @@ import { defaultThemeSlug, themes } from "@/astryx-themes";
 import { createAuthProvider } from "@/providers/auth";
 import { createDataProvider } from "@/providers/data";
 import { createI18nProvider } from "@/providers/i18n";
-import { declarations, posts, users } from "@/resources";
+import { declarations, files, posts, users } from "@/resources";
 import { BrowserRouter } from "react-router-dom";
 
 const i18nProvider = createI18nProvider();
@@ -32,6 +32,7 @@ export default function AdminApp() {
       >
         <Resource {...posts} />
         <Resource {...users} />
+        <Resource {...files} />
       </Admin>
     </BrowserRouter>
   );

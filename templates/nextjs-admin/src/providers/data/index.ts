@@ -1,7 +1,8 @@
-import type { DataProvider, Identifier, TranslateFunction } from "ra-core";
-import type { ResourceDeclaration } from "../resource";
-import { toHttpError } from "./errors";
+import type { DataProvider, Identifier, RaRecord, TranslateFunction } from "ra-core";
+import { relationKey, type ResourceDeclaration } from "../resource";
+import { fetchOrHttpError, toHttpError } from "./errors";
 import { listQuery, toDocument, toRecord, type JsonApiResource } from "./jsonapi";
+import { uploadFile } from "./upload";
 
 type ResultRecord = any; // 사유: ra-core 메서드는 호출자가 고르는 RecordType 제네릭으로 돌려준다
 type CollectionDocument = { data: JsonApiResource[]; meta: { page: { total: number } } };
@@ -41,12 +42,16 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     const path = id === undefined ? "" : `/${encodeURIComponent(String(id))}`;
     // URLSearchParams.size가 없는 브라우저(Safari 16.4 이전 등)도 있어 문자열로 확인한다.
     const search = query ? String(query) : "";
-    const response = await send(`/bff/api/${declaration.name}${path}${search && `?${search}`}`, {
-      method,
-      credentials: "same-origin",
-      headers: { Accept: mediaType, "Content-Type": mediaType, "Accept-Language": locale() },
-      ...(document === undefined ? {} : { body: JSON.stringify(document) }),
-    });
+    const response = await fetchOrHttpError(
+      send,
+      `/bff/api/${declaration.name}${path}${search && `?${search}`}`,
+      {
+        method,
+        credentials: "same-origin",
+        headers: { Accept: mediaType, "Content-Type": mediaType, "Accept-Language": locale() },
+        ...(document === undefined ? {} : { body: JSON.stringify(document) }),
+      },
+    );
     const text = response.status === 204 ? "" : await response.text();
     let body: unknown = null;
     try {
@@ -56,6 +61,18 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     }
     if (!response.ok) throw toHttpError(response.status, body, translate, declaration);
     return body as T | null;
+  }
+
+  /** files 관계의 새 파일({ rawFile })을 먼저 올려 id로 바꾼다(D8). 실패하면 리소스 요청 전에 던진다. */
+  async function withUploads(declaration: ResourceDeclaration, data: Partial<RaRecord>) {
+    const result = { ...data };
+    for (const [name, { type, many }] of Object.entries(declaration.relationships ?? {})) {
+      const key = relationKey(name, many === true);
+      const file: unknown = result[key]?.rawFile;
+      if (type === "files" && file instanceof File)
+        result[key] = await uploadFile(file, { fetch: send, locale });
+    }
+    return result;
   }
 
   const getList = async (
@@ -133,7 +150,7 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
         "POST",
         undefined,
         undefined,
-        toDocument(declaration, params.data),
+        toDocument(declaration, await withUploads(declaration, params.data)),
       );
       return { data: toRecord(document!.data) as ResultRecord };
     },
@@ -144,7 +161,12 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
         "PATCH",
         params.id,
         undefined,
-        toDocument(declaration, params.data, params.previousData, params.id),
+        toDocument(
+          declaration,
+          await withUploads(declaration, params.data),
+          params.previousData,
+          params.id,
+        ),
       );
       return { data: toRecord(document!.data) as ResultRecord };
     },
@@ -155,13 +177,14 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     // 일괄 API가 없어 한 건씩 차례로 부르고 첫 실패에서 멈춘다(D9).
     async updateMany(resource, params) {
       const declaration = declare(resource);
+      const data = await withUploads(declaration, params.data);
       for (const id of params.ids)
         await request(
           declaration,
           "PATCH",
           id,
           undefined,
-          toDocument(declaration, params.data, undefined, id),
+          toDocument(declaration, data, undefined, id),
         );
       return { data: params.ids };
     },

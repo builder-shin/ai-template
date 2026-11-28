@@ -11,6 +11,7 @@
         "status": "상태",
         "authorId": "작성자",
         "createdAt": "작성일",
+        "coverImageId": "커버 이미지",
         "publishedAt": "발행일"
       },
       "status": { "draft": "초안", "published": "발행됨" }
@@ -18,6 +19,7 @@
     "users": {
       "name": "사용자",
       "fields": { "createdAt": "가입일", "name": "이름", "email": "이메일", "status": "상태" }
-    }
+    },
+    "files": { "name": "파일" }
   }
 }
