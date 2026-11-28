@@ -1,0 +1,129 @@
+# 관리 BFF와 화면층
+
+## 요청 흐름
+
+```text
+브라우저(ra-core + @/admin)
+  ├─ /bff/session      GET 현재 계정 · POST 로그인 · DELETE 로그아웃
+  └─ /bff/api/<경로>   허용 목록의 계약 경로만
+        ↓ src/proxy.ts가 먼저 세션을 갱신한다
+Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BASE_URL
+```
+
+- 브라우저는 백엔드 API를 직접 부르지 않는다. ra-core의 dataProvider(`src/providers/data`)는 JSON:API 문서를 `/bff/api/*`로, authProvider(`src/providers/auth.ts`)는 로그인·로그아웃·현재 계정을 `/bff/session`으로 보낸다.
+- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다.
+- 전달할 때 헤더를 새로 만든다. 브라우저의 Cookie·Authorization·전달 헤더는 옮기지 않는다. `Accept-Language`(ko|en)는 그대로 넘기고 `traceparent`를 새로 붙인다. 응답은 `Content-Type`·`Retry-After`·`Location`만 돌려주고 `Cache-Control: no-store`를 단다.
+- 백엔드에 닿지 못하면 503 오류 문서다. 백엔드 오류 응답은 상태와 본문을 그대로 돌려준다.
+- BFF의 API 요청은 기본적으로 BFF 주소에서 나간다. 신뢰 ingress의 단일 주소를 넘기려면 [클라이언트 주소 배포](recipes/client-address.md)를 따른다.
+
+## 세션·갱신·CSRF
+
+- 토큰은 JWE 세션 쿠키에만 둔다. 이름은 개발 `admin-session`, 운영 `__Host-admin-session`이다. 쿠키는 httpOnly·SameSite=Lax·host-only라 페이지 스크립트가 읽지 못한다.
+- 로그인(`POST /bff/session`)
+  1. 비밀번호 grant로 `POST /sessions`를 부른다.
+  2. 발급 토큰으로 `/me`를 읽는다.
+  3. `admin:access`가 없으면 그 세션을 백엔드에서 폐기하고 403을 준다. 쿠키는 쓰지 않는다. 화면은 `auth.noAdminAccess`를 보인다.
+  4. `/me`를 읽지 못해도 세션을 폐기한다.
+- 현재 계정(`GET /bff/session`)은 요청마다 `/me`를 읽는다. 관리 권한을 잃었으면 세션을 폐기하고 쿠키를 지운 뒤 403이다. ra-core `checkAuth`가 화면을 옮길 때마다 부르므로 권한 변경은 다음 이동에서 반영된다. 실시간 `me.updated` 반영은 M2다.
+- 로그아웃(`DELETE /bff/session`)은 백엔드 폐기를 시도하고, 실패해도 쿠키를 지운 뒤 204다.
+- 갱신은 `src/proxy.ts`만 한다. 액세스 토큰 만료 60초 전이면 refresh 토큰으로 새 세션을 받아 응답 쿠키와 같은 요청의 쿠키를 함께 바꾼다. 그래서 BFF route는 갱신하지 않고 요청 쿠키를 읽는다. 갱신이 실패하거나 쿠키를 풀지 못하면 쿠키를 지운다. proxy는 리디렉션하지 않는다. 로그인 화면 이동은 ra-core `checkAuth`·`checkError`(401)가 맡는다.
+- 여러 인스턴스에서는 같은 refresh 토큰으로 동시에 갱신할 수 있다. 갱신 요청을 같은 프로세스로 보내는 sticky session을 둔다.
+- CSRF: GET이 아닌 `/bff/api/*`와 `POST`·`DELETE /bff/session`은 `Origin`이 `APP_URL`의 출처와 같아야 한다. `Origin`이 없거나 `null`이면 다른 출처로 보고 403이다. SameSite=Lax 쿠키와 함께 막는다.
+- 백엔드가 401이면 BFF가 세션 쿠키를 지운다. authProvider의 `checkError`는 401에서만 로그아웃시키고 403은 화면에 알린다.
+
+## 리소스와 로케일
+
+- 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언한다. 선언은 이름, 허용 정렬, ra 필터 키→계약 필터 키, 관계, 쓰기 필드, 동작별 권한 코드를 갖는다. 선언에 없는 정렬·필터 키는 보내지 않는다.
+- to-one 관계 `author`는 `authorId`로, to-many는 단수+`Ids`(`roles`→`roleIds`)로 펼친다. 쓰기 필드에 있는 관계 키만 `relationships`로 보낸다. `update`는 `previousData`와 비교해 바뀐 값만 보낸다. `updateMany`·`deleteMany`는 한 건씩 차례로 부르고 첫 실패에서 멈춘다.
+- `src/resources/index.ts`가 선언 목록을, `src/app/admin-app.tsx`가 `<Resource>` 등록을 맡는다. users는 posts 작성자 참조용으로 화면 없이 등록한다.
+- URL에는 로케일 접두사가 없다. 로케일은 ra-core store `locale`이며 기본 ko다. 앱 카탈로그 `messages/{ko,en}.json`은 polyglot(`%{x}`) 형식이다. 공유 카탈로그(ICU `{x}`)는 i18nProvider가 불러올 때 바꾼다.
+- 라우터는 ra-core 기본 HashRouter 대신 `BrowserRouter`다. `[[...rest]]` 페이지가 모든 경로를 받는다.
+
+## 테마
+
+- Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS를 쓴다. `src/app/globals.css`가 `reset.css`·`astryx.css`를, `src/astryx-themes.ts`가 테마 CSS·글꼴 CSS를 불러온다.
+- 테마를 바꾸려면 `pnpm exec astryx theme add <name>`을 실행한다. `src/astryx-themes.ts`가 바뀌고 `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`에 넘긴다.
+- 모드는 ra-core store `theme`(`light`|`dark`)이며 값이 없으면 시스템 설정을 따른다.
+
+## MUI와 다른 점
+
+화면층의 이름·props·기본값·동작은 react-admin 5.15.7과 같다. 아래는 Astryx로 그리면서 생긴 차이와 일부러 다르게 한 것이다.
+
+### 공통
+
+| 항목         | react-admin(MUI)                                            | 여기                                                                                                                             |
+| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 스타일 props | `sx`, `variant`, `margin`, `fullWidth`, `size`, MUI 테마 등 | 받지 않는다. `className`만 받는다(입력은 `ra-input ra-input-<source>`와 함께 붙는다)                                             |
+| 아이콘       | MUI 아이콘이 기본으로 붙는다                                | 아이콘 세트가 없다. Create·Edit·Show·Export·Delete·Save·List 버튼에 기본 아이콘이 없고 `icon`으로 넣는다. 테마 전환은 ☀/☾ 글자다 |
+| 오프라인     | `offline` 기본 표시                                         | 없다. Base에 `offline={false}`를 준다                                                                                            |
+| 필수 라벨    | `FieldTitle`이 " \*"를 붙인다                               | Astryx `isRequired`가 표시한다                                                                                                   |
+| 라우터       | ra-core 기본 HashRouter(`/#/posts`)                         | `BrowserRouter`라 경로 URL(`/posts`)이다                                                                                         |
+| 작은 화면    | FAB 생성 버튼, 아래 고정 Toolbar, 사이드바 기본 닫힘        | 없다                                                                                                                             |
+| 제목         | `preferenceKey`                                             | 없다                                                                                                                             |
+| Astryx 문구  | `ra.navigation.*` 등                                        | Pagination 쪽 버튼·Selector 지우기 등 Astryx 내부 문구는 Astryx 한국어 모듈(`ko-KR`)이다                                         |
+
+### 껍데기(Task 9)
+
+| 부품              | 다른 점                                                                                                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Title             | `defaultTitle`이 문자열이면 그것도 `translate(v, { _: v })`로 번역한다(앱이 `title="app.title"`을 넘긴다). ra는 그대로 보인다. `record`·`preferenceKey`가 없다                                                                                                                             |
+| TitlePortal       | 제목이 `Heading level={6}`(h6)이다. ra는 h6 모양의 `span`이다                                                                                                                                                                                                                              |
+| AppBar            | `alwaysOn`·`container`·`color`가 없다. `title` prop은 ra 5.15.7에도 없다                                                                                                                                                                                                                   |
+| Notification      | `CloseNotificationContext`가 없어 `useCloseNotification`이 동작하지 않는다. `multiLine`·`className`은 받지만 쓰지 않는다. undoable 알림도 창 blur에 멈춘다(ra는 `disableWindowBlurListener`). `autoHideDuration: 0`은 0ms 뒤 숨긴다. 타입은 `error`만 Astryx `error`이고 나머지는 `info`다 |
+| ToggleThemeButton | Astryx 테마는 라이트·다크를 함께 가지므로 항상 보인다. 시스템 설정은 그릴 때 한 번 읽고 바뀌어도 따라가지 않는다                                                                                                                                                                           |
+| LocalesMenuButton | 버튼 문구와 라디오 그룹 이름이 현재 언어 이름이다                                                                                                                                                                                                                                          |
+| Menu              | `Menu.DashboardItem`·대시보드 항목이 없다. `Menu.Item`의 `primaryText`는 문자열만 받는다. `dense`는 `size="sm"`이다                                                                                                                                                                        |
+| Layout            | ErrorBoundary·`SkipNavigationButton`(AppShell이 건너뛰기를 가진다)·`Inspector`가 없다                                                                                                                                                                                                      |
+| Confirm           | 진행 중에도 취소 버튼을 누를 수 있다. ra는 둘 다 끈다. `confirmColor="warning"`은 Astryx `destructive`다                                                                                                                                                                                   |
+| Error             | 오류 내용과 스택은 development에서만 보인다(ra는 production이 아니면 보인다). 도움말 링크 목록이 없다                                                                                                                                                                                      |
+| LoginForm         | 로딩 아이콘 대신 Button `isLoading`이다                                                                                                                                                                                                                                                    |
+
+### 필드·입력(Task 10)
+
+| 부품           | 다른 점                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DateField      | `locales`가 없으면 브라우저 로케일이 아니라 현재 ra 로케일(`useLocaleState`)을 쓴다                                                                                                                                                                                                                                                                        |
+| ReferenceField | 로딩은 `LinearProgress` 대신 작은 스피너다. 링크에 `_scrollToTop` state를 싣지 않는다                                                                                                                                                                                                                                                                      |
+| Labeled        | `color`·`component`·`fullWidth`·`TypographyProps`가 없다                                                                                                                                                                                                                                                                                                   |
+| TextInput      | `type`은 `text·password·email·search·tel·url`만이다. `helperText`는 문자열만 보인다. 오류는 `isTouched \|\| isSubmitted`일 때 보인다. `multiline`은 `TextArea rows={rows ?? minRows ?? 3}`이고 `maxRows` 자동 늘림이 없다. `label={false}`·`""`이면 요소 라벨을 시각적으로 숨기고 접근 이름은 `placeholder`나 source 라벨이다. Astryx `startIcon`을 받는다 |
+| SelectInput    | 값은 문자열로 바꿔 넘기고 고르면 원래 값으로 되돌린다. `optionText` 요소는 그리지 않는다. 빈 항목 대신 필수가 아니면 지우기 버튼(`hasClear`)이다. `emptyText`가 없으면 Astryx 기본 자리표시자("선택…")가 보인다. ra는 빈칸이다. 생성 지원(`create`·`onCreate`)이 없다                                                                                      |
+| SearchInput    | `source` 기본값은 `"q"`다. 끝 아이콘 대신 앞 `startIcon="search"`다. `size="small"`이 없다                                                                                                                                                                                                                                                                 |
+| useInputStatus | 인자는 위치 인자가 아니라 객체 하나(`{ error, isTouched, isSubmitted }`)다. 돌려주는 값은 Astryx 입력의 `status`다                                                                                                                                                                                                                                         |
+
+### 목록(Task 11)
+
+| 부품             | 다른 점                                                                                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List·ListView    | `component`(Card)가 없고 `VStack`이다                                                                                                                                                                                                                                                                                              |
+| ListToolbar      | 작은 화면에서 줄 순서를 뒤집지 않고 줄바꿈만 한다                                                                                                                                                                                                                                                                                  |
+| FilterButton     | 저장한 쿼리(saved queries, `disableSaveQuery`)가 없다. `variant`·`size`가 없다                                                                                                                                                                                                                                                     |
+| Pagination       | Astryx `Pagination` 옆에 ra 범위 문구를 따로 보인다. `rowsPerPageOptions`는 숫자만 받는다. `actions`·`slotProps`가 없다                                                                                                                                                                                                            |
+| Empty            | Astryx `EmptyState`이고 Inbox 아이콘이 없다                                                                                                                                                                                                                                                                                        |
+| DataTable        | 아직 없음(M2): `DataTable.NumberCol`, `expand`·`expandSingle`·`isRowExpandable`, 열 선택기(ColumnsSelector)와 열 순서 저장, `rowSx`·`cellSx`, `body`·`head`·`foot`, `bulkActionsToolbar`, 전체 선택 버튼. `hiddenColumns`는 store를 읽지만 고르는 UI가 없다. 로딩은 Skeleton 5행이다. 선택 툴바는 Astryx `TableSelectionToolbar`다 |
+| DataTable.Col    | 정렬 머리는 ghost Button이고 정렬 중인 열에만 `aria-sort`를 단다. 값 칸은 `children` → `render` → `field` → `<TextField source>` 순이다                                                                                                                                                                                            |
+| CreateButton     | `to`는 문자열만 받는다. `variant="primary"` 고정이다                                                                                                                                                                                                                                                                               |
+| Edit·ShowButton  | `scrollToTop`은 받지만 쓰지 않는다                                                                                                                                                                                                                                                                                                 |
+| BulkDeleteButton | Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 목록 쿼리 무효화가 돈다. ra 5.15.7 `BulkDeleteWithConfirmButton`은 호출 시점 `onSettled`로 대화상자를 닫아 무효화를 잃는다. 오래된 목록이 남는 결함이라 일부러 고쳤다                             |
+
+### 상세·편집·생성·삭제(Task 12)
+
+| 부품                  | 다른 점                                                                                                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Show·Edit·Create View | 루트는 `VStack`, 본문은 Astryx `Card width="100%"`, aside는 옆 `HStack`이다                                                                                                                                                             |
+| SimpleShowLayout      | `divider`가 없다. `spacing`은 Astryx gap 단계다                                                                                                                                                                                         |
+| SimpleForm            | `component`가 없다. 입력은 `VStack`으로 쌓는다                                                                                                                                                                                          |
+| Toolbar               | 작은 화면에서 아래에 고정하지 않는다                                                                                                                                                                                                    |
+| SaveButton            | `variant`·`color`가 없고 `primary` 고정이다. 꺼짐은 `aria-disabled`다                                                                                                                                                                   |
+| DeleteButton          | `DeleteWithUndoButton`·`DeleteWithConfirmButton`을 하나로 합쳤고 두 이름은 내지 않는다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 쿼리 무효화(getList·getMany·getManyReference)를 유지한다 |
+| ListButton            | `scrollToTop`은 받지만 쓰지 않는다                                                                                                                                                                                                      |
+
+## 테스트
+
+- Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
+- E2E 10개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 5개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+
+## 실행과 이미지
+
+- 환경 예시의 API·실시간 주소는 목(4011)이다. `pnpm dev`는 HTTP loopback의 이 주소일 때 목도 시작하고, 실제 백엔드 주소면 admin만 시작한다.
+- `pnpm build`에는 비밀이 필요 없다. 환경 스키마는 BFF·proxy가 처음 환경을 읽을 때 확인한다.
+- Docker 이미지는 `NEXT_OUTPUT=standalone`으로 빌드하고 `node server.js`, 포트 3001, UID/GID 10001로 실행한다. API·APP·실시간 URL과 세션 비밀은 실행 때 넘긴다. 일반 운영·E2E는 `next start`다.

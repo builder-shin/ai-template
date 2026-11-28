@@ -1,29 +1,30 @@
 # ai-template
 
-AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.js, Expo)을 만드는 저장소다.
+AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.js, Next.js admin, Expo)을 만드는 저장소다.
 설계는 `docs/superpowers/specs/2026-09-26-ai-template-foundation-design.md`를 따른다.
 생성 CLI와 조합 구조는 `docs/superpowers/specs/2026-10-03-create-cli-design.md`를 따른다.
 
 ## 구조
 
-| 경로                    | 내용                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `contract/typespec/`    | 플랫폼 API 계약 원본(TypeSpec)                                                               |
-| `contract/openapi.yaml` | 계약 컴파일 결과. 생성물이라 직접 고치지 않는다                                              |
-| `contract/api-style/`   | JSON:API 룰셋(Redocly). 백엔드 템플릿이 사본으로 쓴다                                        |
-| `contract/conformance/` | 두 백엔드와 목에 똑같이 돌리는 적합성 테스트 틀                                              |
-| `contract/mock/`        | 플랫폼 API를 메모리로 구현한 목 서버(Hono). 단독 web의 개발 백엔드이자 적합성 `mock` 대상    |
-| `templates/`            | 템플릿. 각 폴더는 그대로 복사하면 동작하는 독립 프로젝트다                                   |
-| `templates/nestjs/`     | NestJS 백엔드 템플릿                                                                         |
-| `templates/fastapi/`    | FastAPI 백엔드 템플릿                                                                        |
-| `templates/nextjs/`     | Next.js BFF web. 자체 workspace의 계약·목과 인증·글·내 정보·세션·업로드·실시간 기능          |
-| `templates/expo/`       | iOS·Android 네이티브 앱. 직접 API·보안 세션·OAuth·posts·프로필·이미지·실시간, 독립 workspace |
-| `shared/nextjs/`        | UI와 무관한 Next.js 공통 코드·테스트·하네스 원본. sync가 템플릿의 같은 경로에 복사한다       |
-| `shared/nextjs-web/`    | web 전용 UI(shadcn 컴포넌트·유틸) 원본. sync가 `templates/nextjs`에만 복사한다               |
-| `create/`               | git 추적 템플릿 파일로 단독·FastAPI/NestJS+프론트(web·mobile) 조합 프로젝트를 만드는 CLI     |
-| `create/assets/combo/`  | 조합 루트 실행기·하네스·CI와 조합용 web 이미지, 루트 문맥의 NestJS API Dockerfile 원본       |
-| `scripts/`              | check 실행기, 도구 설치기, 구조 비교, 지침·템플릿 검사, 동기화                               |
-| `docs/`                 | 하네스 표준, API 규약, 스펙과 계획                                                           |
+| 경로                      | 내용                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `contract/typespec/`      | 플랫폼 API 계약 원본(TypeSpec)                                                               |
+| `contract/openapi.yaml`   | 계약 컴파일 결과. 생성물이라 직접 고치지 않는다                                              |
+| `contract/api-style/`     | JSON:API 룰셋(Redocly). 백엔드 템플릿이 사본으로 쓴다                                        |
+| `contract/conformance/`   | 두 백엔드와 목에 똑같이 돌리는 적합성 테스트 틀                                              |
+| `contract/mock/`          | 플랫폼 API를 메모리로 구현한 목 서버(Hono). 단독 web의 개발 백엔드이자 적합성 `mock` 대상    |
+| `templates/`              | 템플릿. 각 폴더는 그대로 복사하면 동작하는 독립 프로젝트다                                   |
+| `templates/nestjs/`       | NestJS 백엔드 템플릿                                                                         |
+| `templates/fastapi/`      | FastAPI 백엔드 템플릿                                                                        |
+| `templates/nextjs/`       | Next.js BFF web. 자체 workspace의 계약·목과 인증·글·내 정보·세션·업로드·실시간 기능          |
+| `templates/nextjs-admin/` | Next.js admin. ra-core + Astryx 화면층, BFF 프록시·세션, 자체 계약·목                        |
+| `templates/expo/`         | iOS·Android 네이티브 앱. 직접 API·보안 세션·OAuth·posts·프로필·이미지·실시간, 독립 workspace |
+| `shared/nextjs/`          | UI와 무관한 Next.js 공통 코드·테스트·하네스 원본. sync가 템플릿의 같은 경로에 복사한다       |
+| `shared/nextjs-web/`      | web 전용 UI(shadcn 컴포넌트·유틸) 원본. sync가 `templates/nextjs`에만 복사한다               |
+| `create/`                 | git 추적 템플릿 파일로 단독·FastAPI/NestJS+프론트(web·mobile) 조합 프로젝트를 만드는 CLI     |
+| `create/assets/combo/`    | 조합 루트 실행기·하네스·CI와 조합용 web 이미지, 루트 문맥의 NestJS API Dockerfile 원본       |
+| `scripts/`                | check 실행기, 도구 설치기, 구조 비교, 지침·템플릿 검사, 동기화                               |
+| `docs/`                   | 하네스 표준, API 규약, 스펙과 계획                                                           |
 
 ## 명령
 
@@ -41,6 +42,10 @@ AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.
 | `pnpm --dir templates/nextjs dev`                                    | 단독 모드의 web(3000)·목(4010), 백엔드 모드의 web                                                                                                                                                                                                                                                                       |
 | `pnpm --dir templates/nextjs check`                                  | web 자체 검사. 루트 check의 템플릿 구조·사본 검사와 함께 통과해야 한다                                                                                                                                                                                                                                                  |
 | `pnpm --dir templates/nextjs test:e2e`                               | 목(4110)과 운영 web(3100)에 붙는 Chromium E2E 20개. 기본 대상은 mock이며 FastAPI는 준비된 외부 주소·설정을 받는다                                                                                                                                                                                                       |
+| `pnpm --dir templates/nextjs-admin setup`                            | admin의 고정 의존성·Chromium 설치와 환경 준비                                                                                                                                                                                                                                                                           |
+| `pnpm --dir templates/nextjs-admin dev`                              | 단독 admin(3001)·목(4011), 백엔드 모드의 admin                                                                                                                                                                                                                                                                          |
+| `pnpm --dir templates/nextjs-admin check`                            | admin 자체 검사. 루트 check의 템플릿 구조·사본 검사와 함께 통과해야 한다                                                                                                                                                                                                                                                |
+| `pnpm --dir templates/nextjs-admin test:e2e`                         | 목(4111)과 운영 admin(3101)의 인증·글 Chromium E2E 10개                                                                                                                                                                                                                                                                 |
 | `pnpm web-e2e <fastapi\|nestjs>`                                     | FastAPI·NestJS 전용 스택과 web(3100)에서 같은 E2E 20개를 실행한 뒤 그 스택·볼륨과 실행 이미지 `ai-template-web-e2e-<백엔드>:<ID>`를 정리한다. `--smoke`, `--print`, `--keep`, `--run-id <ID>`, `--down`은 [실행기 문서](scripts/src/web-e2e/README.md)를 따른다                                                         |
 | `pnpm mobile-e2e <fastapi\|nestjs> --platform android --device <id>` | 생성한 모바일 조합과 전용 API·스토리지·메일·제공자 스택에서 네이티브 UI 7개 흐름을 확인한다. Docker 실행은 PR CI에서만 한다. [실행기 문서](scripts/src/mobile-e2e/README.md)의 소유권·정리 규칙을 따른다                                                                                                                |
 | `pnpm --dir templates/nextjs gen:feature <이름>`                     | 골든 posts와 화면·번역·테스트를 복사하고 로그인 보호 경로를 등록한다                                                                                                                                                                                                                                                    |
@@ -74,6 +79,7 @@ AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.
 - web 계약의 원본·사본 편집 순서는 [web 계약 동기화](docs/conventions/web-contract.md)를 따른다. 템플릿 레시피는 독립 프로젝트의 절차다.
 - 템플릿은 `docs/harness/standard.md`를 지킨다. `pnpm check`가 `templates/`를 검사한다.
 - web 규칙은 `templates/nextjs/AGENTS.md`, W1~W4 구현·검증 기록은 `docs/superpowers/specs/2026-09-30-nextjs-web-design.md`를 읽는다. web의 check·build·mock E2E·FastAPI E2E는 빌드 산출물을 함께 쓰므로 순서대로 실행한다. W4의 CI는 PR CI에서 확인한다.
+- admin 규칙은 `templates/nextjs-admin/AGENTS.md`, 설계는 `docs/superpowers/specs/2026-11-28-nextjs-admin-astryx-design.md`를 따른다. 화면은 `@/admin`만 가져오고 Astryx 컴포넌트·토큰으로만 짠다.
 - web의 FastAPI·NestJS E2E는 루트 `pnpm web-e2e <fastapi|nestjs>`로 실행한다. NestJS는 `ai-template-web-nestjs-e2e-<ID>` 프로젝트와 `ai-template-web-e2e-nestjs:<ID>` 이미지를 쓴다. 포트를 먼저 검사하고 전용 compose·새 볼륨만 쓴다. 같은 실행 ID의 컨테이너나 볼륨이 있으면 기동·정리를 거부한다. 성공 뒤와 `--down`은 해당 스택·볼륨·정확한 실행 이미지 태그를 정리하며 없는 프로젝트·이미지도 성공이다. 개발 프로젝트 `fastapi`·`joon`·`nestjs`는 건드리지 않는다. `pnpm conformance fastapi`는 개발 스택을 사용하므로 이 검증의 대체 명령이 아니다.
 - 실행기의 `ps`·로그 진단은 실패·중단 때만 출력한다. FastAPI access log는 모든 환경에서 쿼리 문자열을 뺀다. POSIX 중단은 소유한 프로세스 그룹에 SIGINT를 보내고 30초 안에 끝나지 않으면 SIGKILL로 종료한다. 정리 중 신호도 종료 코드에 반영한다.
 - 검사를 더하려면 루트 package.json에 `check:<이름>` 스크립트를 추가한다. 워크스페이스 패키지는 자기 `check` 스크립트만 두면 자동으로 포함된다.

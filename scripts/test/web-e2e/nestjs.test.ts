@@ -276,9 +276,10 @@ it.each(["web"] as const)(
     expect(run).toBeDefined();
     expect(down?.if).toBe("${{ always() && steps.install-root.outcome == 'success' }}");
     expect(down?.["timeout-minutes"]).toBe(5);
-    expect(Object.keys(jobs)).toHaveLength(18);
+    expect(Object.keys(jobs)).toHaveLength(19);
     expect(Object.keys(jobs)).toEqual(
       expect.arrayContaining([
+        "nextjs-admin",
         "expo",
         "expo-android",
         "expo-ios",

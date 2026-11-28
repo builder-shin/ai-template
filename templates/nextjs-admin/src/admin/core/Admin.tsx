@@ -12,7 +12,8 @@ import {
   type CoreAdminUIProps,
 } from "ra-core";
 import { createElement, type ComponentType, type ReactNode } from "react";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+// 앱은 astryx-themes.ts의 빌드 테마를 넘긴다. 기본값은 CSS가 필요 없는 런타임 테마다.
+import { neutralTheme } from "@astryxdesign/theme-neutral";
 import { Login } from "../auth/Login";
 import { AccessDenied } from "../layout/AccessDenied";
 import { AuthenticationError } from "../layout/AuthenticationError";
