@@ -5,7 +5,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
+import {
+  memoryDataProvider,
+  renderAdminApp,
+  ignoreConsole,
+} from "../../../scripts/test/admin-render";
 import {
   BulkDeleteButton,
   BulkExportButton,
@@ -268,6 +272,8 @@ it("ListButton 문서 예제: 보기 화면 툴바에 목록 링크를 둔다", 
 });
 
 it("SaveButton 문서 예제: mutationOptions의 onSuccess가 알림을 띄우고 목록으로 보낸다", async () => {
+  // 문서 예제는 번역 키가 아닌 문구를 알림으로 보낸다. ra처럼 translate를 지나 polyglot이 경고한다.
+  ignoreConsole("error", "Missing translation for key");
   const PostSaveButton = () => {
     const notify = useNotify();
     const redirect = useRedirect();

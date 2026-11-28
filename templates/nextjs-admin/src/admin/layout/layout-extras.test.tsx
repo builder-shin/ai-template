@@ -156,6 +156,8 @@ it("참조 필드는 연결이 없어 요청이 멈추면 기본 Offline을 보�
       <RecordContextProvider value={{ id: 1, author_id: 7 }}>
         <ReferenceField source="author_id" reference="users" />
       </RecordContextProvider>,
+      // 다시 연결하면 멈춘 요청이 시험 뒤에 이어 실행되므로 getMany가 있어야 한다.
+      { dataProvider: testDataProvider({ getMany: async () => ({ data: [{ id: 7 }] }) as never }) },
     );
     expect(await screen.findByText("연결되어 있지 않아 데이터를 받지 못했습니다.")).toBeTruthy();
   } finally {

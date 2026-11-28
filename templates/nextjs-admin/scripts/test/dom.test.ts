@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 it("dialog close()는 열린 dialog에서만 close 이벤트를 보낸다", () => {
@@ -33,5 +34,18 @@ it("계산 스타일의 사용자 정의 속성은 선언이 없으면 깊은 �
     // 단언이 실패해도 다음 시험에 규칙과 div를 남기지 않는다.
     sheet.remove();
     document.body.replaceChildren();
+  }
+});
+
+it("*ByText는 Astryx 공유 알림 영역에 옮겨 적은 같은 문구를 건너뛴다", () => {
+  const field = document.body.appendChild(document.createElement("p"));
+  const region = document.body.appendChild(document.createElement("div"));
+  region.setAttribute("data-astryx-live-region", "assertive");
+  try {
+    field.textContent = region.textContent = "필수 항목";
+    expect(screen.getByText("필수 항목")).toBe(field);
+  } finally {
+    field.remove();
+    region.remove();
   }
 });

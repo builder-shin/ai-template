@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { renderAdmin } from "../../../scripts/test/admin-render";
+import { renderAdmin, ignoreConsole } from "../../../scripts/test/admin-render";
 import {
   FilterList,
   FilterListItem,
@@ -178,6 +178,9 @@ it("FilterLiveSearch는 입력하면 q 필터를 건다", async () => {
 });
 
 it("Filter 요소를 filters로 주면 버튼과 폼에 같은 입력이 쓰인다", async () => {
+  // RHF 7.92 useController가 새 필터 입력을 렌더 중에 등록하고, ra-core FilterLiveForm이 isValid를
+  // 구독해 다른 입력의 상태를 그 렌더 안에서 바꾼다(react-admin도 같다). 라이브러리 경고라 삼킨다.
+  ignoreConsole("error", "Cannot update a component");
   const PostFilter = (props: object) => (
     <Filter {...props}>
       <TextInput label="Search" source="q" alwaysOn />

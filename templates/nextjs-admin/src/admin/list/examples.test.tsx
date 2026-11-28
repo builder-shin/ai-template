@@ -4,7 +4,11 @@ import { afterEach, expect, it } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
+import {
+  memoryDataProvider,
+  renderAdminApp,
+  ignoreConsole,
+} from "../../../scripts/test/admin-render";
 import {
   AutocompleteInput,
   BooleanField,
@@ -160,6 +164,9 @@ it("Empty 문서 예제: 결과가 없으면 empty로 준 안내와 CreateButton
 });
 
 it("FilterButton 문서 예제: 숨은 제목 필터를 기본값과 함께 더한다", async () => {
+  // RHF 7.92 useController가 새 필터 입력을 렌더 중에 등록하고, ra-core FilterLiveForm이 isValid를
+  // 구독해 다른 입력의 상태를 그 렌더 안에서 바꾼다(react-admin도 같다). 라이브러리 경고라 삼킨다.
+  ignoreConsole("error", "Cannot update a component");
   // Buttons.md#filterbutton에는 코드가 없어 링크한 FilteringTutorial의 버튼·폼 예제를 쓴다.
   const postFilters = [
     <TextInput key="q" label="Search" source="q" alwaysOn />,

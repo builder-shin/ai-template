@@ -62,6 +62,8 @@ it("NumberField는 현재 로케일과 options로 서식한다", () => {
 
 it("EmailField·UrlField는 링크이고 행 클릭으로 번지지 않는다", async () => {
   const rowClick = vi.fn();
+  // ra-core getSafeUrl이 스크립트 URL을 막고 console.error로 알린다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
   withRecord(
     { id: 1, email: "a@b.test", site: "https://b.test", bad: "javascript:alert(1)" },
     // 행 클릭을 흉내 낸 부모다.
@@ -75,9 +77,9 @@ it("EmailField·UrlField는 링크이고 행 클릭으로 번지지 않는다", 
   const site = screen.getByRole("link", { name: "사이트" });
   expect(email.getAttribute("href")).toBe("mailto:a@b.test");
   expect(site.getAttribute("href")).toBe("https://b.test");
-  // ra-core getSafeUrl이 스크립트 URL을 막는다.
-  vi.spyOn(console, "error").mockImplementation(() => {});
   expect(document.querySelector('[href^="javascript"]')).toBeNull();
+  expect(error).toHaveBeenCalledWith('Blocked unsafe URL: "javascript:alert(1)"');
+  error.mockRestore();
   email.addEventListener("click", (event) => event.preventDefault());
   site.addEventListener("click", (event) => event.preventDefault());
   await userEvent.click(email);

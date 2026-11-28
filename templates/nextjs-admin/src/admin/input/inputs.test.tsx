@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useWatch } from "react-hook-form";
@@ -41,6 +41,8 @@ function Value({ source }: { source: string }) {
 }
 
 it("TextInput은 multiline이면 여러 줄 입력이고 서버 필드 오류를 status로 보인다", async () => {
+  // ra-core useDataProvider는 개발 모드에서 거절된 요청을 console.error로 남긴다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
   const create = async () => {
     throw new HttpError("invalid", 422, { errors: { title: "제목이 너무 깁니다" } });
   };
@@ -62,6 +64,8 @@ it("TextInput은 multiline이면 여러 줄 입력이고 서버 필드 오류를
   await user.click(screen.getByRole("button", { name: "save" }));
 
   expect(await screen.findByText("제목이 너무 깁니다")).toBeTruthy();
+  expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 422 }));
+  error.mockRestore();
 });
 
 it("SelectInput은 선택지를 번역하고 필수가 아니면 지울 수 있다", async () => {

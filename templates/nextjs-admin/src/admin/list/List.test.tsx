@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
+import { createI18nProvider, renderAdmin, ignoreConsole } from "../../../scripts/test/admin-render";
 import {
   DataTable,
   List,
@@ -94,6 +94,9 @@ it("SearchInput 필터를 입력하면 debounce 뒤 filter.q로 다시 부른다
 });
 
 it("FilterButton으로 숨은 필터를 보이게 하고 다시 숨긴다", async () => {
+  // RHF 7.92 useController가 새 필터 입력을 렌더 중에 등록하고, ra-core FilterLiveForm이 isValid를
+  // 구독해 다른 입력의 상태를 그 렌더 안에서 바꾼다(react-admin도 같다). 라이브러리 경고라 삼킨다.
+  ignoreConsole("error", "Cannot update a component");
   const { user } = setup(
     <List filters={[<SearchInput key="q" alwaysOn />, <TextInput key="title" source="title" />]}>
       {table}

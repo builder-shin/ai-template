@@ -13,6 +13,7 @@ import {
   renderAdmin,
   renderAdminApp,
   testTheme,
+  ignoreConsole,
 } from "../../../scripts/test/admin-render";
 import {
   Admin,
@@ -301,6 +302,8 @@ function finishToastTransitions() {
 }
 
 it("Notification 문서 예제: autoHideDuration 5000이면 5초가 지나야 알림이 사라진다", async () => {
+  // 문서 예제는 번역 키가 아닌 문구를 알림으로 보낸다. ra처럼 translate를 지나 polyglot이 경고한다.
+  ignoreConsole("error", "Missing translation for key");
   const MyNotification = () => <Notification autoHideDuration={5000} />;
   const Trigger = () => {
     const notify = useNotify();

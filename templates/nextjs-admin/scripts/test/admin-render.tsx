@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { onTestFinished, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
 import {
   Admin,
@@ -174,3 +175,17 @@ export function renderAdminApp(
  */
 export const toastTexts = (text: string) =>
   screen.queryAllByText(text).filter((element) => !element.closest("[aria-live]"));
+
+/**
+ * 원인이 라이브러리에 있어 그 시험에서 기대하는 콘솔 출력만 삼킨다. 맞지 않는 출력은 그대로 내고,
+ * 시험이 끝나면 되돌린다. 나지 않을 수도 있는 출력(타이밍에 따라 나는 경고)에 쓴다.
+ */
+export function ignoreConsole(method: "error" | "warn", ...patterns: string[]) {
+  const original = console[method].bind(console);
+  const spy = vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+    const text = args.map(String).join(" ");
+    if (!patterns.some((pattern) => text.includes(pattern))) original(...args);
+  });
+  onTestFinished(() => spy.mockRestore());
+  return spy;
+}

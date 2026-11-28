@@ -129,6 +129,8 @@ it("Edit는 폼 값과 previousData를 update에 넘기고 기본 undoable이라
 });
 
 it("Edit에서 서버 검증 오류가 오면 그 필드 아래에 문구를 보인다", async () => {
+  // ra-core useDataProvider는 개발 모드에서 거절된 요청을 console.error로 남긴다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
   const update = vi.fn(async () => {
     throw new HttpError("invalid", 422, { errors: { title: "이미 있는 제목입니다" } });
   });
@@ -141,6 +143,8 @@ it("Edit에서 서버 검증 오류가 오면 그 필드 아래에 문구를 보
   expect(await screen.findByText("이미 있는 제목입니다")).toBeTruthy();
   expect(update).toHaveBeenCalledTimes(1);
   expect(where()).toBe("/posts/1");
+  expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 422 }));
+  error.mockRestore();
 });
 
 it("Create는 저장 뒤 편집 화면으로 간다", async () => {

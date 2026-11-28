@@ -67,11 +67,14 @@ it("편집 모드를 켜고 꺼도 SimpleFormConfigurable에 입력하던 값이
   );
 });
 
+// Configurable은 react-admin처럼 editor에 preferenceKey를 넘긴다. DOM에 펼치지 않는 컴포넌트여야 한다.
+const TextEditor = (_: { preferenceKey?: string }) => <Text>편집기</Text>;
+
 it("Esc로 검사기를 닫으면 편집 모드가 꺼진다", async () => {
   renderAdmin(
     <>
       <InspectorButton />
-      <Configurable editor={<Text>편집기</Text>} preferenceKey="block">
+      <Configurable editor={<TextEditor />} preferenceKey="block">
         <Text>내용</Text>
       </Configurable>
       <Inspector />
@@ -95,7 +98,7 @@ it("편집기가 열린 Configurable이 사라지면 검사기는 기본 내용�
         <InspectorButton />
         <Button label="감추기" onClick={() => setShown(false)} />
         {shown ? (
-          <Configurable editor={<Text>편집기</Text>} preferenceKey="block">
+          <Configurable editor={<TextEditor />} preferenceKey="block">
             <Text>내용</Text>
           </Configurable>
         ) : null}

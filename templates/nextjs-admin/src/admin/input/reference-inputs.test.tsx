@@ -133,7 +133,7 @@ function CreateCategory({ categories }: { categories: RaRecord[] }) {
   const { filter, onCancel, onCreate } = useCreateSuggestionContext();
   const [value, setValue] = useState(filter ?? "");
   return (
-    <Dialog isOpen onOpenChange={(isOpen) => isOpen || onCancel()}>
+    <Dialog isOpen aria-label="New category" onOpenChange={(isOpen) => isOpen || onCancel()}>
       <AstryxTextInput label="New category" value={value} onChange={setValue} />
       <Button
         label="Save category"

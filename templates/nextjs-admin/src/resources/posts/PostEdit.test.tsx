@@ -63,6 +63,8 @@ function respond(url: URL, init: RequestInit): Response {
 }
 
 it("수정 저장에서 업로드가 실패하면 폼 값과 고른 파일이 남고 객체 id로 참조하지 않는다", async () => {
+  // ra-core useDataProvider는 개발 모드에서 거절된 요청을 console.error로 남긴다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
   const i18nProvider = createI18nProvider();
   const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
     Promise.resolve(respond(new URL(String(input), "http://admin.test"), init ?? {})),
@@ -103,4 +105,6 @@ it("수정 저장에서 업로드가 실패하면 폼 값과 고른 파일이 �
   const urls = fetch.mock.calls.map(([input, init]) => `${init?.method} ${String(input)}`);
   expect(urls).not.toContain("PATCH /bff/api/posts/p1");
   expect(urls.filter((url) => /object|%5B/i.test(url))).toEqual([]);
+  expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 0 }));
+  error.mockRestore();
 });

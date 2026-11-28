@@ -105,7 +105,9 @@ it("realtime-tickets는 POST만 열린다", () => {
 it("서버 코드가 직접 부르는 백엔드 경로는 bffOwnedRoutes와 의도한 프록시 경로뿐이다", () => {
   // src 아래 서버 코드(BFF 처리기·세션·server action)의 리터럴 호출을 모은다. 변수·템플릿 경로는 잡지 못한다.
   // src/lib/testing은 E2E·통합 시험의 계정 준비 도우미라 런타임 BFF가 아니다.
+  // Windows의 readdirSync는 역슬래시 구분자를 돌려주므로 /로 맞춘다.
   const sources = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
     .filter(
       (file) => /\.tsx?$/.test(file) && !file.includes(".test.") && !file.startsWith("lib/testing"),
     )

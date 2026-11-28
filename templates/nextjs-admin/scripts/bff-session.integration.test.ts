@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, inject, it, vi } from "vitest";
 import { createSession, currentSession, deleteSession } from "../src/bff/session";
 import { EXAMPLE_SESSION_SECRET } from "../src/lib/env";
 import { sessionCookieName, unsealSession } from "../src/lib/session/cookie";
-import { memberFixture, seedFixture } from "./test/admin-fixture";
+import { memberFixture, partialAdminFixture } from "./test/admin-fixture";
 import { mockClient } from "./test/session";
 
 const app = "http://localhost:3001";
@@ -98,14 +98,18 @@ it("DELETE는 백엔드 세션을 끝내고 쿠키를 지운다", async () => {
 });
 
 it("Origin이 다르면 로그인·로그아웃을 403으로 막는다", async () => {
-  const seed = await seedFixture(origin());
-  const before = await sessionCount(seed.client);
-  const login = await createSession(request("POST", { origin: "http://evil.test", body: admin }));
+  // 공유 목 서버에서 다른 시험 파일도 시드 관리자로 로그인·로그아웃하므로 이 시험만 쓰는 관리자로 센다.
+  const { account, owner } = await partialAdminFixture(origin());
+  const body = { email: account.email, password: account.password };
+  const before = await sessionCount(owner.client);
+  const login = await createSession(request("POST", { origin: "http://evil.test", body }));
   expect(login.status).toBe(403);
   expect(await codes(login)).toEqual(["permission.denied"]);
-  expect(await sessionCount(seed.client)).toBe(before);
+  expect(await sessionCount(owner.client)).toBe(before);
 
-  const cookie = await loginCookie();
+  const cookie = (await createSession(request("POST", { body }))).cookies.get(
+    sessionCookieName(),
+  )!.value;
   const logout = await deleteSession(request("DELETE", { origin: "http://evil.test", cookie }));
   expect(logout.status).toBe(403);
   expect((await currentSession(request("GET", { cookie }))).status).toBe(200);
