@@ -203,7 +203,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 참조·반복 필드(M2 Task 6)
 
-- `offline` prop은 받지만 기본값이 없다. react-admin의 기본 `<Offline variant="inline" />`는 Task 18에서 생긴다. 그때까지 요청이 멈추면(offline) 아무것도 그리지 않는다.
+- `offline` prop은 받지만 기본값이 없다. react-admin의 기본 `<Offline variant="inline" />`는 Task 18에서 생긴다. 그때까지 요청이 멈추면(offline) 기본 화면(자식의 대기 상태)을 그린다.
 - `ReferenceManyCount`·`Count`의 `link`는 `?filter=`에 JSON을 `encodeURIComponent`로 넣은 문자열 href다. react-admin은 react-router `to={{ pathname, search }}`다. 목록이 읽는 필터 값은 같다.
 
 | 부품                         | 다른 점                                                                                                                                                                    |

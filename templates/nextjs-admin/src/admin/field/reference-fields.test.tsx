@@ -23,6 +23,7 @@ import {
   SingleFieldList,
   TextField,
   TranslatableFields,
+  useRecordContext,
   type RaRecord,
 } from "..";
 
@@ -72,6 +73,26 @@ it("ReferenceArrayField는 getMany 한 번으로 칩 목록을 보이고 각 칩
   expect(screen.getByText("news").closest("a")?.getAttribute("href")).toBe("/tags/2");
   expect(getMany).toHaveBeenCalledTimes(1);
   expect(getMany).toHaveBeenCalledWith("tags", expect.objectContaining({ ids: [1, 2] }));
+});
+
+it("SingleFieldList의 기본 칩은 요소 recordRepresentation을 그대로 그린다", async () => {
+  const TagName = () => <em>{useRecordContext()?.name as string}</em>;
+  const PostShow = () => (
+    <Show>
+      <ReferenceArrayField reference="tags" source="tag_ids" />
+    </Show>
+  );
+  renderAdminApp(
+    <>
+      <Resource name="posts" show={PostShow} />
+      <Resource name="tags" recordRepresentation={<TagName />} />
+    </>,
+    { dataProvider: memoryDataProvider(db()), path: "/posts/1/show" },
+  );
+  const tech = await screen.findByText("tech");
+  expect(tech.tagName).toBe("EM");
+  expect(tech.closest("a")?.getAttribute("href")).toBe("/tags/1");
+  expect(screen.queryByText("[object Object]")).toBeNull();
 });
 
 it("ReferenceManyField는 target 필터로 getManyReference를 부르고 결과를 DataTable로 보인다", async () => {

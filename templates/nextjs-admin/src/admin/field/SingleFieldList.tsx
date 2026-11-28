@@ -22,6 +22,7 @@ export interface SingleFieldListProps<RecordType extends RaRecord = RaRecord> {
   data?: RecordType[];
   total?: number;
   gap?: ComponentProps<typeof HStack>["gap"];
+  resource?: string;
 }
 
 /** 레코드마다 자식(기본은 레코드 대표 문구의 칩)을 가로로 늘어놓는다. */
@@ -30,7 +31,7 @@ export function SingleFieldList<RecordType extends RaRecord = RaRecord>(
 ) {
   const { className, children, empty, linkType = "edit", gap = 1 } = props;
   const { data, total, isPending } = useListContextWithProps(props);
-  const resource = useResourceContext();
+  const resource = useResourceContext(props);
   const createPath = useCreatePath();
 
   if (isPending === true) return <LinearProgress />;
@@ -62,5 +63,11 @@ export function SingleFieldList<RecordType extends RaRecord = RaRecord>(
 function DefaultChild({ resource }: { resource: string | undefined }) {
   const record = useRecordContext();
   const getRecordRepresentation = useGetRecordRepresentation(resource);
-  return <Token size="sm" label={String(getRecordRepresentation(record) ?? "")} />;
+  const representation = getRecordRepresentation(record);
+  // Token은 문자열 라벨만 받으므로 요소·함수 결과는 ra의 RecordRepresentation처럼 노드 그대로 그린다.
+  return typeof representation === "string" || typeof representation === "number" ? (
+    <Token size="sm" label={String(representation)} />
+  ) : (
+    representation
+  );
 }
