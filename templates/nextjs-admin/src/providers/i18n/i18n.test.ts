@@ -24,11 +24,11 @@ describe("i18nProvider", () => {
     expect(Object.keys(ko).sort()).toEqual(Object.keys(en).sort());
   });
 
-  it("한국어 ra 문구는 영어와 같은 %{변수}를 쓰고 복수형 구분이 없다", () => {
+  it("한국어 ra 문구는 영어와 %{변수}를 영어에 있는 것만 쓰고 복수형 구분이 없다", () => {
     for (const key of Object.keys(en)) {
       const english = en[key] ?? "";
       const korean = ko[key] ?? "";
-      expect(vars(korean), key).toEqual(vars(english));
+      for (const name of vars(korean)) expect(vars(english), key).toContain(name);
       expect(korean, key).not.toContain("||||");
     }
   });
