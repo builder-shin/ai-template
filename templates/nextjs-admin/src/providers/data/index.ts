@@ -21,7 +21,13 @@ export interface DataProviderOptions {
 
 /** ra-core dataProvider. 브라우저는 같은 출처 /bff/api만 부르고 BFF가 계약 API로 넘긴다(§7.4). */
 export function createDataProvider(options: DataProviderOptions): DataProvider {
-  const { declarations, translate, locale, fetch: send = globalThis.fetch } = options;
+  // 호출할 때 globalThis.fetch를 읽는다. 모듈을 읽은 뒤 바뀐 fetch(시험 stub 등)도 따른다.
+  const {
+    declarations,
+    translate,
+    locale,
+    fetch: send = (...args) => globalThis.fetch(...args),
+  } = options;
 
   function declare(resource: string): ResourceDeclaration {
     const declaration = declarations.find((item) => item.name === resource);

@@ -13,7 +13,8 @@ export const usersDeclaration = defineResource({
     list: ["users:read"],
     show: ["users:read"],
     export: ["users:read"],
-    create: ["users:manage"],
+    // 만든 뒤 ra 기본 redirect는 편집 화면이라 그 읽기 권한도 요구한다. 역할 선택(roles:read)은 비워도 된다.
+    create: ["users:read", "users:manage"],
     // 편집 화면은 getOne(GET {id})으로 레코드를 읽는다.
     edit: ["users:read", "users:manage"],
     delete: ["users:manage"],

@@ -127,7 +127,17 @@ it("users:read만 있으면 편집 경로는 접근 거부이고 저장·삭제 
   expect(sent().filter((call) => call.method !== "GET")).toEqual([]);
 });
 
+it("users:manage만 있고 users:read가 없으면 만들기 화면은 접근 거부다", async () => {
+  // 만든 뒤 ra 기본 redirect는 편집 화면(GET {id}, users:read)이라 미리 막는다.
+  const { t, sent } = setup("/users/create", ["admin:access", "users:manage"]);
+  expect(await screen.findByText(t("ra.page.access_denied"))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: t("ra.action.save") })).toBeNull();
+  expect(sent().filter((call) => call.method !== "GET")).toEqual([]);
+});
+
 it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남는다", async () => {
+  // ra-core는 실패한 mutation 오류를 console.error로 남긴다. 기대한 오류라 숨긴다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const { t, sent, user } = setup("/users/u2", manager);
   await user.click(await screen.findByRole("button", { name: t("ra.action.delete") }));
   await user.click(
@@ -140,6 +150,7 @@ it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남�
   expect(sent().filter((call) => call.method === "DELETE")).toHaveLength(1);
   await user.click(screen.getByRole("link", { name: t("resources.users.name", 2) }));
   expect(await screen.findByText("마지막 관리자")).toBeTruthy();
+  expect(error).toHaveBeenCalled();
 });
 
 it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀번호를 URL에 싣지 않는다", async () => {

@@ -91,7 +91,7 @@ export function connectRealtime(options: RealtimeOptions): () => void {
   const connected = () => {
     failures = 0;
   };
-  // 서버가 끊으면(세션 무효 등) socket.io는 다시 붙지 않으므로 web처럼 새 티켓으로 다시 연결한다.
+  // 서버가 끊으면(세션 무효 등) socket.io는 다시 붙지 않으므로 retry 예약(1초 이상 뒤)으로 새 티켓을 받아 다시 연결한다.
   // 세션이 끝났으면 티켓 401이 onSessionEnded로 넘긴다. 전송 단절은 socket.io가 다시 붙는다.
   const disconnected = (reason: string) => {
     generation++;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // InPlaceEditor 옵션과 RichTextInput 검증(M2 Task 11 리뷰 m5).
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderAdmin } from "../../../scripts/test/admin-render";
 import {
@@ -81,12 +81,15 @@ it("InPlaceEditor notifyOnSuccess는 저장 뒤 수정 알림을 보인다", asy
 });
 
 it("InPlaceEditor는 저장이 실패하면 오류 알림을 보이고 읽기로 돌아간다", async () => {
+  // ra-core는 실패한 mutation 오류를 console.error로 남긴다. 기대한 오류라 숨긴다.
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const { user } = renderInPlace({}, true);
   await user.click(screen.getByText("Hello"));
   await user.type(screen.getByRole("textbox"), "!{Enter}");
   expect(await screen.findAllByText("서버 통신 오류")).not.toHaveLength(0);
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.getByText("Hello")).toBeTruthy();
+  expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: "저장 실패" }));
 });
 
 it("RichTextInput은 검증 오류를 칸 아래에 보인다", async () => {
@@ -98,10 +101,9 @@ it("RichTextInput은 검증 오류를 칸 아래에 보인다", async () => {
   );
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "저장" }));
-  // Tiptap 편집기 준비가 전체 검사 부하에서 1초를 넘을 수 있다.
-  expect(await screen.findByText("필수 항목", {}, { timeout: 5000 })).toBeTruthy();
+  // Astryx는 같은 문구를 assertive 알림 영역에도 잠시 읽어 주므로 칸 안에서만 찾는다.
+  const field = document.querySelector<HTMLElement>(".ra-input.RaRichTextInput-root")!;
+  expect(await within(field).findByText("필수 항목")).toBeTruthy();
   // rich-text.css가 오류 테두리를 거는 자리(.ra-input.RaRichTextInput-root:has(.astryx-field-status))다.
-  expect(
-    document.querySelector(".ra-input.RaRichTextInput-root .astryx-field-status"),
-  ).toBeTruthy();
+  expect(field.querySelector(".astryx-field-status")).toBeTruthy();
 });

@@ -36,7 +36,7 @@ describe("계약에서 리소스 선언 만들기", () => {
 
   it("x-permission으로 access를 만든다", () => {
     expect(declarationFromContract(contract, "users").access).toEqual(usersDeclaration.access);
-    // 편집 화면은 GET {id}로 읽으므로 읽기 권한도 요구한다.
+    // 편집 화면은 GET {id}로 읽고 만들기는 저장 뒤 편집으로 가므로 읽기 권한도 요구한다.
     expect(declarationFromContract(contract, "users").access.edit).toEqual([
       "users:read",
       "users:manage",

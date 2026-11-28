@@ -22,10 +22,11 @@ async function errorCode(response: Response): Promise<string | undefined> {
 export function createAuthProvider(
   options: AuthProviderOptions,
 ): AuthProvider & { invalidate(): void } {
-  const { declarations, locale, fetch: send = globalThis.fetch } = options;
+  // 호출할 때 globalThis.fetch를 읽는다. 모듈을 읽은 뒤 바뀐 fetch(시험 stub 등)도 따른다.
+  const { declarations, locale, fetch: send = (...args) => globalThis.fetch(...args) } = options;
   let identity: Promise<AdminIdentity> | null = null;
-  // invalidate 직전 사용자. 다시 읽기가 중단(5xx·네트워크)되면 이것으로 화면을 유지한다.
-  let stale: Promise<AdminIdentity> | null = null;
+  // 마지막으로 읽은 사용자. 다시 읽기가 중단(5xx·네트워크)되면 이것으로 화면을 유지한다.
+  let last: AdminIdentity | null = null;
 
   // 네트워크 오류(TypeError)는 HttpError("ra.notification.http_error", 0)이다(D23). checkAuth는 401·403만 거절한다.
   const session = (method: string, body?: unknown) =>
@@ -43,14 +44,14 @@ export function createAuthProvider(
   function load(): Promise<AdminIdentity> {
     const pending = session("GET").then(async (response) => {
       // 세션 없음·권한 상실이면 직전 사용자도 버린다.
-      if (response.status === 401 || response.status === 403) stale = null;
+      if (response.status === 401 || response.status === 403) last = null;
       if (!response.ok)
         throw Object.assign(
           new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`),
           { status: response.status },
         );
-      stale = null;
-      return (await response.json()) as AdminIdentity;
+      last = (await response.json()) as AdminIdentity;
+      return last;
     });
     identity = pending;
     // 실패한 읽기는 기억하지 않는다. 그 사이 새 읽기가 시작됐으면 그것을 남긴다.
@@ -60,11 +61,12 @@ export function createAuthProvider(
     return pending;
   }
   const outage = (error: { status?: number }) => error.status !== 401 && error.status !== 403;
+  // 같은 틱의 모든 호출이 같은 읽기를 기다리므로 대체도 공유한 약속 전체에 건다.
+  // shortcut: 중단 중에는 호출마다 다시 읽는다. 요청이 많아지면 대체를 짧게 기억한다.
   const current = () =>
-    identity ??
-    load().catch((error: { status?: number }) => {
-      if (!stale || !outage(error)) throw error;
-      return stale;
+    (identity ?? load()).catch((error: { status?: number }) => {
+      if (!last || !outage(error)) throw error;
+      return last;
     });
 
   return {
@@ -88,12 +90,12 @@ export function createAuthProvider(
             : `errors.${code}`,
         );
       }
-      identity = Promise.resolve((await response.json()) as AdminIdentity);
-      stale = null;
+      last = (await response.json()) as AdminIdentity;
+      identity = Promise.resolve(last);
     },
     async logout() {
       identity = null;
-      stale = null;
+      last = null;
       // 최선 노력: 네트워크 오류여도 ra가 캐시를 비우고 로그인으로 가도록 거절하지 않는다.
       await session("DELETE").catch(() => undefined);
     },
@@ -101,22 +103,21 @@ export function createAuthProvider(
       // 화면을 옮길 때마다 다시 읽어 권한 변경을 반영한다(D10).
       // ra는 거절하면 logout()으로 쿠키까지 지운다. 세션 없음·권한 상실(401·403)만 거절하고
       // 5xx·네트워크 오류는 기억한 사용자를 유지한 채 통과시켜 다음 데이터 요청의 503 알림에 맡긴다(D23).
-      const remembered = identity ?? stale;
       await load().catch((error: { status?: number }) => {
         if (!outage(error)) throw error;
         console.warn("세션 확인 실패", { status: error.status });
-        identity ??= remembered;
+        // 거절한 약속은 기억하지 않는다. 마지막 사용자를 이미 풀린 값으로만 남긴다.
+        if (last) identity ??= Promise.resolve(last);
       });
     },
     // 실시간 me.updated가 부른다. 다음 canAccess·getIdentity가 /bff/session을 다시 읽는다.
     invalidate() {
-      stale = identity ?? stale;
       identity = null;
     },
     async checkError(error: { status?: number }) {
       if (error?.status !== 401) return;
       identity = null;
-      stale = null;
+      last = null;
       throw error;
     },
     async getIdentity() {

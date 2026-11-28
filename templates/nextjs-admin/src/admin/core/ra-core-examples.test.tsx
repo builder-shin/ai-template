@@ -81,7 +81,8 @@ function auth(overrides: Partial<AuthProvider> = {}): AuthProvider {
 
 it("Authenticated 문서 예제: 로그인하지 않으면 checkAuth가 거절해 내용을 그리지 않는다", async () => {
   const checkAuth = vi.fn(async () => {
-    throw new Error("unauthenticated");
+    // 메시지가 없으면 ra가 번역된 기본 문구(ra.auth.auth_check_error)로 알린다.
+    throw new Error();
   });
   const Foo = () => <p>Foo content</p>;
   const Baz = () => <p>Baz content</p>;
