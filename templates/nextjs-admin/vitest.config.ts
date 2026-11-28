@@ -17,6 +17,7 @@ export default defineConfig({
       "scripts/**/*.test.tsx",
     ],
     testTimeout: 15000,
+    setupFiles: ["./scripts/test/dom.ts"],
     globalSetup: ["./scripts/test/mock.global-setup.ts"],
     // next-intl의 확장자 없는 next/server import는 Vite가 해석한다.
     server: { deps: { inline: ["next-intl"] } },

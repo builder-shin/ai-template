@@ -1,0 +1,107 @@
+import koKR from "@astryxdesign/core/locales/ko-KR.generated.js";
+import { InternationalizationProvider } from "@astryxdesign/core/i18n";
+import { LayerProvider } from "@astryxdesign/core/Layer";
+import { LinkProvider } from "@astryxdesign/core/Link";
+import { Theme, type DefinedTheme } from "@astryxdesign/core/theme";
+import {
+  CoreAdminContext,
+  CoreAdminUI,
+  localStorageStore,
+  useLocaleState,
+  type CoreAdminContextProps,
+  type CoreAdminUIProps,
+} from "ra-core";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { Login } from "../auth/Login";
+import { AccessDenied } from "../layout/AccessDenied";
+import { AuthenticationError } from "../layout/AuthenticationError";
+import { Layout } from "../layout/Layout";
+import { Loading } from "../layout/Loading";
+import { NotFound } from "../layout/NotFound";
+import { Notification } from "../layout/Notification";
+import { RouterLink } from "./RouterLink";
+import { DefaultThemeContext, useTheme } from "./useTheme";
+
+// Astryx 내부 문구(D14). 영어는 Astryx에 들어 있다.
+const astryxMessages = { ko: koKR };
+
+export interface AdminContextProps extends Omit<CoreAdminContextProps, "children"> {
+  children?: ReactNode;
+  /** Astryx 테마. 기본은 neutral이다. */
+  theme?: DefinedTheme;
+  defaultTheme?: "light" | "dark";
+}
+
+export interface AdminUIProps extends CoreAdminUIProps {
+  notification?: ComponentType;
+}
+
+export interface AdminProps extends Omit<AdminContextProps, "children">, AdminUIProps {}
+
+/** 테마 모드·로케일은 ra-core store에서 읽으므로 CoreAdminContext 안에서 그린다. */
+function AstryxProviders({ theme, children }: { theme: DefinedTheme; children: ReactNode }) {
+  const [mode] = useTheme();
+  const [locale] = useLocaleState();
+  return (
+    <Theme theme={theme} mode={mode}>
+      <InternationalizationProvider locale={locale} messages={astryxMessages}>
+        <LayerProvider>
+          <LinkProvider component={RouterLink}>{children}</LinkProvider>
+        </LayerProvider>
+      </InternationalizationProvider>
+    </Theme>
+  );
+}
+
+export function AdminContext({
+  theme = neutralTheme,
+  defaultTheme,
+  children,
+  ...rest
+}: AdminContextProps) {
+  return (
+    <CoreAdminContext {...rest}>
+      <DefaultThemeContext.Provider value={defaultTheme}>
+        <AstryxProviders theme={theme}>{children}</AstryxProviders>
+      </DefaultThemeContext.Provider>
+    </CoreAdminContext>
+  );
+}
+
+export function AdminUI({
+  accessDenied = AccessDenied,
+  authenticationError = AuthenticationError,
+  catchAll = NotFound,
+  layout = Layout,
+  loading = Loading,
+  loginPage = Login,
+  notification = Notification,
+  ...rest
+}: AdminUIProps) {
+  return (
+    <>
+      <CoreAdminUI
+        accessDenied={accessDenied}
+        authenticationError={authenticationError}
+        catchAll={catchAll}
+        layout={layout}
+        loading={loading}
+        loginPage={loginPage}
+        {...rest}
+      />
+      {createElement(notification)}
+    </>
+  );
+}
+
+const defaultStore = localStorageStore();
+
+/** react-admin Admin. AdminContext와 AdminUI를 합친 것이다(ra-core가 모르는 props는 양쪽이 무시한다). */
+export function Admin({ store = defaultStore, children, ...props }: AdminProps) {
+  return (
+    <AdminContext {...props} store={store}>
+      <AdminUI {...props}>{children}</AdminUI>
+    </AdminContext>
+  );
+}
