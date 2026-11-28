@@ -16,3 +16,15 @@ if (typeof window !== "undefined") {
     disconnect() {}
   };
 }
+
+// jsdom의 <dialog>에는 showModal·close가 없다(Astryx AlertDialog가 쓴다).
+const dialog = typeof window !== "undefined" ? window.HTMLDialogElement?.prototype : undefined;
+if (dialog && !dialog.showModal) {
+  dialog.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  dialog.close = function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+}
