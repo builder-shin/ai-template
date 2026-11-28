@@ -51,6 +51,11 @@ export function appArchitectureConfig(root) {
         message: "app은 등록 목록을 src/resources/index.ts로만 가져온다.",
       },
       {
+        from: { element: { type: "app" } },
+        disallow: { to: { element: { type: "resource" } } },
+        message: "app은 리소스 내부를 직접 가져오지 않고 src/resources/index.ts로만 가져온다.",
+      },
+      {
         from: { element: { types: { anyOf: clientTypes } } },
         disallow: {
           to: {

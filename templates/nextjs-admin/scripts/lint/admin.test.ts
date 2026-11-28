@@ -37,6 +37,7 @@ beforeAll(() => {
     "bff/x.ts",
     "resources/internal.ts",
     "app/globals.css",
+    "app/globals.ts",
     "admin/x.css",
   ])
     writeFileSync(join(root, "src", file), "export const x = 1;");
@@ -90,6 +91,12 @@ describe("계층 방향", () => {
     ["src/resources/posts/a.tsx", 'import { x } from "@/lib/session/cookie";'],
     ["src/providers/p2.ts", 'import { x } from "@/lib/api/client";'],
     ["src/app/page.ts", 'import { x } from "@/resources/internal";'],
+    ["src/app/page.ts", 'import { x } from "@/resources/posts/b";'],
+    ["src/admin/a.tsx", 'import { x } from "@/lib/api/schema";'],
+    ["src/admin/a.tsx", 'import { x } from "@/bff/x";'],
+    ["src/resources/posts/a.tsx", 'import { x } from "@/app/globals";'],
+    ["src/resources/posts/a.tsx", 'import { x } from "@/bff/x";'],
+    ["src/providers/p2.ts", 'import { x } from "@/resources/posts/b";'],
   ])("어기면 막는다: %s", async (path, code) => {
     expect(await lint(path, code)).toContain("boundaries/dependencies");
   });
