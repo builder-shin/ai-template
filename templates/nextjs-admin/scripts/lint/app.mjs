@@ -13,8 +13,6 @@ export function appArchitectureConfig(root) {
       { type: "bff", pattern: "src/bff" },
       { type: "resource", pattern: "src/resources/*", capture: ["name"] },
       { type: "registry", pattern: "src/resources" },
-      // astryx theme add가 다시 만드는 테마 등록 파일. app만 가져온다.
-      { type: "themes", pattern: "src/astryx-themes.ts", mode: "file" },
     ],
     policies: [
       {
@@ -23,7 +21,7 @@ export function appArchitectureConfig(root) {
           to: {
             element: {
               types: {
-                anyOf: ["providers", "bff", "resource", "registry", "app", "lib", "themes"],
+                anyOf: ["providers", "bff", "resource", "registry", "app", "lib"],
               },
             },
           },
@@ -35,7 +33,7 @@ export function appArchitectureConfig(root) {
         disallow: {
           to: {
             element: {
-              types: { anyOf: ["admin", "resource", "registry", "app", "bff", "themes"] },
+              types: { anyOf: ["admin", "resource", "registry", "app", "bff"] },
             },
           },
         },
@@ -43,7 +41,7 @@ export function appArchitectureConfig(root) {
       },
       {
         from: { element: { type: "resource" } },
-        disallow: { to: { element: { types: { anyOf: ["resource", "app", "bff", "themes"] } } } },
+        disallow: { to: { element: { types: { anyOf: ["resource", "app", "bff"] } } } },
         message: "리소스는 다른 리소스와 app·bff에 의존하지 않는다.",
       },
       {
@@ -75,9 +73,16 @@ export function appArchitectureConfig(root) {
         disallow: { to: { file: { categories: "server" } } },
         message: SERVER_MODULE,
       },
+      {
+        // astryx theme add가 다시 만드는 테마 등록 파일. app만 가져온다.
+        from: { element: { types: { anyOf: clientTypes } } },
+        disallow: { to: { file: { categories: "themes" } } },
+        message: "테마 등록 파일은 app만 가져온다.",
+      },
     ],
   });
   config.settings["boundaries/files"] = [
+    { category: "themes", pattern: "src/astryx-themes.ts" },
     {
       category: "server",
       pattern: [

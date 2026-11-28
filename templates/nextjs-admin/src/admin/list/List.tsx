@@ -12,8 +12,9 @@ const defaultAuthLoading = <Loading />;
 
 /** ListBase(ra-core)가 읽고 ListView가 그린다. */
 export function List<RecordType extends RaRecord = RaRecord>(props: ListProps<RecordType>) {
-  // render·empty는 ListView 몫이라 ListBase에 넘기지 않는다.
-  const { render, empty: _empty, children, ...rest } = props;
+  // render·empty·emptyWhileLoading은 ListView 몫이라 ListBase에 넘기지 않는다(react-admin과 같다).
+  // ListBase에 emptyWhileLoading을 주면 offline={false}라 멈춘 요청도 빈 화면이 된다.
+  const { render, empty: _empty, emptyWhileLoading: _emptyWhileLoading, children, ...rest } = props;
   if (!render && !children) {
     throw new Error("<List> requires either a `render` prop or `children` prop");
   }

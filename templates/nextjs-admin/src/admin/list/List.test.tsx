@@ -234,3 +234,26 @@ it("aside는 목록 옆(가로 줄의 형제)에 그린다", async () => {
   expect(row.contains(table_)).toBe(true);
   expect(aside.contains(table_)).toBe(false);
 });
+
+it("emptyWhileLoading이면 첫 응답 전에는 툴바·제목 없이 비우고 응답 뒤에 그린다", async () => {
+  let resolve: (value: { data: typeof posts; total: number }) => void = () => undefined;
+  const getList = vi.fn(
+    () =>
+      new Promise((done) => {
+        resolve = done as typeof resolve;
+      }),
+  );
+  renderAdmin(
+    <ResourceContextProvider value="posts">
+      <List emptyWhileLoading filters={[<SearchInput key="q" alwaysOn />]}>
+        {table}
+      </List>
+    </ResourceContextProvider>,
+    { dataProvider: testDataProvider({ getList: getList as never }), i18nProvider },
+  );
+  await waitFor(() => expect(getList).toHaveBeenCalled());
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  await act(async () => resolve({ data: posts.slice(0, 2), total: 2 }));
+  expect(await screen.findByText("글 1")).toBeTruthy();
+  expect(screen.getByRole("searchbox")).toBeTruthy();
+});

@@ -46,6 +46,18 @@ it.each<[string, string, Record<string, () => ReactElement>]>([
     },
   ],
   [
+    // react-admin처럼 멈춘 요청은 emptyWhileLoading이어도 비우지 않고 Offline을 보인다.
+    "List emptyWhileLoading",
+    "/posts",
+    {
+      list: () => (
+        <List emptyWhileLoading>
+          <TextField source="title" />
+        </List>
+      ),
+    },
+  ],
+  [
     "InfiniteList",
     "/posts",
     {
