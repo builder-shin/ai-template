@@ -12,7 +12,7 @@
  */
 
 import type { Instant } from "../core/clock.ts";
-import { parsePythonUuid, parseUuid } from "../core/ids.ts";
+import { parseUuid } from "../core/ids.ts";
 import type { components } from "../generated/api.ts";
 import { allowedValues, contractSchemas } from "./contract-schemas.ts";
 import { parseAwareDatetime } from "./datetime-input.ts";
@@ -53,14 +53,14 @@ export const ID_LIST_PROBLEM = "Input should be a comma-separated list of 1 to 1
 const MAX_IDS = 100;
 
 /**
- * filter[id]: 쉼표로 나눈 ID 1~100개. uuid는 FastAPI가 관계 id를 읽는 uuid.UUID()처럼 너그럽게 읽고,
+ * filter[id]: 쉼표로 나눈 ID 1~100개. uuid는 filter[role]과 같이 Pydantic의 UUID 규칙(parseUuid)으로 읽고,
  * code는 빈 문자열이 아니면 받는다. 중복은 없앤다.
  */
 export function idListFilter(kind: "uuid" | "code"): FilterParser<readonly string[]> {
   return (raw) => {
     const items = raw.split(",");
     if (items.length > MAX_IDS) return { problem: ID_LIST_PROBLEM };
-    const ids = items.map((item) => (kind === "uuid" ? parsePythonUuid(item) : item || undefined));
+    const ids = items.map((item) => (kind === "uuid" ? parseUuid(item) : item || undefined));
     if (ids.includes(undefined)) return { problem: ID_LIST_PROBLEM };
     return { value: [...new Set(ids as string[])] };
   };

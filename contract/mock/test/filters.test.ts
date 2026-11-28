@@ -111,6 +111,10 @@ describe("id 목록", () => {
       "posts:manage",
       "users:read",
     ]);
+    // filter[role]과 같은 규칙: 하이픈 자리가 틀리면 거절한다(parsePythonUuid는 받는다).
+    expect(outcome(idListFilter("uuid"), "019200000000-7000-8000-000000000001")).toBe(
+      ID_LIST_PROBLEM,
+    );
     expect(outcome(idListFilter("code"), "a,,b")).toBe(ID_LIST_PROBLEM);
   });
 });
