@@ -208,4 +208,19 @@ interface Users {
     | Conflict
     | BodyErrors
     | CommonErrors;
+
+  /**
+   * 관리자가 사용자를 탈퇴시킨다. DELETE /me와 같이 개인정보를 지우고 세션을 폐기하며 행은 status deleted로
+   * 남는다. 자기 자신, 나보다 권한이 큰 사용자는 403, 마지막 활성 admin은 422다.
+   */
+  @delete
+  @route("{id}")
+  @extension("x-permission", "users:manage")
+  delete(@path @format("uuid") id: string):
+    | JsonApi.NoContent
+    | AuthErrors
+    | NotFound
+    | Conflict
+    | UnprocessableEntity
+    | CommonErrors;
 }

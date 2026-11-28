@@ -7,10 +7,12 @@ import {
   newUser,
   PASSWORD,
   problems,
+  type Session,
   signIn,
   signInAdmin,
   target,
   uniqueEmail,
+  uploadFile,
   userWith,
 } from "./support.ts";
 
@@ -239,6 +241,71 @@ describe(`사용자 관리 (${target.name})`, () => {
     const { error, response } = await reader.api.POST("/api/v1/users", {
       body: { data: { type: "users", attributes: { email: uniqueEmail(), password: PASSWORD } } },
     });
+    expect(response.status).toBe(403);
+    expect(codes(error)).toEqual(["permission.denied"]);
+  });
+});
+
+describe(`사용자 삭제 (${target.name})`, () => {
+  const remove = (session: Session, id: string) =>
+    session.api.DELETE("/api/v1/users/{id}", { params: { path: { id } } });
+
+  it("관리자가 사용자를 지우면 익명화되고 세션과 아바타가 사라진다", async () => {
+    const [manager, user, other] = await Promise.all([signInAdmin(), newUser(), newUser()]);
+    const file = await uploadFile(user);
+    const set = await user.api.PATCH("/api/v1/me", {
+      body: {
+        data: {
+          type: "users",
+          id: user.userId,
+          relationships: { avatar: { data: { type: "files", id: file.id } } },
+        },
+      },
+    });
+    expect(set.response.status).toBe(200);
+    expect((await remove(manager, user.userId)).response.status).toBe(204);
+    expect((await user.api.GET("/api/v1/me")).response.status).toBe(401);
+    const one = await manager.api.GET("/api/v1/users/{id}", {
+      params: { path: { id: user.userId } },
+    });
+    expect(one.data?.data.attributes).toMatchObject({ status: "deleted", email: null, name: null });
+    const avatar = await other.api.GET("/api/v1/files/{id}", { params: { path: { id: file.id } } });
+    expect(avatar.response.status).toBe(404);
+    await expect(signIn({ email: user.email, password: PASSWORD })).rejects.toThrow();
+    const logs = await manager.api.GET("/api/v1/audit-logs", {
+      params: {
+        query: {
+          "filter[action]": "user.deleted",
+          "filter[actor]": manager.userId,
+          "page[size]": 100,
+        },
+      },
+    });
+    expect(logs.data?.data.map((log) => log.attributes.targetId)).toContain(user.userId);
+  });
+
+  it("탈퇴한 사용자를 다시 지우면 409, 없는 사용자는 404다", async () => {
+    const [manager, user] = await Promise.all([signInAdmin(), newUser()]);
+    await remove(manager, user.userId);
+    expect((await remove(manager, user.userId)).response.status).toBe(409);
+    expect((await remove(manager, randomUUID())).response.status).toBe(404);
+  });
+
+  it("자기 자신과 나보다 권한이 큰 사용자는 지우지 못한다", async () => {
+    const [manager, stronger] = await Promise.all([
+      userWith(["users:manage"]),
+      userWith(["users:manage", "roles:read"]),
+    ]);
+    for (const id of [manager.userId, stronger.userId]) {
+      const { error, response } = await remove(manager, id);
+      expect(response.status).toBe(403);
+      expect(codes(error)).toEqual(["permission.denied"]);
+    }
+  });
+
+  it("users:manage가 없으면 사용자를 지우지 못한다", async () => {
+    const [reader, user] = await Promise.all([userWith(["users:read"]), newUser()]);
+    const { error, response } = await remove(reader, user.userId);
     expect(response.status).toBe(403);
     expect(codes(error)).toEqual(["permission.denied"]);
   });

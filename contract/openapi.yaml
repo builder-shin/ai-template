@@ -3815,6 +3815,92 @@ paths:
       security:
         - BearerAuth: []
       x-permission: users:manage
+    delete:
+      operationId: Users_delete
+      description: |-
+        관리자가 사용자를 탈퇴시킨다. DELETE /me와 같이 개인정보를 지우고 세션을 폐기하며 행은 status deleted로
+        남는다. 자기 자신, 나보다 권한이 큰 사용자는 403, 마지막 활성 admin은 422다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 204 No Content.
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '406':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '422':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '429':
+          description: Client error
+          headers:
+            Retry-After:
+              required: true
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '500':
+          description: Server error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '503':
+          description: Service unavailable.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+      tags:
+        - users
+      security:
+        - BearerAuth: []
+      x-permission: users:manage
   /health/live:
     get:
       operationId: Health_live

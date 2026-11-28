@@ -15,8 +15,9 @@ import { hashPassword } from "../../core/security.ts";
 import { ApiError } from "../../jsonapi/errors.ts";
 import type { MockState } from "../../state.ts";
 import type { Store } from "../../store.ts";
+import { removeUnreferenced } from "../files/service.ts";
 import { isAdminRole, MEMBER_ROLE } from "../roles/model.ts";
-import { assignRoles, rolesNamed, rolesOfUser } from "../roles/service.ts";
+import { assignRoles, clearRoles, rolesNamed, rolesOfUser } from "../roles/service.ts";
 import { LOCALES, type Locale, normalizeEmail, type UserRow } from "./model.ts";
 
 /** 이미 쓰는 이메일이다. */
@@ -127,6 +128,19 @@ export function onAccountClosed(closers: AccountCloser[], closer: AccountCloser)
 /** 등록된 처리(state.accountClosers)를 모두 부른다. */
 export function closeAccount(state: MockState, userId: string, closure: Closure): void {
   for (const closer of state.accountClosers) closer(state, userId, closure);
+}
+
+/** 탈퇴: 개인정보와 역할을 지우고 아바타를 정리하고 계정을 닫는다. 감사 로그는 부른 쪽이 행위자로 남긴다. */
+export function deleteAccount(state: MockState, user: UserRow): void {
+  user.email = null;
+  user.name = null;
+  user.passwordHash = null;
+  user.avatarId = null;
+  user.status = "deleted";
+  user.updatedAt = state.clock.now();
+  clearRoles(state.store, user.id);
+  removeUnreferenced(state, user.id);
+  closeAccount(state, user.id, "deleted");
 }
 
 /** 시스템 admin 역할을 가졌는가. */

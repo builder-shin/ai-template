@@ -21,7 +21,7 @@ import { requireMatchingId } from "../../jsonapi/validation.ts";
 import type { MockState } from "../../state.ts";
 import { rolesOfUser } from "../roles/service.ts";
 import { includedFor, requireUser, userResource } from "./documents.ts";
-import { createUser, listUsers, updateUser } from "./management.ts";
+import { createUser, deleteUser, listUsers, updateUser } from "./management.ts";
 import type { UserRow } from "./model.ts";
 import { deleteMe, updateMe } from "./profile.ts";
 
@@ -130,6 +130,11 @@ function managementRoutes(api: JsonApiRouter, config: MockConfig, state: MockSta
       ...(roles === undefined ? {} : { roleIds: roles.data.map((identifier) => identifier.id) }),
     });
     return render(userDocument(state, config, user, []));
+  });
+
+  api.route("Users_delete", { auth: "required" }, ({ c, principal, path }) => {
+    deleteUser(state, principal, clientOf(c), path.id);
+    return c.body(null, 204);
   });
 }
 

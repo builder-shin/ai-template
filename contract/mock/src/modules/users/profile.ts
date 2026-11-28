@@ -16,9 +16,8 @@ import { type Principal, requireRecentLogin } from "../../core/access.ts";
 import { type AuditRecord, recordAudit } from "../../core/audit.ts";
 import type { Client } from "../../core/client.ts";
 import type { MockState } from "../../state.ts";
-import { attachableFile, release, removeUnreferenced } from "../files/service.ts";
-import { clearRoles } from "../roles/service.ts";
-import { closeAccount, protectLastAdmin } from "./accounts.ts";
+import { attachableFile, release } from "../files/service.ts";
+import { deleteAccount, protectLastAdmin } from "./accounts.ts";
 import { requireUser } from "./documents.ts";
 import { meUpdated } from "./events.ts";
 import type { Locale, UserRow } from "./model.ts";
@@ -65,15 +64,7 @@ export function deleteMe(
   requireRecentLogin(actor, state.clock.now(), recentLoginSeconds);
   const user = requireUser(store, actor.userId);
   protectLastAdmin(store, user);
-  user.email = null;
-  user.name = null;
-  user.passwordHash = null;
-  user.avatarId = null;
-  user.status = "deleted";
-  user.updatedAt = state.clock.now();
-  clearRoles(store, user.id);
-  removeUnreferenced(state, user.id);
-  closeAccount(state, user.id, "deleted");
+  deleteAccount(state, user);
   const record: AuditRecord = {
     action: "user.deleted",
     actorId: user.id,

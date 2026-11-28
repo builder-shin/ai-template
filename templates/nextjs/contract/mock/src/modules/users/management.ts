@@ -14,6 +14,9 @@
  *   배열이면 역할이 없다(생략한 member는 권한 상승 검사를 하지 않는다). 만든 계정은 active이고 이메일이
  *   인증된 상태이며 인증 메일은 보내지 않는다. 이메일은 가입과 같이 정규화해 대소문자만 다른 이메일도
  *   중복이다. 감사 로그 user.created를 남긴다.
+ * - 삭제(DELETE /users/{id})의 막는 순서: 없는 사용자 404 → 탈퇴한 사용자 409 → 자기 자신 403(탈퇴는
+ *   DELETE /me) → 나보다 권한이 큰 사용자 403 → 마지막 활성 admin 422. 통과하면 DELETE /me와 같이
+ *   익명화하고 세션을 폐기하며 감사 로그 user.deleted를 관리자 행위로 남긴다(최근 로그인 검사는 없다).
  * - 역할이 바뀌면 감사 로그 user.roles_changed(더하고 뺀 역할 이름)를, 상태가 바뀌면 user.deactivated나
  *   user.reactivated를 남긴다. 비활성화하면 계정 닫기 처리(세션 폐기)를 부른다. 바뀐 항목을 me.updated로
  *   알리고 그 사용자의 연결을 다시 검사한다. 역할만 바꾸면 사용자 행은 그대로라 updatedAt도 그대로다.
@@ -41,6 +44,7 @@ import { emailTaken } from "../auth/accounts.ts";
 import {
   closeAccount,
   createAccount,
+  deleteAccount,
   EmailTakenError,
   localeFrom,
   protectLastAdmin,
@@ -242,4 +246,31 @@ export function createUser(
   };
   recordAudit(store, record, state.clock.now());
   return user;
+}
+
+/** 관리자가 사용자를 탈퇴시킨다. 행은 status deleted로 남는다. */
+export function deleteUser(
+  state: MockState,
+  actor: Principal,
+  client: Client,
+  userId: string,
+): void {
+  const { store } = state;
+  const user = requireUser(store, userId);
+  if (user.status === "deleted") {
+    throw new ApiError(409, "resource.conflict", `User ${userId} has left and cannot be changed.`);
+  }
+  if (user.id === actor.userId) throw denied("You cannot delete yourself. Leave with DELETE /me.");
+  if (!within(effectivePermissions(store, user.id), actor.permissions)) {
+    throw denied("You cannot delete a user who has permissions you do not have.");
+  }
+  protectLastAdmin(store, user);
+  deleteAccount(state, user);
+  const record: AuditRecord = {
+    action: "user.deleted",
+    actorId: actor.userId,
+    ipAddress: client.ip,
+    target: { type: "users", id: user.id },
+  };
+  recordAudit(store, record, state.clock.now());
 }
