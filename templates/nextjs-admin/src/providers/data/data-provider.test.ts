@@ -32,7 +32,10 @@ const collection = (ids: string[], total = ids.length) => ({
 const translate = (key: string, options?: Record<string, unknown>) =>
   `${key}${options && Object.keys(options).length ? JSON.stringify(options) : ""}`;
 
-function setup(respond: (url: URL, init: RequestInit) => Response, locale = "ko") {
+function setup(
+  respond: (url: URL, init: RequestInit) => Response | Promise<Response>,
+  locale = "ko",
+) {
   const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
     Promise.resolve(respond(new URL(String(input), "http://admin.test"), init ?? {})),
   );
@@ -81,6 +84,69 @@ describe("dataProvider", () => {
       ],
       total: 42,
     });
+  });
+
+  it("getList는 perPage가 100을 넘으면 100개 페이지를 차례로 읽어 잇는다", async () => {
+    const all = Array.from({ length: 1030 }, (_, index) => `p${index}`);
+    const { provider, calls } = setup((url) => {
+      const number = Number(url.searchParams.get("page[number]"));
+      const size = Number(url.searchParams.get("page[size]"));
+      return json(200, collection(all.slice((number - 1) * size, number * size), all.length));
+    });
+    const list = (page: number, perPage: number) =>
+      provider.getList("posts", {
+        pagination: { page, perPage },
+        sort: { field: "createdAt", order: "DESC" },
+        filter: {},
+      });
+    const pages = () =>
+      calls().map((url) => [
+        url.searchParams.get("page[number]"),
+        url.searchParams.get("page[size]"),
+      ]);
+
+    const first = await list(1, 250);
+    expect(first.total).toBe(1030);
+    expect(first.data.map((record) => record.id)).toEqual(all.slice(0, 250));
+    expect(pages()).toEqual([
+      ["1", "100"],
+      ["2", "100"],
+      ["3", "100"],
+    ]);
+
+    const second = await list(2, 250);
+    expect(second.data.map((record) => record.id)).toEqual(all.slice(250, 500));
+    expect(pages().slice(3)).toEqual([
+      ["3", "100"],
+      ["4", "100"],
+      ["5", "100"],
+    ]);
+
+    const exported = await list(1, 1000);
+    expect(exported.data).toHaveLength(1000);
+    const tail = await list(2, 1000);
+    expect(tail.data.map((record) => record.id)).toEqual(all.slice(1000));
+    expect(pages().slice(-2)).toEqual([
+      ["10", "100"],
+      ["11", "100"],
+    ]);
+  });
+
+  it("URLSearchParams.size가 없는 브라우저에서도 쿼리를 보낸다", async () => {
+    const size = vi
+      .spyOn(URLSearchParams.prototype, "size", "get")
+      .mockReturnValue(undefined as unknown as number);
+    try {
+      const { provider, calls } = setup(() => json(200, collection([])));
+      await provider.getList("posts", {
+        pagination: { page: 1, perPage: 5 },
+        sort: { field: "title", order: "ASC" },
+        filter: {},
+      });
+      expect(calls()[0]!.search).toBe("?page%5Bnumber%5D=1&page%5Bsize%5D=5&sort=title");
+    } finally {
+      size.mockRestore();
+    }
   });
 
   it("getOne은 id를 인코딩해 단건을 읽는다", async () => {
@@ -177,9 +243,11 @@ describe("dataProvider", () => {
 
   it("updateMany·deleteMany는 한 건씩 차례로 부르고 첫 실패에서 멈춘다", async () => {
     let active = 0;
-    const { provider, calls } = setup((url) => {
+    let maxActive = 0;
+    const { provider, calls } = setup(async (url) => {
       active += 1;
-      expect(active).toBe(1);
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
       active -= 1;
       if (url.pathname.endsWith("/bad"))
         return json(404, { errors: [{ status: "404", code: "resource.not_found", title: "x" }] });
@@ -199,6 +267,7 @@ describe("dataProvider", () => {
       "/bff/api/posts/a",
       "/bff/api/posts/bad",
     ]);
+    expect(maxActive).toBe(1);
   });
 
   it("검증 오류는 필드 오류로, 나머지는 번역한 메시지로 던진다", async () => {

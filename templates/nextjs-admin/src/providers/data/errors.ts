@@ -19,8 +19,13 @@ export function toHttpError(
     const params = error.meta?.params;
     return translate(`errors.${error.code}`, params && typeof params === "object" ? params : {});
   };
+  // ra-core는 body.errors를 폼 필드 오류로 읽으므로 JSON:API 배열(규격에 맞지 않는 것 포함)은 남기지 않는다.
+  const rest =
+    body !== null && typeof body === "object" && !Array.isArray(body)
+      ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== "errors"))
+      : body;
   const first = list[0];
-  if (!first) return new HttpError(translate("ra.notification.http_error"), status, body);
+  if (!first) return new HttpError(translate("ra.notification.http_error"), status, rest);
 
   const fields: Record<string, string> = {};
   for (const error of list) {
@@ -34,11 +39,9 @@ export function toHttpError(
         : undefined;
     if (key && !(key in fields)) fields[key] = message(error);
   }
-  // ra-core는 body.errors를 폼 필드 오류로 읽으므로 JSON:API 배열은 남기지 않는다.
-  const { errors: _errors, ...rest } = body as Record<string, unknown>;
   return new HttpError(
     message(first),
     status,
-    Object.keys(fields).length ? { ...rest, errors: fields } : rest,
+    Object.keys(fields).length ? { ...(rest as object), errors: fields } : rest,
   );
 }

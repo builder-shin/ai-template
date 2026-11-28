@@ -32,4 +32,16 @@ describe("toHttpError", () => {
       unknownId: "t:errors.validation.invalid",
     });
   });
+
+  it("code가 없는 errors 배열은 필드 오류로 남기지 않는다", () => {
+    const error = toHttpError(
+      500,
+      { errors: [{ title: "boom" }], meta: { id: 1 } },
+      translate,
+      users,
+    );
+    expect(error.message).toBe("t:ra.notification.http_error");
+    expect(error.body).toEqual({ meta: { id: 1 } });
+    expect(toHttpError(502, "<html>", translate, users).body).toBe("<html>");
+  });
 });

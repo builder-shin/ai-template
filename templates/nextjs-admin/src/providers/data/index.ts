@@ -11,8 +11,8 @@ type CollectionDocument = { data: JsonApiResource[]; meta: { page: { total: numb
 type ResourceDocument = { data: JsonApiResource };
 
 const mediaType = "application/vnd.api+json";
-/** 계약의 filter[id]와 page[size] 최대값 */
-const idChunk = 100;
+/** 계약의 filter[id] 개수와 page[size]의 최대값 */
+const contractMax = 100;
 
 export interface DataProviderOptions {
   declarations: readonly ResourceDeclaration[];
@@ -42,8 +42,9 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     document?: unknown,
   ): Promise<T | null> {
     const path = id === undefined ? "" : `/${encodeURIComponent(String(id))}`;
-    const search = query?.size ? `?${query}` : "";
-    const response = await send(`/bff/api/${declaration.name}${path}${search}`, {
+    // URLSearchParams.size가 없는 브라우저(Safari 16.4 이전 등)도 있어 문자열로 확인한다.
+    const search = query ? String(query) : "";
+    const response = await send(`/bff/api/${declaration.name}${path}${search && `?${search}`}`, {
       method,
       credentials: "same-origin",
       headers: { Accept: mediaType, "Content-Type": mediaType, "Accept-Language": locale() },
@@ -64,13 +65,35 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     declaration: ResourceDeclaration,
     params: Parameters<typeof listQuery>[1],
   ): Promise<{ data: ResultRecord[]; total: number }> => {
-    const document = await request<CollectionDocument>(
-      declaration,
-      "GET",
-      undefined,
-      listQuery(declaration, params),
-    );
-    return { data: document!.data.map(toRecord), total: document!.meta.page.total };
+    const page = async (query: typeof params) =>
+      (await request<CollectionDocument>(
+        declaration,
+        "GET",
+        undefined,
+        listQuery(declaration, query),
+      ))!;
+    const { pagination } = params;
+    if (!pagination || pagination.perPage <= contractMax) {
+      const document = await page(params);
+      return { data: document.data.map(toRecord), total: document.meta.page.total };
+    }
+    // 계약 page[size]는 최대 100이다. 내보내기 등 큰 perPage는 100개 페이지를 차례로 읽어 자른다.
+    const offset = (pagination.page - 1) * pagination.perPage;
+    const first = Math.floor(offset / contractMax) + 1;
+    const last = Math.ceil((offset + pagination.perPage) / contractMax);
+    const rows: JsonApiResource[] = [];
+    let total = 0;
+    for (let number = first; number <= last; number += 1) {
+      const document = await page({
+        ...params,
+        pagination: { page: number, perPage: contractMax },
+      });
+      total = document.meta.page.total;
+      rows.push(...document.data);
+      if (document.data.length < contractMax) break;
+    }
+    const skip = offset - (first - 1) * contractMax;
+    return { data: rows.slice(skip, skip + pagination.perPage).map(toRecord), total };
   };
   const getOne = async (
     declaration: ResourceDeclaration,
@@ -89,8 +112,8 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
         return { data: results.map((result) => result.data) };
       }
       const chunks: Identifier[][] = [];
-      for (let index = 0; index < params.ids.length; index += idChunk)
-        chunks.push(params.ids.slice(index, index + idChunk));
+      for (let index = 0; index < params.ids.length; index += contractMax)
+        chunks.push(params.ids.slice(index, index + contractMax));
       const results = await Promise.all(
         chunks.map((ids) =>
           getList(declaration, {
