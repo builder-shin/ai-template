@@ -51,7 +51,18 @@
       "name": "Role |||| Roles",
       "fields": {
         "name": "Name",
+        "description": "Description",
+        "permissions": "Permissions",
+        "isSystem": "System role",
         "createdAt": "Created"
+      }
+    },
+    "permissions": {
+      "name": "Permission |||| Permissions",
+      "fields": {
+        "id": "Code",
+        "group": "Group",
+        "description": "Description"
       }
     },
     "files": {

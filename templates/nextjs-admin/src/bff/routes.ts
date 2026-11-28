@@ -7,10 +7,13 @@ type Method = "GET" | "POST" | "PATCH" | "DELETE";
 export const proxyRoutes = {
   "/files": ["POST"],
   "/files/{id}": ["GET", "PATCH"],
+  "/permissions": ["GET"],
+  "/permissions/{id}": ["GET"],
   "/posts": ["GET", "POST"],
   "/posts/{id}": ["GET", "PATCH", "DELETE"],
   "/realtime-tickets": ["POST"],
-  "/roles": ["GET"],
+  "/roles": ["GET", "POST"],
+  "/roles/{id}": ["GET", "PATCH", "DELETE"],
   "/users": ["GET", "POST"],
   "/users/{id}": ["GET", "PATCH", "DELETE"],
 } as const satisfies { readonly [P in keyof ApiPaths]?: readonly Method[] };

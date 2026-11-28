@@ -11,7 +11,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ```
 
 - 브라우저는 백엔드 API를 직접 부르지 않는다. ra-core의 dataProvider(`src/providers/data`)는 JSON:API 문서를 `/bff/api/*`로, authProvider(`src/providers/auth.ts`)는 로그인·로그아웃·현재 계정을 `/bff/session`으로 보낸다.
-- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다. M2 Task 10이 업로드용 `/files`(POST)·`/files/{id}`(GET·PATCH)를, Task 21이 `/users`(GET·POST)·`/users/{id}`(GET·PATCH·DELETE)와 역할 참조용 `/roles`(GET)를 더한다.
+- `/bff/api/[...path]`는 `src/bff/routes.ts`의 `proxyRoutes`에 있는 경로·메서드만 전달한다. 목록 밖 경로는 404, 메서드는 405와 `Allow`다. 점 구간·`%`·빈 구간은 404다. M1은 `/posts`(GET·POST), `/posts/{id}`(GET·PATCH·DELETE), `/users`(GET), `/users/{id}`(GET)만 연다. M2 Task 10이 업로드용 `/files`(POST)·`/files/{id}`(GET·PATCH)를, Task 21이 `/users`(GET·POST)·`/users/{id}`(GET·PATCH·DELETE)와 역할 참조용 `/roles`(GET)를 더한다. Task 22가 `/roles`(GET·POST)·`/roles/{id}`(GET·PATCH·DELETE)와 읽기 전용 `/permissions`·`/permissions/{id}`(GET)로 넓힌다.
 - 전달할 때 헤더를 새로 만든다. 브라우저의 Cookie·Authorization·전달 헤더는 옮기지 않는다. `Accept-Language`는 첫 태그가 `en`으로 시작하면 `en`, 아니면 `ko`로 정해 넘기고(`src/bff/locale.ts`) `traceparent`를 새로 붙인다. 응답은 `Content-Type`·`Retry-After`·`Location`만 돌려주고 `Cache-Control: no-store`를 단다.
 - 파일 업로드는 dataProvider의 `create`·`update`·`updateMany`가 맡는다(`src/providers/data/upload.ts`). `type: "files"`인 to-one 관계 값이 `{ rawFile }`이면 `POST /bff/api/files` → `meta.upload.url`에 브라우저가 직접 `PUT`(헤더 그대로, 쿠키 없음) → `PATCH /bff/api/files/{id}`(`status: "ready"`) 뒤 그 id로 바꾼다. 어느 단계든 실패하면 리소스 요청을 보내지 않고 `HttpError`를 던진다. 문구는 dataProvider와 같은 `toHttpError`로 번역하고 `meta.params`(예: `file.too_large`의 `max`)를 채운다. files 필드 오류는 리소스 폼 필드가 아니라 `body`에 싣지 않는다. 스토리지 PUT의 401·403(서명 만료 등)은 세션과 무관하므로 상태 0으로 바꿔 `checkError`가 로그아웃하지 않게 한다. 여러 파일 관계(`many`)의 새 파일은 보내지 않고 오류를 던진다(D8은 to-one만 올린다). 리소스 `meta`는 `record.meta`로 남아 화면이 `meta.downloadUrl`을 쓴다.
 - §7.4 예외: `files` 선언은 id 필터가 없다. 계약 `filter[id]`가 `files:read`를 요구하므로 커버 참조의 `getMany`는 `/files/{id}`를 병렬로 부른다.
@@ -43,8 +43,8 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언한다. 선언은 이름, 허용 정렬, ra 필터 키→계약 필터 키, 관계, 쓰기 필드, 동작별 권한 코드를 갖는다. 선언에 없는 정렬·필터 키는 보내지 않는다.
 - 쓰기 필드는 `writable`(생성·수정 공통)과 선택 키 `createOnly`·`updateOnly`로 나눈다(D9). `create`는 `writable`+`createOnly`, `update`·`updateMany`는 `writable`+`updateOnly`만 보낸다. users는 생성에 `email`·`password`·`name`·`locale`, 수정에 `status`, 둘 다 `roleIds`다. 그래서 비밀번호는 PATCH로 나가지 않는다. `resources.test.ts`가 POST·PATCH 계약 본문과 대조한다.
 - to-one 관계 `author`는 `authorId`로, to-many는 단수+`Ids`(`roles`→`roleIds`)로 펼친다. 쓰기 필드에 있는 관계 키만 `relationships`로 보낸다. `update`는 `previousData`와 비교해 바뀐 값만 보낸다. `updateMany`·`deleteMany`는 한 건씩 차례로 부르고 첫 실패에서 멈춘다.
-- 등록 형식(D10): `src/resources/index.ts`가 `declarations`(dataProvider·authProvider용)와 `resources: ResourceProps[]`를 낸다. `src/app/admin-app.tsx`는 `resources.map((r) => <Resource key={r.name} {...r} />)`이다. 새 리소스는 `index.ts` 하나만 고친다. 화면 없는 참조 전용 roles(`recordRepresentation: "name"`)·files는 Task 22·23이 화면을 더할 때까지 `index.ts`에 둔다.
-- 서버가 거절할 수 있는 삭제(users의 자기 자신 403 `permission.denied`, 마지막 관리자 422 `role.last_admin_protected`)는 `DeleteButton mutationMode="pessimistic"`의 확인 대화상자로 응답을 기다리고 일괄 삭제를 두지 않는다(D11). 거절하면 오류 알림을 보이고 행은 그대로다. users 편집 저장도 pessimistic이다. users 생성은 역할을 고르지 않으면(빈 배열 포함) `relationships`를 빼 계약 기본값 member를 받는다.
+- 등록 형식(D10): `src/resources/index.ts`가 `declarations`(dataProvider·authProvider용)와 `resources: ResourceProps[]`를 낸다. `src/app/admin-app.tsx`는 `resources.map((r) => <Resource key={r.name} {...r} />)`이다. 새 리소스는 `index.ts` 하나만 고친다. 화면 없는 참조 전용 files는 Task 23이 화면을 더할 때까지 `index.ts`에 둔다.
+- 서버가 거절할 수 있는 삭제(users의 자기 자신 403 `permission.denied`, 마지막 관리자 422 `role.last_admin_protected`)는 `DeleteButton mutationMode="pessimistic"`의 확인 대화상자로 응답을 기다리고 일괄 삭제를 두지 않는다(D11). 거절하면 오류 알림을 보이고 행은 그대로다. users 편집 저장도 pessimistic이다. 시스템 역할(`isSystem`, 422 `role.system_role_protected`)은 편집 화면에 `DeleteButton`을 그리지 않는다. roles 편집 저장도 권한 상승 403·시스템 역할 이름 422를 기다리도록 pessimistic이다. roles의 `permissions`는 관계가 아니라 권한 코드 배열 속성이라(D18) `ReferenceArrayInput reference="permissions"`와 `CheckboxGroupInput`이 그대로 쓴다. users 생성은 역할을 고르지 않으면(빈 배열 포함) `relationships`를 빼 계약 기본값 member를 받는다.
 - URL에는 로케일 접두사가 없다. 로케일은 ra-core store `locale`이며 기본 ko다. 앱 카탈로그 `messages/{ko,en}.json`은 polyglot(`%{x}`) 형식이다. 공유 카탈로그(ICU `{x}`)는 i18nProvider가 불러올 때 바꾼다.
 - 라우터는 ra-core 기본 HashRouter 대신 `BrowserRouter`다. `[[...rest]]` 페이지가 모든 경로를 받는다.
 
@@ -404,7 +404,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
-- E2E 15개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+- E2E 17개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개·역할 2개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
 
 ## 실행과 이미지
 

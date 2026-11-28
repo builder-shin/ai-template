@@ -1,6 +1,8 @@
 import type { ResourceProps } from "@/admin";
 import { defineResource, type ResourceDeclaration } from "@/providers/resource";
+import { permissions, permissionsDeclaration } from "./permissions";
 import { posts, postsDeclaration } from "./posts";
+import { roles, rolesDeclaration } from "./roles";
 import { users, usersDeclaration } from "./users";
 
 // 글 커버 이미지의 참조 전용 files다. 화면과 src/resources/files는 Task 23이 더한다.
@@ -14,20 +16,12 @@ const filesDeclaration = defineResource({
   access: {},
 });
 
-// 사용자 역할의 참조 전용 roles다. 화면과 src/resources/roles는 Task 22가 더한다.
-const rolesDeclaration = defineResource({
-  name: "roles",
-  sort: ["name", "createdAt"],
-  filters: { q: "q", id: "id" },
-  writable: [],
-  access: { list: ["roles:read"], show: ["roles:read"] },
-});
-
 /** dataProvider·authProvider가 읽는 선언. 새 리소스는 여기와 resources에 하나씩 더한다(D10). */
 export const declarations: ResourceDeclaration[] = [
   postsDeclaration,
   usersDeclaration,
   rolesDeclaration,
+  permissionsDeclaration,
   filesDeclaration,
 ];
 
@@ -35,6 +29,7 @@ export const declarations: ResourceDeclaration[] = [
 export const resources: ResourceProps[] = [
   posts,
   users,
-  { name: "roles", recordRepresentation: "name" },
+  roles,
+  permissions,
   { name: "files", recordRepresentation: "filename" },
 ];
