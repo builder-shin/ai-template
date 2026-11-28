@@ -62,7 +62,13 @@ export function ListView<RecordType extends RaRecord = RaRecord>({
 
   return (
     <VStack className={["list-page", className].filter(Boolean).join(" ")} gap={3}>
-      {title !== false && <Title title={title} {...(defaultTitle ? { defaultTitle } : {})} />}
+      {title !== false && (
+        <Title
+          title={title}
+          {...(defaultTitle ? { defaultTitle } : {})}
+          preferenceKey={`${listContext.resource}.list.title`}
+        />
+      )}
       {/* react-admin처럼 aside는 목록 옆이다(Show·Edit View와 같은 HStack). */}
       <HStack gap={2} vAlign="start">
         <VStack className="RaList-main" gap={2} width="100%">

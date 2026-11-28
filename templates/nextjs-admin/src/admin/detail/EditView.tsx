@@ -41,7 +41,13 @@ export function EditView<RecordType extends RaRecord = RaRecord>({
   if (!record && isPending && emptyWhileLoading && !showError) return null;
   return (
     <VStack className={["edit-page", className].filter(Boolean).join(" ")} gap={2}>
-      {title !== false && <Title title={title} {...(defaultTitle ? { defaultTitle } : {})} />}
+      {title !== false && (
+        <Title
+          title={title}
+          {...(defaultTitle ? { defaultTitle } : {})}
+          preferenceKey={`${editContext.resource}.edit.title`}
+        />
+      )}
       {finalActions}
       <HStack gap={2} vAlign="start">
         <Card width="100%">

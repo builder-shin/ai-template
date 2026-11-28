@@ -58,7 +58,7 @@ export function FieldToggle({
             endContent: (
               <HStack gap={0.5}>
                 <IconButton
-                  label={translate("ra.action.move_up")}
+                  label={`${translate("ra.action.move_up")} (${text})`}
                   icon={<Icon icon="ra:up" />}
                   variant="ghost"
                   size="sm"
@@ -66,7 +66,7 @@ export function FieldToggle({
                   onClick={() => moveTo(order[position - 1])}
                 />
                 <IconButton
-                  label={translate("ra.action.move_down")}
+                  label={`${translate("ra.action.move_down")} (${text})`}
                   icon={<Icon icon="ra:down" />}
                   variant="ghost"
                   size="sm"

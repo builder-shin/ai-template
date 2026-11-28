@@ -25,7 +25,13 @@ export function CreateView({
   const { defaultTitle } = createContext;
   return (
     <VStack className={["create-page", className].filter(Boolean).join(" ")} gap={2}>
-      {title !== false && <Title title={title} {...(defaultTitle ? { defaultTitle } : {})} />}
+      {title !== false && (
+        <Title
+          title={title}
+          {...(defaultTitle ? { defaultTitle } : {})}
+          preferenceKey={`${createContext.resource}.create.title`}
+        />
+      )}
       {actions}
       <HStack gap={2} vAlign="start">
         <Card width="100%">{render ? render(createContext) : children}</Card>

@@ -41,7 +41,13 @@ export function ShowView<RecordType extends RaRecord = RaRecord>({
   if (!record && isPending && emptyWhileLoading && !showError) return null;
   return (
     <VStack className={["show-page", className].filter(Boolean).join(" ")} gap={2}>
-      {title !== false && <Title title={title} {...(defaultTitle ? { defaultTitle } : {})} />}
+      {title !== false && (
+        <Title
+          title={title}
+          {...(defaultTitle ? { defaultTitle } : {})}
+          preferenceKey={`${showContext.resource}.show.title`}
+        />
+      )}
       {finalActions !== false && finalActions}
       <HStack gap={2} vAlign="start">
         <Card width="100%">{showError ? error : render ? render(showContext) : children}</Card>

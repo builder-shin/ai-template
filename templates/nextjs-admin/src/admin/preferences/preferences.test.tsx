@@ -145,9 +145,14 @@ it("FieldsSelector의 위·아래 버튼과 끌기 손잡이 키보드로 입력
       .map((box) => box.getAttribute("name"));
   expect(labels()).toEqual(["title", "author"]);
 
-  await user.click(inDrawer.getAllByRole("button", { name: "아래로 이동", hidden: true })[0]!);
+  await user.click(inDrawer.getByRole("button", { name: "아래로 이동 (제목)", hidden: true }));
   await waitFor(() => expect(labels()).toEqual(["author", "title"]));
   expect(store.getItem("preferences.posts.simpleForm.inputs")).toEqual(["1", "0"]);
+
+  await user.click(inDrawer.getByRole("button", { name: "위로 이동 (제목)", hidden: true }));
+  await waitFor(() => expect(labels()).toEqual(["title", "author"]));
+  await user.click(inDrawer.getByRole("button", { name: "아래로 이동 (제목)", hidden: true }));
+  await waitFor(() => expect(labels()).toEqual(["author", "title"]));
 
   const [handle] = inDrawer.getAllByRole("button", { name: /순서 바꾸기/, hidden: true });
   await user.click(handle!);
