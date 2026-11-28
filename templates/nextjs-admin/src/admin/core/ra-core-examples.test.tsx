@@ -29,6 +29,7 @@ import {
   RecordContextProvider,
   RecordRepresentation,
   RecordsIterator,
+  ReferenceArrayField,
   Resource,
   SaveButton,
   SearchInput,
@@ -396,31 +397,47 @@ it("Translate 문서 예제: 번역이 없으면 자식 문구를 보이고 누�
   );
 });
 
-it("WithListContext 문서 예제: 목록 문맥의 태그 이름을 render로 그린다", async () => {
-  // ReferenceArrayField(Task 6)가 아직 없어 tags 목록 문맥에서 바로 쓴다. MUI Chip·Stack은 뺐다.
-  const TagList = () => (
+it("WithListContext 문서 예제: ReferenceArrayField의 태그 이름을 render로 그린다", async () => {
+  // MUI Chip·Stack·Typography는 기본 요소다.
+  const BookList = () => (
     <List>
-      <WithListContext
-        loading={<p>Loading tags...</p>}
-        error={<p>Error while loading tags</p>}
-        empty={<p>No associated tags</p>}
-        render={({ data }) => (
-          <ul>
-            {data?.map((tag) => (
-              <li key={tag.id}>{tag.name}</li>
-            ))}
-          </ul>
-        )}
-      />
+      <DataTable>
+        <DataTable.Col source="id" />
+        <DataTable.Col source="title" />
+        <DataTable.Col source="tag_ids" label="Tags">
+          <ReferenceArrayField reference="tags" source="tag_ids">
+            <WithListContext
+              loading={<p>Loading tags...</p>}
+              error={<p>Error while loading tags</p>}
+              empty={<p>No associated tags</p>}
+              render={({ data }) => (
+                <ul>
+                  {data?.map((tag) => (
+                    <li key={tag.id}>{tag.name}</li>
+                  ))}
+                </ul>
+              )}
+            />
+          </ReferenceArrayField>
+        </DataTable.Col>
+      </DataTable>
     </List>
   );
-  renderAdminApp(<Resource name="tags" list={TagList} />, {
-    dataProvider: memoryDataProvider(db()),
-    path: "/tags",
+  const books = {
+    ...db(),
+    books: [
+      { id: 1, title: "Dune", tag_ids: [1, 2] },
+      { id: 2, title: "Emma", tag_ids: [] },
+    ],
+  };
+  renderAdminApp(<Resource name="books" list={BookList} />, {
+    dataProvider: memoryDataProvider(books),
+    path: "/books",
   });
 
   expect(await screen.findByText("tech")).toBeTruthy();
   expect(screen.getByText("news")).toBeTruthy();
+  expect(await screen.findByText("No associated tags")).toBeTruthy();
 });
 
 it("WithPermissions 문서 예제: getPermissions 결과를 component에 넘긴다", async () => {

@@ -61,14 +61,20 @@ export function ReferenceField<
   );
 }
 
-interface ReferenceFieldViewProps {
+export interface ReferenceFieldViewProps {
   children?: ReactNode;
   render?: ((context: UseReferenceFieldControllerResult) => ReactNode) | undefined;
   reference: string;
   className?: string | undefined;
 }
 
-function ReferenceFieldView({ children, render, reference, className }: ReferenceFieldViewProps) {
+/** ReferenceField·ReferenceOneField의 화면: 링크, 대기 스피너, 오류 아이콘이다. */
+export function ReferenceFieldView({
+  children,
+  render,
+  reference,
+  className,
+}: ReferenceFieldViewProps) {
   const context = useReferenceFieldContext();
   const { error, link, isLoading, referenceRecord } = context;
   const getRecordRepresentation = useGetRecordRepresentation(reference);

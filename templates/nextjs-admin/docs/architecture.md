@@ -195,6 +195,20 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | ImageField     | `img` 대신 Astryx `Thumbnail src alt`다. `title` 속성이 없다                                                                                          |
 | LinearProgress | `timeout` 전에는 높이를 잡는 빈 `span` 대신 아무것도 그리지 않는다. 막대는 Astryx `ProgressBar isIndeterminate`이고 접근 이름은 `ra.page.loading`이다 |
 
+### 참조·반복 필드(M2 Task 6)
+
+- `offline` prop은 받지만 기본값이 없다. react-admin의 기본 `<Offline variant="inline" />`는 Task 18에서 생긴다. 그때까지 요청이 멈추면(offline) 아무것도 그리지 않는다.
+- `ReferenceManyCount`·`Count`의 `link`는 `?filter=`에 JSON을 `encodeURIComponent`로 넣은 문자열 href다. react-admin은 react-router `to={{ pathname, search }}`다. 목록이 읽는 필터 값은 같다.
+
+| 부품                         | 다른 점                                                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SingleFieldList              | MUI Stack 대신 `HStack gap wrap`이다. `direction`·Stack props가 없고 `gap`은 Astryx 간격 단계다. 기본 자식은 MUI Chip 대신 레코드 대표 문구의 Astryx `Token size="sm"`이다 |
+| ReferenceArrayField          | 루트는 MUI 블록 `span` 대신 `VStack gap={1}`이다. `sx`가 없다                                                                                                              |
+| ReferenceManyCount           | MUI Typography 대신 `Text hasTabularNumbers`다. 대기는 `Spinner size="sm"`, 오류는 Astryx `error` 아이콘이다. Typography props가 없다                                      |
+| Count                        | MUI Typography·Link props가 없고 `className`만 받는다. 숫자는 `Text hasTabularNumbers`다                                                                                   |
+| TranslatableFields           | MUI AppBar·Tabs 대신 Astryx `TabList role="tablist"`와 `Tab`이다. 내부 `TranslatableFieldsTabs`의 `TabsProps`가 없다                                                       |
+| TranslatableFieldsTabContent | Astryx 스택의 `display`가 `hidden` 속성을 덮어서, 고르지 않은 로케일의 패널은 숨기는 대신 그리지 않는다                                                                    |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.

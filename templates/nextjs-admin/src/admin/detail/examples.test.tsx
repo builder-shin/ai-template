@@ -20,6 +20,7 @@ import {
   List,
   ListButton,
   NumberField,
+  ReferenceManyField,
   required,
   Resource,
   RichTextField,
@@ -59,7 +60,9 @@ const db = () => ({
       published_at: "2026-02-03T00:00:00Z",
     },
   ],
-  comments: [{ id: 1, body: "Nice post", author: { name: "Ann" } }],
+  comments: [
+    { id: 1, body: "Nice post", author: { name: "Ann" }, post_id: 1, created_at: "2026-01-03" },
+  ],
   books: [{ id: 1, title: "Dune" }],
 });
 
@@ -187,6 +190,15 @@ it("Edit 문서 예제: 레코드 값을 폼에 채우고 id 입력은 끈다", 
         <TextInput disabled label="Id" source="id" />
         <TextInput source="title" validate={required()} />
         <TextInput multiline source="teaser" validate={required()} />
+        <ReferenceManyField label="Comments" reference="comments" target="post_id">
+          <DataTable>
+            <DataTable.Col source="body" />
+            <DataTable.Col source="created_at" field={DateField} />
+            <DataTable.Col>
+              <EditButton />
+            </DataTable.Col>
+          </DataTable>
+        </ReferenceManyField>
       </SimpleForm>
     </Edit>
   );
@@ -196,6 +208,8 @@ it("Edit 문서 예제: 레코드 값을 폼에 채우고 id 입력은 끈다", 
   expect(screen.getByDisplayValue("First teaser")).toBeTruthy();
   // Astryx TextInput은 native disabled 대신 aria-disabled와 readonly를 단다.
   expect(screen.getByRole("textbox", { name: "Id" }).getAttribute("aria-disabled")).toBe("true");
+  expect(await screen.findByText("Nice post")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "수정" }).getAttribute("href")).toBe("/comments/1");
 });
 
 it("EditButton 문서 예제: 보기 화면 툴바에 수정 링크를 둔다", async () => {

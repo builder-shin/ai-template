@@ -9,6 +9,7 @@ import {
   type AdminProps,
   type AuthProvider,
   type DataProvider,
+  type GetListParams,
   type I18nProvider,
   type RaRecord,
 } from "@/admin";
@@ -78,19 +79,26 @@ export function memoryDataProvider(db: Record<string, RaRecord[]>): DataProvider
         .map((r) => Number(r.id))
         .filter(Number.isFinite),
     ) + 1;
+  const list = (source: RaRecord[], { filter = {}, sort, pagination }: Partial<GetListParams>) => {
+    const data = source.filter((r) => matches(r, filter));
+    if (sort?.field) {
+      const sign = sort.order === "DESC" ? -1 : 1;
+      data.sort((a, b) => sign * compare(a[sort.field], b[sort.field]));
+    }
+    const { page, perPage } = pagination ?? { page: 1, perPage: 10 };
+    return {
+      data: data.slice((page - 1) * perPage, page * perPage).map(copy),
+      total: data.length,
+    } as never;
+  };
   return testDataProvider({
-    getList: async (resource, { filter = {}, sort, pagination = { page: 1, perPage: 10 } }) => {
-      const data = rows(resource).filter((r) => matches(r, filter));
-      if (sort?.field) {
-        const sign = sort.order === "DESC" ? -1 : 1;
-        data.sort((a, b) => sign * compare(a[sort.field], b[sort.field]));
-      }
-      const { page, perPage } = pagination;
-      return {
-        data: data.slice((page - 1) * perPage, page * perPage).map(copy),
-        total: data.length,
-      } as never;
-    },
+    getList: async (resource, params) => list(rows(resource), params),
+    // target은 부분 일치가 아니라 같은 id다.
+    getManyReference: async (resource, { target, id, ...params }) =>
+      list(
+        rows(resource).filter((r) => sameId(r[target], id)),
+        params,
+      ),
     getOne: async (resource, { id }) => {
       const record = find(resource, id);
       if (!record) throw new Error(`${resource} ${String(id)} not found`);
