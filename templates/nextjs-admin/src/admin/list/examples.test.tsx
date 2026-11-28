@@ -6,20 +6,32 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { memoryDataProvider, renderAdminApp } from "../../../scripts/test/admin-render";
 import {
+  AutocompleteInput,
   BooleanField,
   CreateButton,
   DataTable,
   DateField,
   EditButton,
+  Filter,
   FilterButton,
   FilterForm,
+  FilterList,
+  FilterListItem,
+  FilterListSection,
+  FilterLiveForm,
+  FilterLiveSearch,
+  InfiniteList,
+  InfinitePagination,
   List,
   ListBase,
   Pagination,
   ReferenceField,
+  ReferenceInput,
   Resource,
   SearchInput,
+  SimpleList,
   TextInput,
+  useListContext,
   type RaRecord,
 } from "..";
 
@@ -191,4 +203,290 @@ it("Pagination 문서 예제: rowsPerPageOptions로 준 쪽 크기를 고를 수
   await user.click(await screen.findByRole("option", { name: /25/, hidden: true }));
 
   expect(await screen.findByText("1-25 / 30")).toBeTruthy();
+});
+
+it("SimpleList 문서 예제: 세 줄 문구를 보이고 rowClick 함수로 편집·상세를 고른다", async () => {
+  // rowSx(MUI sx)는 받지 않아 뺐다.
+  const PostList = () => (
+    <List>
+      <SimpleList
+        primaryText={(record) => record.title}
+        secondaryText={(record) => `${record.views} views`}
+        tertiaryText={(record) => new Date(record.published_at).toLocaleDateString()}
+        rowClick={(_id, _resource, record) => (record.canEdit ? "edit" : "show")}
+      />
+    </List>
+  );
+  renderAdminApp(
+    <Resource
+      name="posts"
+      list={PostList}
+      edit={() => <p>edit page</p>}
+      show={() => <p>show page</p>}
+    />,
+    {
+      dataProvider: memoryDataProvider({
+        posts: posts().map((post, i) => ({ ...post, views: (i + 1) * 100, canEdit: i === 0 })),
+      }),
+      path: "/posts",
+    },
+  );
+
+  expect(await screen.findByText("Hello")).toBeTruthy();
+  expect(screen.getByText("200 views")).toBeTruthy();
+  const date = new Date("2026-01-02T00:00:00Z").toLocaleDateString();
+  expect(screen.getAllByText(date)).toHaveLength(2);
+
+  await userEvent.setup().click(screen.getByRole("button", { name: /World/ }));
+  expect(await screen.findByText("show page")).toBeTruthy();
+});
+
+it("InfiniteList 문서 예제: 책 목록을 DataTable로 보인다", async () => {
+  const BookList = () => (
+    <InfiniteList>
+      <DataTable>
+        <DataTable.Col source="id" />
+        <DataTable.Col source="title" />
+        <DataTable.Col source="author" field={DateField} />
+      </DataTable>
+    </InfiniteList>
+  );
+  renderAdminApp(<Resource name="books" list={BookList} />, {
+    dataProvider: memoryDataProvider({
+      books: [
+        { id: 1, title: "War and Peace", author: "2026-01-02T00:00:00Z" },
+        { id: 2, title: "Les Misérables", author: "2026-01-03T00:00:00Z" },
+      ],
+    }),
+    path: "/books",
+  });
+
+  expect(await screen.findByText("War and Peace")).toBeTruthy();
+  expect(screen.getByText("Les Misérables")).toBeTruthy();
+});
+
+it("InfinitePagination 문서 예제: 끝 표시 옆에 전체 건수를 보인다", async () => {
+  // MUI Box·Card·Typography는 기본 요소로 바꿨다.
+  const CustomPagination = () => {
+    const { total } = useListContext();
+    return (
+      <>
+        <InfinitePagination />
+        {(total ?? 0) > 0 && (
+          <aside>
+            <p>{total} results</p>
+          </aside>
+        )}
+      </>
+    );
+  };
+  const BookList = () => (
+    <InfiniteList pagination={<CustomPagination />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </InfiniteList>
+  );
+  renderPosts(BookList, db(3));
+
+  expect(await screen.findByText("3 results")).toBeTruthy();
+});
+
+it("FilterList 문서 예제: 사이드바의 항목으로 뉴스레터 구독자를 거른다", async () => {
+  // SavedQueriesList(M2 Task 14)와 MUI Card·아이콘은 뺐다.
+  const PostFilterSidebar = () => (
+    <aside>
+      <FilterLiveSearch />
+      <FilterList label="Subscribed to newsletter" icon={null}>
+        <FilterListItem label="Yes" value={{ has_newsletter: true }} />
+        <FilterListItem label="No" value={{ has_newsletter: false }} />
+      </FilterList>
+      <FilterList label="Category" icon={null}>
+        <FilterListItem label="Tests" value={{ category: "tests" }} />
+        <FilterListItem label="News" value={{ category: "news" }} />
+        <FilterListItem label="Deals" value={{ category: "deals" }} />
+        <FilterListItem label="Tutorials" value={{ category: "tutorials" }} />
+      </FilterList>
+    </aside>
+  );
+  const PostList = () => (
+    <List aside={<PostFilterSidebar />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>
+  );
+  renderPosts(PostList, {
+    posts: posts().map((post, i) => ({ ...post, has_newsletter: i === 0 })),
+  });
+  expect(await screen.findByText("World")).toBeTruthy();
+  expect(screen.getByText("Subscribed to newsletter")).toBeTruthy();
+
+  await userEvent.setup().click(screen.getByRole("button", { name: "Yes" }));
+
+  await waitFor(() => expect(screen.queryByText("World")).toBeNull());
+  expect(screen.getByText("Hello")).toBeTruthy();
+});
+
+it("FilterListItem 문서 예제: isSelected·toggleFilter로 분류를 여러 개 고른다", async () => {
+  const CategoriesFilter = () => {
+    const isSelected = (value: { category: string }, filters: { categories?: string[] }) => {
+      const categories = filters.categories || [];
+      return categories.includes(value.category);
+    };
+    const toggleFilter = (value: { category: string }, filters: { categories?: string[] }) => {
+      const categories = filters.categories || [];
+      return {
+        ...filters,
+        categories: categories.includes(value.category)
+          ? categories.filter((v) => v !== value.category)
+          : [...categories, value.category],
+      };
+    };
+    return (
+      <FilterList label="Categories" icon={null}>
+        {["Tests", "News", "Deals", "Tutorials"].map((label) => (
+          <FilterListItem
+            key={label}
+            label={label}
+            value={{ category: label.toLowerCase() }}
+            isSelected={isSelected}
+            toggleFilter={toggleFilter}
+          />
+        ))}
+      </FilterList>
+    );
+  };
+  const PostList = () => (
+    <List aside={<CategoriesFilter />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>
+  );
+  renderPosts(PostList);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole("button", { name: "Tests" }));
+  await user.click(screen.getByRole("button", { name: "News" }));
+
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "News" }).getAttribute("aria-current")).toBe("true"),
+  );
+  expect(screen.getByRole("button", { name: "Tests" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("button", { name: "Deals" }).getAttribute("aria-current")).toBeNull();
+});
+
+it("FilterListSection 문서 예제: 제목·작성자 칸을 FilterList와 같은 머리로 보인다", async () => {
+  // FilterLiveForm 문서의 예제다. MUI Card·아이콘은 뺐다.
+  const BookListAside = () => (
+    <aside>
+      <FilterList label="Century" icon={null}>
+        <FilterListItem label="21st" value={{ year_gte: 2000, year_lte: undefined }} />
+        <FilterListItem label="20th" value={{ year_gte: 1900, year_lte: 1999 }} />
+        <FilterListItem label="19th" value={{ year_gte: 1800, year_lte: 1899 }} />
+      </FilterList>
+      <FilterListSection label="Title" icon={null}>
+        <FilterLiveForm>
+          <TextInput source="title" resettable helperText={false} />
+        </FilterLiveForm>
+      </FilterListSection>
+      <FilterListSection label="Author" icon={null}>
+        <FilterLiveForm>
+          <ReferenceInput source="authorId" reference="authors">
+            <AutocompleteInput helperText={false} />
+          </ReferenceInput>
+        </FilterLiveForm>
+      </FilterListSection>
+    </aside>
+  );
+  const BookList = () => (
+    <List aside={<BookListAside />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+        <DataTable.Col label="Autor" source="authorId">
+          <ReferenceField source="authorId" reference="authors" />
+        </DataTable.Col>
+        <DataTable.Col source="year" />
+      </DataTable>
+    </List>
+  );
+  renderAdminApp(
+    <>
+      <Resource name="books" list={BookList} />
+      <Resource name="authors" recordRepresentation="name" />
+    </>,
+    {
+      dataProvider: memoryDataProvider({
+        books: [
+          { id: 1, title: "War and Peace", authorId: 1, year: 1869 },
+          { id: 2, title: "Pride and Prejudice", authorId: 2, year: 1813 },
+        ],
+        authors: [
+          { id: 1, name: "Leo Tolstoy" },
+          { id: 2, name: "Jane Austen" },
+        ],
+      }),
+      path: "/books",
+    },
+  );
+  expect(await screen.findByText("Pride and Prejudice")).toBeTruthy();
+  expect(screen.getByText("Century")).toBeTruthy();
+  // 머리 하나와 AutocompleteInput 라벨 하나다.
+  expect(screen.getAllByText("Author")).toHaveLength(2);
+
+  await userEvent.setup().type(screen.getByRole("textbox", { name: "Title" }), "War");
+
+  await waitFor(() => expect(screen.queryByText("Pride and Prejudice")).toBeNull(), {
+    timeout: 3000,
+  });
+  expect(screen.getByText("War and Peace")).toBeTruthy();
+});
+
+it("FilterLiveSearch 문서 예제: 사이드바 검색어로 목록을 거른다", async () => {
+  // 문서의 LastVisitedFilter 등은 다른 파일의 사용자 컴포넌트라 뺐다.
+  const FilterSidebar = () => (
+    <aside>
+      <FilterLiveSearch source="q" label="Search" />
+    </aside>
+  );
+  const CustomerList = () => (
+    <List aside={<FilterSidebar />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>
+  );
+  renderPosts(CustomerList);
+  expect(await screen.findByText("Hello")).toBeTruthy();
+
+  await userEvent.setup().type(screen.getByRole("textbox", { name: "Search" }), "World");
+
+  await waitFor(() => expect(screen.queryByText("Hello")).toBeNull(), { timeout: 3000 });
+  expect(screen.getByText("World")).toBeTruthy();
+});
+
+it("Filter 문서 예제: Filter 요소 하나가 폼과 버튼에 같은 입력을 준다", async () => {
+  // Filter.tsx JSDoc 예제다(List 문서의 filters 절에는 Filter 코드가 없다).
+  const PostFilter = (props: object) => (
+    <Filter {...props}>
+      <TextInput label="Search" source="q" alwaysOn />
+      <TextInput label="Title" source="title" defaultValue="Hello, World!" />
+    </Filter>
+  );
+  const PostList = () => (
+    <List filters={<PostFilter />}>
+      <DataTable>
+        <DataTable.Col source="title" />
+      </DataTable>
+    </List>
+  );
+  renderPosts(PostList);
+  const user = userEvent.setup();
+  expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Title", hidden: true }));
+
+  expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });

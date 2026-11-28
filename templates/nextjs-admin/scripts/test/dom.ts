@@ -15,6 +15,19 @@ if (typeof window !== "undefined") {
     unobserve() {}
     disconnect() {}
   };
+  // InfinitePagination이 쓴다. 배치가 없어 교차를 알리지 않는다. 알려야 하는 테스트는 vi.stubGlobal로 바꾼다.
+  globalThis.IntersectionObserver ??= class {
+    readonly root = null;
+    readonly rootMargin = "0px";
+    readonly scrollMargin = "0px";
+    readonly thresholds = [0];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  };
 }
 
 // jsdom의 <dialog>에는 showModal·close가 없다(Astryx AlertDialog가 쓴다).

@@ -25,6 +25,7 @@ type FilterElement = ReactElement<{
   alwaysOn?: boolean;
   defaultValue?: unknown;
   label?: ReactNode;
+  disabled?: boolean;
 }>;
 
 /** alwaysOn이 아닌 필터를 보이게 하거나 숨기는 메뉴. 저장한 쿼리는 없다. */
@@ -37,7 +38,6 @@ export function FilterButton({
   const filters = useFilterContext() || filtersProp;
   const resource = useResourceContext(props);
   const translate = useTranslate();
-  const translateLabel = useTranslateLabel();
   const {
     displayedFilters = {},
     filterValues,
@@ -64,26 +64,18 @@ export function FilterButton({
         ...(className ? { className } : {}),
       }}
     >
-      {togglable.map((filter) => {
-        const { source, defaultValue } = filter.props;
-        const displayed = !!displayedFilters[source];
-        return (
-          <DropdownMenuItem
-            key={source}
-            label={translateLabel({
-              ...(typeof filter.props.label === "string" ? { label: filter.props.label } : {}),
-              ...(resource ? { resource } : {}),
-              source,
-            })}
-            onClick={() =>
-              displayed
-                ? hideFilter(source)
-                : showFilter(source, defaultValue === "" ? undefined : defaultValue)
-            }
-            {...(displayed ? { endContent: <Icon icon="check" /> } : {})}
-          />
-        );
-      })}
+      {togglable.map((filter) => (
+        <FilterButtonMenuItem
+          key={filter.props.source}
+          filter={filter}
+          displayed={!!displayedFilters[filter.props.source]}
+          onShow={({ source, defaultValue }) =>
+            showFilter(source, defaultValue === "" ? undefined : defaultValue)
+          }
+          onHide={({ source }) => hideFilter(source)}
+          {...(resource ? { resource } : {})}
+        />
+      ))}
       {hasFilterValues && <DropdownMenuDivider />}
       {hasFilterValues && (
         <DropdownMenuItem
@@ -93,5 +85,36 @@ export function FilterButton({
         />
       )}
     </DropdownMenu>
+  );
+}
+
+export interface FilterButtonMenuItemProps {
+  /** react-admin처럼 받기만 한다. 첫 항목 초점은 Astryx 메뉴가 맡는다. */
+  autoFocus?: boolean;
+  displayed: boolean;
+  filter: ReactElement;
+  onHide: (params: { source: string }) => void;
+  onShow: (params: { source: string; defaultValue: unknown }) => void;
+  resource?: string;
+}
+
+/** FilterButton 메뉴의 필터 한 줄. 보이는 필터는 끝에 체크 표시다. */
+export function FilterButtonMenuItem(props: FilterButtonMenuItemProps) {
+  const { displayed, onHide, onShow } = props;
+  const filter = props.filter as FilterElement;
+  const { source, defaultValue, disabled } = filter.props;
+  const resource = useResourceContext(props);
+  const translateLabel = useTranslateLabel();
+  return (
+    <DropdownMenuItem
+      label={translateLabel({
+        ...(typeof filter.props.label === "string" ? { label: filter.props.label } : {}),
+        ...(resource ? { resource } : {}),
+        source,
+      })}
+      onClick={() => (displayed ? onHide({ source }) : onShow({ source, defaultValue }))}
+      isDisabled={!!disabled}
+      {...(displayed ? { endContent: <Icon icon="check" /> } : {})}
+    />
   );
 }

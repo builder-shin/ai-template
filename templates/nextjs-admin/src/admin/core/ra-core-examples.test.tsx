@@ -10,6 +10,7 @@ import {
   renderAdminApp,
 } from "../../../scripts/test/admin-render";
 import {
+  AutocompleteInput,
   Authenticated,
   CanAccess,
   Create,
@@ -18,6 +19,9 @@ import {
   Edit,
   EditBase,
   EditView,
+  FilterList,
+  FilterListItem,
+  FilterListSection,
   FilterLiveForm,
   Form,
   FormDataConsumer,
@@ -30,6 +34,8 @@ import {
   RecordRepresentation,
   RecordsIterator,
   ReferenceArrayField,
+  ReferenceField,
+  ReferenceInput,
   Resource,
   SaveButton,
   SearchInput,
@@ -159,28 +165,59 @@ it("CustomRoutes 문서 예제: /settings 경로가 레이아웃 안에 Settings
   expect(screen.getByRole("button", { name: "라이트·다크 모드 전환" })).toBeTruthy();
 });
 
-it("FilterLiveForm 문서 예제: 제목을 입력하면 목록을 바로 거른다", async () => {
-  // FilterList·FilterListSection·ReferenceInput은 Task 8·13이 만든다. 제목 입력만 옮겼다.
+it("FilterLiveForm 문서 예제: 사이드바의 제목 칸에 입력하면 목록을 바로 거른다", async () => {
+  // MUI Card·아이콘만 뺐다(M2 Task 13이 FilterList·FilterListSection을 되돌렸다).
   const BookListAside = () => (
-    <FilterLiveForm>
-      <TextInput source="title" resettable helperText={false} />
-    </FilterLiveForm>
+    <aside>
+      <FilterList label="Century" icon={null}>
+        <FilterListItem label="21st" value={{ year_gte: 2000, year_lte: undefined }} />
+        <FilterListItem label="20th" value={{ year_gte: 1900, year_lte: 1999 }} />
+        <FilterListItem label="19th" value={{ year_gte: 1800, year_lte: 1899 }} />
+      </FilterList>
+      <FilterListSection label="Title" icon={null}>
+        <FilterLiveForm>
+          <TextInput source="title" resettable helperText={false} />
+        </FilterLiveForm>
+      </FilterListSection>
+      <FilterListSection label="Author" icon={null}>
+        <FilterLiveForm>
+          <ReferenceInput source="authorId" reference="authors">
+            <AutocompleteInput helperText={false} />
+          </ReferenceInput>
+        </FilterLiveForm>
+      </FilterListSection>
+    </aside>
   );
   const BookList = () => (
     <List aside={<BookListAside />}>
       <DataTable>
         <DataTable.Col source="title" />
-        <DataTable.Col source="author" />
+        <DataTable.Col label="Autor" source="authorId">
+          <ReferenceField source="authorId" reference="authors" />
+        </DataTable.Col>
+        <DataTable.Col source="year" />
       </DataTable>
     </List>
   );
-  renderAdminApp(<Resource name="posts" list={BookList} />, {
-    dataProvider: memoryDataProvider(db()),
-    path: "/posts",
-  });
+  renderAdminApp(
+    <>
+      <Resource name="books" list={BookList} />
+      <Resource name="authors" recordRepresentation="name" />
+    </>,
+    {
+      dataProvider: memoryDataProvider({
+        books: [
+          { id: 1, title: "Hello", authorId: 1, year: 2001 },
+          { id: 2, title: "World", authorId: 1, year: 1950 },
+        ],
+        authors: [{ id: 1, name: "Alice" }],
+      }),
+      path: "/books",
+    },
+  );
   expect(await screen.findByText("World")).toBeTruthy();
 
-  await userEvent.setup().type(screen.getByRole("textbox", { name: /제목/ }), "Hel");
+  await userEvent.setup().type(screen.getByRole("textbox", { name: "Title" }), "Hel");
 
   await waitFor(() => expect(screen.queryByText("World")).toBeNull(), { timeout: 3000 });
   expect(screen.getByText("Hello")).toBeTruthy();

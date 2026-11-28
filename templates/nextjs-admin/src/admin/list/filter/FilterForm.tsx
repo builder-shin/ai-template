@@ -8,7 +8,15 @@ import {
   useResourceContext,
   useTranslate,
 } from "ra-core";
-import { cloneElement, isValidElement, useEffect, type ReactElement, type ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 export interface FilterFormProps {
   className?: string;
@@ -31,11 +39,24 @@ const get = (values: Record<string, unknown>, path: string) =>
 
 const emptyRecord = {};
 
-/** 목록 위 필터 입력. alwaysOn, 보이게 한 필터, 값이 있는 필터만 그린다. */
-export function FilterForm({ className, filters: filtersProp, ...props }: FilterFormProps) {
+/** 목록 위 필터 입력. FilterLiveForm 안에 FilterFormBase를 그린다. */
+export function FilterForm({ className, filters: filtersProp, resource }: FilterFormProps) {
   const filters = useFilterContext() || filtersProp;
+  return (
+    <FilterLiveForm>
+      <HStack className={className} gap={2} vAlign="end" wrap="wrap">
+        <FilterFormBase {...(filters ? { filters } : {})} {...(resource ? { resource } : {})} />
+      </HStack>
+    </FilterLiveForm>
+  );
+}
+
+export type FilterFormBaseProps = FilterFormProps;
+
+/** alwaysOn, 보이게 한 필터, 값이 있는 필터만 FilterFormInput으로 그린다. 폼은 부모가 준다. */
+export function FilterFormBase(props: FilterFormBaseProps) {
+  const { filters } = props;
   const resource = useResourceContext(props);
-  const translate = useTranslate();
   const { displayedFilters = {}, filterValues, hideFilter } = useListContext();
 
   useEffect(() => {
@@ -52,6 +73,11 @@ export function FilterForm({ className, filters: filtersProp, ...props }: Filter
     });
   }, [filters]);
 
+  const handleHide = useCallback(
+    (event: MouseEvent<HTMLElement>) => hideFilter(event.currentTarget.dataset.key ?? ""),
+    [hideFilter],
+  );
+
   const displayedOrder = Object.keys(displayedFilters).filter((source) => displayedFilters[source]);
   const rank = (filter: FilterElement) =>
     filter.props.alwaysOn ? -1 : displayedOrder.indexOf(filter.props.source);
@@ -66,34 +92,57 @@ export function FilterForm({ className, filters: filtersProp, ...props }: Filter
     .sort((a, b) => rank(a) - rank(b));
 
   return (
-    <FilterLiveForm>
-      <HStack className={className} gap={2} vAlign="end" wrap="wrap">
-        {shown.map((filter) => (
-          <HStack
-            key={filter.key ?? filter.props.source}
-            gap={1}
-            vAlign="end"
-            data-source={filter.props.source}
-          >
-            {cloneElement(filter as ReactElement<Record<string, unknown>>, {
-              resource,
-              record: emptyRecord,
-              helperText: false,
-              // 기본값은 FilterLiveForm이 이미 넣었다.
-              defaultValue: undefined,
-            })}
-            {!filter.props.alwaysOn && (
-              <IconButton
-                icon={<Icon icon="close" />}
-                label={translate("ra.action.remove_filter")}
-                onClick={() => hideFilter(filter.props.source)}
-                size="sm"
-                variant="ghost"
-              />
-            )}
-          </HStack>
-        ))}
-      </HStack>
-    </FilterLiveForm>
+    <>
+      {shown.map((filter) => (
+        <FilterFormInput
+          key={filter.key ?? filter.props.source}
+          filterElement={filter}
+          handleHide={handleHide}
+          {...(resource ? { resource } : {})}
+        />
+      ))}
+    </>
+  );
+}
+
+export interface FilterFormInputProps {
+  className?: string;
+  filterElement: ReactElement;
+  handleHide: (event: MouseEvent<HTMLElement>) => void;
+  resource?: string;
+}
+
+/** 필터 입력 하나와, alwaysOn이 아니면 숨기기 버튼 */
+export function FilterFormInput(props: FilterFormInputProps) {
+  const { className, filterElement, handleHide } = props;
+  const filter = filterElement as FilterElement;
+  const resource = useResourceContext(props);
+  const translate = useTranslate();
+  return (
+    <HStack
+      className={["filter-field", className].filter(Boolean).join(" ")}
+      gap={1}
+      vAlign="end"
+      data-source={filter.props.source}
+    >
+      {cloneElement(filter as ReactElement<Record<string, unknown>>, {
+        resource,
+        record: emptyRecord,
+        helperText: false,
+        // 기본값은 FilterLiveForm이 이미 넣었다.
+        defaultValue: undefined,
+      })}
+      {!filter.props.alwaysOn && (
+        <IconButton
+          className="hide-filter"
+          data-key={filter.props.source}
+          icon={<Icon icon="close" />}
+          label={translate("ra.action.remove_filter")}
+          onClick={handleHide}
+          size="sm"
+          variant="ghost"
+        />
+      )}
+    </HStack>
   );
 }

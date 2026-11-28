@@ -1,47 +1,11 @@
 import { VStack } from "@astryxdesign/core/Stack";
-import {
-  useFilterContext,
-  useListContext,
-  useResourceDefinition,
-  type ListControllerResult,
-  type RaRecord,
-} from "ra-core";
-import { cloneElement, type ReactElement, type ReactNode } from "react";
-import { CreateButton } from "../button/CreateButton";
-import { ExportButton } from "../button/ExportButton";
+import { useListContext, type ListControllerResult, type RaRecord } from "ra-core";
+import type { ReactElement, ReactNode } from "react";
 import { Title } from "../layout/Title";
-import { TopToolbar } from "../layout/TopToolbar";
 import { Empty } from "./Empty";
-import { FilterButton } from "./filter/FilterButton";
+import { ListActions } from "./ListActions";
 import { ListToolbar } from "./ListToolbar";
 import { Pagination } from "./Pagination";
-
-interface ListActionsProps {
-  className?: string;
-  filters?: ReactElement;
-}
-
-/** 필터가 있으면 FilterButton, 생성 화면이 있으면 CreateButton, exporter가 false가 아니면 ExportButton */
-function ListActions({ className, filters: filtersProp }: ListActionsProps) {
-  const { displayedFilters, filterValues, exporter, showFilter, resource } = useListContext();
-  const { hasCreate } = useResourceDefinition();
-  const filters = useFilterContext() || filtersProp;
-  return (
-    <TopToolbar className={className}>
-      {filtersProp
-        ? cloneElement(filtersProp as ReactElement<Record<string, unknown>>, {
-            resource,
-            showFilter,
-            displayedFilters,
-            filterValues,
-            context: "button",
-          })
-        : filters && <FilterButton />}
-      {hasCreate && <CreateButton />}
-      {exporter !== false && <ExportButton resource={resource} />}
-    </TopToolbar>
-  );
-}
 
 export interface ListViewProps<RecordType extends RaRecord = RaRecord> {
   actions?: ReactElement | false;

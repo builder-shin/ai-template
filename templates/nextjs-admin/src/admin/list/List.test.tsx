@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
@@ -12,11 +12,15 @@ import {
   SearchInput,
   testDataProvider,
   TextInput,
+  useLocation,
   type GetListParams,
   type I18nProvider,
 } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 // resources.posts.* 키는 Task 13이 앱 카탈로그에 더한다. 여기서는 테스트가 직접 준다(F8).
 const messages: Record<string, string> = {
@@ -31,7 +35,7 @@ const i18nProvider: I18nProvider = {
 
 const posts = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, title: `글 ${i + 1}` }));
 
-function setup(ui: ReactNode, rows = posts) {
+function setup(ui: ReactNode, rows = posts, initialEntries?: string[]) {
   const getList = vi.fn(async (_resource: string, params: GetListParams) => {
     const { page, perPage } = params.pagination ?? { page: 1, perPage: 10 };
     return { data: rows.slice((page - 1) * perPage, page * perPage), total: rows.length } as never;
@@ -42,7 +46,11 @@ function setup(ui: ReactNode, rows = posts) {
     >
       <ResourceContextProvider value="posts">{ui}</ResourceContextProvider>
     </ResourceDefinitionContextProvider>,
-    { dataProvider: testDataProvider({ getList }), i18nProvider },
+    {
+      dataProvider: testDataProvider({ getList }),
+      i18nProvider,
+      ...(initialEntries ? { initialEntries } : {}),
+    },
   );
   return { getList, user: userEvent.setup() };
 }
@@ -118,4 +126,71 @@ it("결과도 필터도 없으면 Empty와 CreateButton을 보인다", async () 
   expect(await screen.findByText("글이(가) 아직 없습니다.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "만들기" }).getAttribute("href")).toBe("/posts/create");
   expect(screen.queryByRole("table")).toBeNull();
+});
+
+const LocationSearch = () => (
+  <output aria-label="search">{decodeURIComponent(useLocation().search)}</output>
+);
+
+it("SearchInput 입력은 debounce 500ms 전에는 getList를 다시 부르지 않는다", async () => {
+  const { getList } = setup(<List filters={[<SearchInput key="q" alwaysOn />]}>{table}</List>);
+  const input = await screen.findByRole("searchbox");
+  await screen.findByText("글 1");
+  const calls = getList.mock.calls.length;
+  vi.useFakeTimers();
+
+  fireEvent.change(input, { target: { value: "글 12" } });
+  act(() => vi.advanceTimersByTime(499));
+  expect(getList).toHaveBeenCalledTimes(calls);
+
+  // FilterLiveForm과 useListParams가 각각 500ms를 기다린다.
+  act(() => vi.advanceTimersByTime(1100));
+  vi.useRealTimers();
+  await waitFor(() =>
+    expect(getList).toHaveBeenLastCalledWith(
+      "posts",
+      expect.objectContaining({ filter: { q: "글 12" } }),
+    ),
+  );
+});
+
+it("목록 상태는 URL 쿼리와 동기화되고 URL로 열면 그 상태로 부른다", async () => {
+  const { getList, user } = setup(
+    <>
+      <List>{table}</List>
+      <LocationSearch />
+    </>,
+    posts,
+    ["/posts?page=2&perPage=5&sort=title&order=DESC"],
+  );
+
+  expect(await screen.findByText("글 6")).toBeTruthy();
+  expect(getList).toHaveBeenCalledWith(
+    "posts",
+    expect.objectContaining({
+      pagination: { page: 2, perPage: 5 },
+      sort: { field: "title", order: "DESC" },
+    }),
+  );
+
+  await user.click(screen.getByRole("button", { name: "다음 페이지로 이동" }));
+
+  expect(await screen.findByText("글 11")).toBeTruthy();
+  const search = screen.getByRole("status", { name: "search", hidden: true }).textContent ?? "";
+  expect(new URLSearchParams(search).get("page")).toBe("3");
+  expect(new URLSearchParams(search).get("perPage")).toBe("5");
+});
+
+it("쪽 크기를 바꾸면 perPage로 다시 부르고 1쪽으로 간다", async () => {
+  const { getList, user } = setup(<List>{table}</List>, posts, ["/posts?page=2"]);
+  expect(await screen.findByText("글 11")).toBeTruthy();
+
+  await user.click(screen.getByRole("combobox", { name: "페이지당 행 수:" }));
+  await user.click(await screen.findByRole("option", { name: "25", hidden: true }));
+
+  expect(await screen.findByText("글 1")).toBeTruthy();
+  expect(getList).toHaveBeenLastCalledWith(
+    "posts",
+    expect.objectContaining({ pagination: { page: 1, perPage: 25 } }),
+  );
 });
