@@ -12,6 +12,8 @@
 }
 ```
 
+Next.js 원본은 UI와 무관한 `shared/nextjs`와 web 전용 UI의 `shared/nextjs-web` 둘이다. 두 원본은 같은 대상에 겹치지 않는 경로를 덮는다.
+
 - 원본은 저장소 안, 템플릿 폴더(`templates/`) 밖의 일반 폴더다. 파일·폴더 링크는 허용하지 않는다.
 - 대상은 템플릿 안(`templates/<template>/`)의 상대 경로다. `"."` 또는 빈 문자열은 템플릿 루트다.
 - git 인덱스에 있고 디스크에 남은 원본 파일만 같은 상대 경로에 덮고 필요한 폴더를 만든다. 새 파일은 먼저 `git add`한다. 아직 커밋하지 않은 내용도 현재 파일의 바이트로 복사한다. 설치물(`node_modules`)은 제외한다. 숨김 파일과 캐시도 명시적으로 추적하면 포함하지만 미추적 편집기·OS 파일은 복사하거나 기록하지 않는다.
@@ -76,7 +78,7 @@ pnpm sync
 
 ## 앱 계약
 
-공유 코드가 import하는 앱 파일은 아래 여덟 개다. 경로와 내보내기는 두 앱에서 같다.
+공유 코드가 import하는 앱 파일은 아래 아홉 개다. 경로와 내보내기는 두 앱에서 같다.
 
 | 파일                                   | 계약                                                |
 | -------------------------------------- | --------------------------------------------------- |
@@ -84,6 +86,7 @@ pnpm sync
 | `messages/en.json`, `messages/ko.json` | 공유 카탈로그와 겹치지 않는 앱 문구                 |
 | `e2e/targets/app.ts`                   | `appEnvironment`, `mockEnvironment`, `extendTarget` |
 | `scripts/check/steps.ts`               | `assembleSteps`, `ContractInputs`                   |
+| `scripts/skills/sources.json`          | 앱이 쓰는 공식 skill 원본 목록                      |
 | `scripts/test/e2e-app.ts`              | `extraE2eEnv`                                       |
 | `src/lib/env.ts`                       | `envSchema`                                         |
 | `src/lib/session/routes.ts`            | `isProtectedPath`                                   |

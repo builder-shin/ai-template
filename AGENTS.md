@@ -18,7 +18,8 @@ AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.
 | `templates/fastapi/`    | FastAPI 백엔드 템플릿                                                                        |
 | `templates/nextjs/`     | Next.js BFF web. 자체 workspace의 계약·목과 인증·글·내 정보·세션·업로드·실시간 기능          |
 | `templates/expo/`       | iOS·Android 네이티브 앱. 직접 API·보안 세션·OAuth·posts·프로필·이미지·실시간, 독립 workspace |
-| `shared/nextjs/`        | Next.js 앱 공통 코드·테스트·하네스 원본. sync가 템플릿의 같은 경로에 복사한다                |
+| `shared/nextjs/`        | UI와 무관한 Next.js 공통 코드·테스트·하네스 원본. sync가 템플릿의 같은 경로에 복사한다       |
+| `shared/nextjs-web/`    | web 전용 UI(shadcn 컴포넌트·유틸) 원본. sync가 `templates/nextjs`에만 복사한다               |
 | `create/`               | git 추적 템플릿 파일로 단독·FastAPI/NestJS+프론트(web·mobile) 조합 프로젝트를 만드는 CLI     |
 | `create/assets/combo/`  | 조합 루트 실행기·하네스·CI와 조합용 web 이미지, 루트 문맥의 NestJS API Dockerfile 원본       |
 | `scripts/`              | check 실행기, 도구 설치기, 구조 비교, 지침·템플릿 검사, 동기화                               |
@@ -67,7 +68,7 @@ AI 바이브코딩에 최적화한 프로젝트 템플릿(FastAPI, NestJS, Next.
 - API 규약은 `docs/conventions/jsonapi.md`, 에러 코드는 `docs/conventions/error-codes.md`를 따른다.
 - 목에 리소스를 더하면 `contract/conformance/test/flows/`에 적합성 흐름도 더한다. 로컬 `pnpm conformance mock`과 CI의 `conformance-fastapi`를 통과해야 한다.
 - 템플릿은 저장소의 다른 폴더를 참조하지 않는다. 공유 자산은 원본을 고친 뒤 `pnpm sync`한다.
-- Next.js 공유 사본은 `scripts/shared-assets.json`이 정한다. `shared/nextjs/` 원본만 고치고 `pnpm sync`한다. 원본은 템플릿 사본의 check로 검사하며 독립 프로젝트가 아니다.
+- Next.js 공유 사본은 `scripts/shared-assets.json`이 정한다. `shared/nextjs/`·`shared/nextjs-web/` 원본만 고치고 `pnpm sync`한다. 원본은 템플릿 사본의 check로 검사하며 독립 프로젝트가 아니다.
 - 덮어 놓기는 git 인덱스의 원본만 복사한다. 새 원본은 `git add` → `pnpm sync` → `pnpm fix:shared <파일...>` → `pnpm sync` 순서로 맞춘다. 새 원본끼리 import하면 ESLint가 사본 경로에서 이를 찾으므로 첫 동기화가 필요하다. 템플릿의 `pnpm fix`로 공유 사본을 고치지 않는다.
 - 공유 파일을 앱 소유로 돌릴 때는 먼저 항목과 해당 대상의 `managedFiles`에서 경로를 뺀다. 그 뒤 공유 원본을 지우고 앱 파일을 남긴 다음 `pnpm sync`한다. 새 대상은 기존 대상의 삭제 기록을 물려받지 않는다. 절차는 [동기화 문서](scripts/src/sync/README.md)를 따른다.
 - web 계약의 원본·사본 편집 순서는 [web 계약 동기화](docs/conventions/web-contract.md)를 따른다. 템플릿 레시피는 독립 프로젝트의 절차다.

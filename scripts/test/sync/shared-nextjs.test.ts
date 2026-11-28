@@ -22,6 +22,7 @@ const appFiles = [
   "messages/en.json",
   "messages/ko.json",
   "scripts/check/steps.ts",
+  "scripts/skills/sources.json",
   "scripts/test/e2e-app.ts",
   "src/lib/env.ts",
   "src/lib/session/routes.ts",
@@ -167,4 +168,18 @@ it("원본에만 있는 import는 앱 파일이 아니라 동기화 누락으로
   });
   expect(importedAppFiles(source, template)).toEqual(["src/lib/app-only.ts"]);
   expect(sourceOnlyImports(source, template)).toEqual(["src/lib/only-source.ts"]);
+});
+
+it("공통 원본은 web 전용 UI를 가져오지 않는다", () => {
+  const uiImport =
+    /^(@\/components\/|(\.\.?\/)+components\/|\.\/ui\/|@\/lib\/utils|(\.\.?\/)+utils$|lucide-react|class-variance-authority|cn$|@base-ui\/|tailwind)/;
+  const found = sourceFiles(resolve(root, "shared/nextjs")).flatMap((file) =>
+    ts
+      .preProcessFile(readFileSync(file, "utf8"), true, true)
+      .importedFiles.filter(({ fileName }) => uiImport.test(fileName))
+      .map(({ fileName }) => `${relative(root, file)}: ${fileName}`),
+  );
+  expect(found, "shared/nextjs가 web 전용 UI를 가져온다 — shared/nextjs-web으로 옮긴다").toEqual(
+    [],
+  );
 });
