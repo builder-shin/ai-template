@@ -143,12 +143,32 @@ it("ListGuesser는 데이터가 없으면 ra.guesser.empty 화면을 보인다",
   expect(screen.getByText("dataProvider를 확인하세요")).toBeTruthy();
 });
 
-it("출력 이름의 단수형은 흔한 영어 복수 규칙을 따른다", () => {
-  expect(["posts", "categories", "boxes", "addresses", "people"].map(singularize)).toEqual([
-    "post",
-    "category",
-    "box",
-    "address",
-    "people",
-  ]);
+it("출력 이름의 단수형은 inflection 규칙 순서를 따른다", () => {
+  const cases = {
+    purchases: "purchase",
+    houses: "house",
+    cases: "case",
+    courses: "course",
+    responses: "response",
+    licenses: "license",
+    releases: "release",
+    expenses: "expense",
+    databases: "database",
+    phases: "phase",
+    uses: "use",
+    sizes: "size",
+    statuses: "status",
+    buses: "bus",
+    aliases: "alias",
+    boxes: "box",
+    addresses: "address",
+    categories: "category",
+    movies: "movie",
+    posts: "post",
+    users: "user",
+    people: "people",
+  };
+  expect(Object.fromEntries(Object.keys(cases).map((word) => [word, singularize(word)]))).toEqual(
+    cases,
+  );
 });

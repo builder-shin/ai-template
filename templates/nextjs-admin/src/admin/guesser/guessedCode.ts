@@ -1,14 +1,20 @@
 import { capitalize } from "../core/capitalize";
 
 /**
- * inflection `singularize`의 흔한 영어 규칙만 옮겼다(posts → post, categories → category, boxes → box).
- * shortcut: 불규칙 복수(people, children 등)는 그대로 둔다. 이름이 어긋나면 출력 코드에서 고쳐 쓴다.
+ * inflection 3 `singularize`의 규칙 중 흔한 것만 같은 순서로 옮겼다(purchases → purchase, statuses → status).
+ * shortcut: 불규칙·불가산(people, news 등) 규칙은 없다. 이름이 어긋나면 출력 코드에서 고쳐 쓴다.
  */
+const singularRules: [RegExp, string][] = [
+  [/(alias|status|bus|campus|canvas)es$/i, "$1"],
+  [/(m)ovies$/i, "$1ovie"],
+  [/(x|ch|ss|sh)es$/i, "$1"],
+  [/([^aeiouy]|qu)ies$/i, "$1y"],
+  [/([^s])s$/i, "$1"],
+];
+
 export const singularize = (word: string) => {
-  if (/ies$/i.test(word)) return word.slice(0, -3) + "y";
-  if (/(s|x|z|ch|sh)es$/i.test(word)) return word.slice(0, -2);
-  if (/[^s]s$/i.test(word)) return word.slice(0, -1);
-  return word;
+  const rule = singularRules.find(([pattern]) => pattern.test(word));
+  return rule ? word.replace(rule[0], rule[1]) : word;
 };
 
 /**
