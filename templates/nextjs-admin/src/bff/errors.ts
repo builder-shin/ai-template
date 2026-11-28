@@ -5,7 +5,7 @@ import type { ErrorCode } from "@/lib/generated/error-codes";
 
 /** BFF가 백엔드에 보내기 전에 거절할 때 계약의 ErrorDocument로 답한다. */
 export function bffError(
-  status: 400 | 401 | 403 | 404 | 405,
+  status: 400 | 401 | 403 | 404 | 405 | 503,
   code: ErrorCode,
   title: string,
   headers?: HeadersInit,
@@ -22,3 +22,9 @@ export function bffError(
   response.headers.set("Cache-Control", "no-store");
   return response;
 }
+
+/** 백엔드가 멈춰도 BFF 요청이 끝없이 기다리지 않게 한다. */
+export const backendTimeoutMs = 10000;
+
+/** 백엔드에 닿지 못했거나(fetch 예외) 시간이 지났다. */
+export const backendUnavailable = () => bffError(503, "service.unavailable", "Service Unavailable");

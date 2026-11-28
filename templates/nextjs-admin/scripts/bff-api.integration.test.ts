@@ -121,3 +121,11 @@ it("백엔드 오류 문서와 상태를 그대로 전달한다", async () => {
   expect(response.status).toBe(404);
   expect(await codes(response)).toEqual(["resource.not_found"]);
 });
+
+it("백엔드에 닿지 못하면 503 service.unavailable이다", async () => {
+  vi.stubEnv("API_BASE_URL", "http://127.0.0.1:1/api/v1");
+  const response = await call("GET", "/posts");
+  expect(response.status).toBe(503);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(await codes(response)).toEqual(["service.unavailable"]);
+});

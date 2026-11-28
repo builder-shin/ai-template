@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIpFromHeaders } from "@/lib/api/client-ip";
 import { getEnv } from "@/lib/env";
 import { expiredSessionCookie, sessionCookieName, unsealSession } from "@/lib/session/cookie";
-import { bffError } from "./errors";
+import { backendTimeoutMs, backendUnavailable, bffError } from "./errors";
 import { requestLocale } from "./locale";
 import { isSameOrigin } from "./origin";
 import { matchProxyRoute } from "./routes";
@@ -42,13 +42,19 @@ export async function handleApi(
   const contentType = request.headers.get("content-type");
   if (body?.byteLength && contentType) headers.set("Content-Type", contentType);
 
-  const upstream = await fetch(`${env.API_BASE_URL}${route.path}${request.nextUrl.search}`, {
-    method: request.method,
-    headers,
-    body: body?.byteLength ? body : null,
-    cache: "no-store",
-    redirect: "manual",
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${env.API_BASE_URL}${route.path}${request.nextUrl.search}`, {
+      method: request.method,
+      headers,
+      body: body?.byteLength ? body : null,
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(backendTimeoutMs),
+    });
+  } catch {
+    return backendUnavailable();
+  }
   const response = new NextResponse(upstream.body, { status: upstream.status });
   for (const name of passedHeaders) {
     const value = upstream.headers.get(name);
