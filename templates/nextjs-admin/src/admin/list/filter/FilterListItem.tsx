@@ -16,17 +16,21 @@ export interface FilterListItemProps {
 }
 
 // lodash matches(pickBy(value, defined))와 같다: undefined가 아닌 값이 모두 깊게 같으면 고른 것이다.
-// 배열은 lodash처럼 순서와 상관없이 value의 항목을 모두 담으면 맞는다.
+// 배열은 lodash처럼 순서와 상관없이 value의 항목을 모두 담으면 맞는다. 후보는 한 번씩만 쓴다.
 const isMatch = (filters: unknown, value: unknown): boolean => {
   if (value === filters) return true;
   if (typeof value !== "object" || value === null) return false;
   if (typeof filters !== "object" || filters === null) return false;
-  if (Array.isArray(value) || Array.isArray(filters))
-    return (
-      Array.isArray(value) &&
-      Array.isArray(filters) &&
-      value.every((item) => filters.some((candidate) => isMatch(candidate, item)))
-    );
+  if (Array.isArray(value) || Array.isArray(filters)) {
+    if (!Array.isArray(value) || !Array.isArray(filters) || filters.length < value.length)
+      return false;
+    const used = new Set<number>();
+    return value.every((item) => {
+      const index = filters.findIndex((candidate, at) => !used.has(at) && isMatch(candidate, item));
+      used.add(index);
+      return index >= 0;
+    });
+  }
   return Object.entries(value).every(
     ([key, item]) => item === undefined || isMatch((filters as Filters)[key], item),
   );

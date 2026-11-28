@@ -26,7 +26,7 @@ const subscribe = (listener: () => void) => {
 
 const notify = () => listeners.forEach((listener) => listener());
 
-/** 자리를 등록하고, 그 자리만 지우는 정리 함수를 돌려준다(같은 storeKey의 다른 버튼 자리는 두다). */
+/** 자리를 등록하고, 그 자리만 지우는 정리 함수를 돌려준다(같은 storeKey의 다른 버튼 자리는 둔다). */
 export function setColumnsSelectorContainer(storeKey: string, element: HTMLElement) {
   containers.set(storeKey, element);
   notify();

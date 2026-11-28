@@ -8,7 +8,7 @@ import {
   useTranslate,
   type RaRecord,
 } from "ra-core";
-import { Configurable, customizeLabel } from "../preferences/Configurable";
+import { Configurable, useRegionCustomizeLabel } from "../preferences/Configurable";
 import { SimpleList, type SimpleListProps } from "./SimpleList";
 
 export interface SimpleListConfigurableProps<
@@ -60,15 +60,16 @@ export function SimpleListConfigurable<RecordType extends RaRecord = RaRecord>({
   ...props
 }: SimpleListConfigurableProps<RecordType>) {
   const resource = useResourceContext(props);
-  const translate = useTranslate();
+  const openButtonLabel = useRegionCustomizeLabel(
+    "ra.configurable.SimpleList.title",
+    "List",
+    resource,
+  );
   return (
     <Configurable
       editor={<SimpleListEditor />}
       preferenceKey={preferenceKey || `${resource}.SimpleList`}
-      openButtonLabel={customizeLabel(
-        translate,
-        translate("ra.configurable.SimpleList.title", { _: "List" }),
-      )}
+      openButtonLabel={openButtonLabel}
     >
       <SimpleListWithPreferences<RecordType> {...props} />
     </Configurable>

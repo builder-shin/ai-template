@@ -6,7 +6,7 @@ import {
   useStore,
   useTranslate,
 } from "ra-core";
-import { Configurable, customizeLabel } from "../preferences/Configurable";
+import { Configurable, useRegionCustomizeLabel } from "../preferences/Configurable";
 import { FieldsSelector, type SelectableField } from "../preferences/FieldsSelector";
 import { SimpleForm, type SimpleFormProps } from "./SimpleForm";
 
@@ -36,6 +36,11 @@ export function SimpleFormConfigurable({
   const translate = useTranslate();
   const resource = useResourceContext(props);
   const finalPreferenceKey = preferenceKey || `${resource}.simpleForm`;
+  const openButtonLabel = useRegionCustomizeLabel(
+    "ra.configurable.SimpleForm.title",
+    "Form",
+    resource,
+  );
   const [availableInputs, setAvailableInputs] = useStore<SimpleFormConfigurableColumn[]>(
     `preferences.${finalPreferenceKey}.availableInputs`,
     EMPTY_ARRAY,
@@ -73,10 +78,7 @@ export function SimpleFormConfigurable({
     <Configurable
       editor={<SimpleFormEditor />}
       preferenceKey={finalPreferenceKey}
-      openButtonLabel={customizeLabel(
-        translate,
-        translate("ra.configurable.SimpleForm.title", { _: "Form" }),
-      )}
+      openButtonLabel={openButtonLabel}
     >
       <SimpleFormWithPreferences {...props} />
     </Configurable>

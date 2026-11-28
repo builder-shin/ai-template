@@ -139,6 +139,7 @@ it("FilterListItem 기본 판정은 lodash matches처럼 배열 필터가 값의
       <FilterListItem label="A" value={{ tags: ["a"] }} />
       <FilterListItem label="AC" value={{ tags: ["a", "c"] }} />
       <FilterListItem label="Object" value={{ tags: { 0: "b" } }} />
+      <FilterListItem label="AA" value={{ tags: ["a", "a"] }} />
     </FilterList>
   );
   setup(
@@ -152,6 +153,8 @@ it("FilterListItem 기본 판정은 lodash matches처럼 배열 필터가 값의
   expect(await selected("A")).toBe("true");
   expect(await selected("AC")).toBeNull();
   expect(await selected("Object")).toBeNull();
+  // lodash처럼 필터의 항목은 한 번씩만 맞춘다(["b","a"]에는 "a"가 하나뿐이다).
+  expect(await selected("AA")).toBeNull();
 });
 
 it("FilterLiveSearch는 입력하면 q 필터를 건다", async () => {

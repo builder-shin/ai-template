@@ -56,7 +56,7 @@ it("편집 모드를 켜고 꺼도 SimpleFormConfigurable에 입력하던 값이
   await user.type(input, " 고침");
 
   await toggleMode(user);
-  await screen.findByRole("button", { name: "사용자 지정 (폼)" });
+  await screen.findByRole("button", { name: "사용자 지정 (글 폼)" });
   expect(screen.getByRole("textbox", { name: "제목" })).toBe(input);
   expect((input as HTMLInputElement).value).toBe("첫 글 고침");
 

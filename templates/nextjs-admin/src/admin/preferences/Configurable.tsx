@@ -2,6 +2,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import {
   PreferenceKeyContextProvider,
+  useGetResourceLabel,
   usePreferencesEditor,
   useTranslate,
   type TranslateFunction,
@@ -25,6 +26,20 @@ export const customizeLabel = (translate: TranslateFunction, name: string) =>
     name,
     _: `${translate("ra.configurable.customize")} (%{name})`,
   });
+
+/**
+ * 기본 감싸개의 편집 버튼 이름. 영역 종류(폼·목록 등) 앞에 리소스 이름을 붙여
+ * 한 화면에 같은 종류의 영역이 여럿이어도(예: 두 ReferenceManyField 표) 이름이 갈린다.
+ */
+export function useRegionCustomizeLabel(kind: string, fallback: string, resource?: string) {
+  const translate = useTranslate();
+  const getResourceLabel = useGetResourceLabel();
+  const region = translate(kind, { _: fallback });
+  return customizeLabel(
+    translate,
+    resource ? `${getResourceLabel(resource, 1)} ${region}` : region,
+  );
+}
 
 export const ConfigurableClasses = {
   root: "RaConfigurable-root",

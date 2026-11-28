@@ -24,7 +24,7 @@ export const ColumnsMoveContext = createContext<{
 }>({ visible: [], move: () => {}, register: () => () => {} });
 
 /** 열 선택기에 보일 이름. source도 문자열 label도 없는 열은 null이라 선택기에 없다. */
-export function useColumnLabel() {
+function useColumnLabel() {
   const resource = useResourceContext();
   const translateLabel = useTranslateLabel();
   return ({ source, label }: DataTableColumnProps) =>
@@ -45,7 +45,7 @@ const clean = (text: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-export const labelMatchesFilter = (fieldLabel: string, columnFilter?: string) =>
+const labelMatchesFilter = (fieldLabel: string, columnFilter?: string) =>
   columnFilter ? clean(fieldLabel).includes(clean(columnFilter)) : true;
 
 /** 열 하나의 표시 체크박스와 위·아래 버튼. 끌기 손잡이는 List reorderable이 붙인다. */

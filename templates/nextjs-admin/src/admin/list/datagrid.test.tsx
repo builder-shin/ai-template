@@ -165,5 +165,7 @@ it("DatagridConfigurable의 편집 버튼 이름은 데이터 그리드 영역 �
   );
   await screen.findByText("첫 글");
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
-  expect(await screen.findByRole("button", { name: "사용자 지정 (데이터 그리드)" })).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: "사용자 지정 (글 데이터 그리드)" }),
+  ).toBeTruthy();
 });

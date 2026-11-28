@@ -7,7 +7,7 @@ import {
   type TitleComponent,
 } from "ra-core";
 import type { ReactNode } from "react";
-import { Configurable, customizeLabel } from "../preferences/Configurable";
+import { Configurable, useRegionCustomizeLabel } from "../preferences/Configurable";
 import { PageTitleEditor } from "./PageTitleEditor";
 
 export interface PageTitleConfigurableProps {
@@ -20,15 +20,12 @@ export interface PageTitleConfigurableProps {
 /** 편집 모드에서 제목을 바꿀 수 있는 페이지 제목. 기본 키는 `<경로>.title`이다. */
 export function PageTitleConfigurable({ preferenceKey, ...props }: PageTitleConfigurableProps) {
   const { pathname } = useLocation();
-  const translate = useTranslate();
+  const openButtonLabel = useRegionCustomizeLabel("ra.configurable.PageTitle.title", "Title");
   return (
     <Configurable
       editor={<PageTitleEditor />}
       preferenceKey={preferenceKey || `${pathname}.title`}
-      openButtonLabel={customizeLabel(
-        translate,
-        translate("ra.configurable.PageTitle.title", { _: "Title" }),
-      )}
+      openButtonLabel={openButtonLabel}
     >
       <PageTitleConfigurableInner {...props} />
     </Configurable>

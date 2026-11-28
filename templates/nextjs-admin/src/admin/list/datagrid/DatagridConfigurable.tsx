@@ -7,7 +7,7 @@ import {
   type RaRecord,
 } from "ra-core";
 import { Children, isValidElement, useEffect } from "react";
-import { Configurable, customizeLabel } from "../../preferences/Configurable";
+import { Configurable, useRegionCustomizeLabel } from "../../preferences/Configurable";
 import { FieldsSelector } from "../../preferences/FieldsSelector";
 import { Datagrid, type DatagridProps } from "./Datagrid";
 import type { DatagridField } from "./DatagridParts";
@@ -46,6 +46,11 @@ export function DatagridConfigurable<RecordType extends RaRecord = RaRecord>({
   const translate = useTranslate();
   const resource = useResourceContext(props);
   const finalPreferenceKey = preferenceKey || `${resource}.datagrid`;
+  const openButtonLabel = useRegionCustomizeLabel(
+    "ra.configurable.Datagrid.title",
+    "Datagrid",
+    resource,
+  );
   const [availableColumns, setAvailableColumns] = useStore<ConfigurableDatagridColumn[]>(
     `preferences.${finalPreferenceKey}.availableColumns`,
     EMPTY_ARRAY,
@@ -85,10 +90,7 @@ export function DatagridConfigurable<RecordType extends RaRecord = RaRecord>({
     <Configurable
       editor={<DatagridEditor />}
       preferenceKey={finalPreferenceKey}
-      openButtonLabel={customizeLabel(
-        translate,
-        translate("ra.configurable.Datagrid.title", { _: "Datagrid" }),
-      )}
+      openButtonLabel={openButtonLabel}
     >
       <DatagridWithPreferences<RecordType> {...props} />
     </Configurable>

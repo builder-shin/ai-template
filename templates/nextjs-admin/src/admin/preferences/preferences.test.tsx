@@ -179,7 +179,7 @@ it("SimpleListConfigurable의 편집기로 바꾼 primaryText가 목록에 보�
   const user = userEvent.setup();
   expect(await screen.findByText("첫 글")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "이 페이지 설정" }));
-  await user.click(await screen.findByRole("button", { name: "사용자 지정 (목록)" }));
+  await user.click(await screen.findByRole("button", { name: "사용자 지정 (글 목록)" }));
 
   const primary = await within(drawer()).findByRole("textbox", { name: "주 텍스트", hidden: true });
   await user.type(primary, "%{{author}의 글{Enter}");
