@@ -128,8 +128,10 @@ it("로그인 소켓은 사용자 룸에 들어가고 관리 권한으로 posts:
 it("commit 뒤 세션 폐기 이벤트를 보내고 해당 세션만 서버에서 끊는다", async () => {
   const sessions = sessionFixture();
   sessions.addUser();
-  const first = sessions.addSession();
-  const other = sessions.addSession();
+  // resolver는 실제 시계로 만료를 보므로 고정 픽스처 만료일 대신 먼 미래를 준다.
+  const live = { expiresAt: new Date("2999-01-01T00:00:00Z") };
+  const first = sessions.addSession(live);
+  const other = sessions.addSession(live);
   const f = await fixture((p) => sessions.resolver.resolveSession(p));
   const a = { userId: first.userId, sessionId: first.id, permissions: new Set<never>() };
   const b = { ...a, sessionId: other.id };
