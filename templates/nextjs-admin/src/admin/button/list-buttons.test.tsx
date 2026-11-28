@@ -62,7 +62,8 @@ const auth = (allowed: boolean): AuthProvider => ({
   logout: async () => undefined,
   checkAuth: async () => undefined,
   checkError: async () => undefined,
-  canAccess: async () => allowed,
+  // 목록 자체는 열려야 버튼의 권한 검사를 볼 수 있다.
+  canAccess: async ({ action }: { action: string }) => allowed || action === "list",
 });
 
 it("CreateButton·EditButton·ShowButton·BulkDeleteButton은 canAccess가 거짓이면 그리지 않는다", async () => {
@@ -74,6 +75,7 @@ it("CreateButton·EditButton·ShowButton·BulkDeleteButton은 canAccess가 거�
           <EditButton />
           <ShowButton />
           <BulkDeleteButton />
+          <ExportButton />
         </RecordContextProvider>
       </List>,
       { authProvider: auth(allowed) },
@@ -84,8 +86,12 @@ it("CreateButton·EditButton·ShowButton·BulkDeleteButton은 canAccess가 거�
       expect(screen.getByRole("link", { name: "보기" }).getAttribute("href")).toBe("/posts/1/show");
       expect(screen.getByRole("button", { name: "삭제" })).toBeTruthy();
     } else {
+      expect(await screen.findByRole("button", { name: "내보내기" })).toBeTruthy();
       await waitFor(() => expect(screen.queryByRole("link")).toBeNull());
-      expect(screen.queryByRole("button")).toBeNull();
+      // react-admin 5.15.7 ExportButton은 권한을 보지 않는다.
+      expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+        "내보내기",
+      ]);
     }
     cleanup();
   }

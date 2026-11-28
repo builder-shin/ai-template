@@ -32,20 +32,23 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
-function setup(columns: ReactNode) {
-  const getList = vi.fn(async () => ({
-    data: [
-      { id: 1, title: "첫 글", status: "draft" },
-      { id: 2, title: "둘째 글", status: "published" },
-    ],
-    total: 2,
-  })) as never;
+const rows = [
+  { id: 1, title: "첫 글", status: "draft" },
+  { id: 2, title: "둘째 글", status: "published" },
+];
+
+function setup(columns: ReactNode, list: { filterDefaultValues?: Record<string, unknown> } = {}) {
+  const getList = vi.fn(async (_resource: string, params: { filter?: Record<string, unknown> }) =>
+    params.filter && Object.keys(params.filter).length > 0
+      ? { data: [], total: 0 }
+      : { data: rows, total: rows.length },
+  ) as never;
   renderAdmin(
     <ResourceDefinitionContextProvider
       definitions={{ posts: { name: "posts", hasEdit: true, hasShow: false } }}
     >
       <ResourceContextProvider value="posts">
-        <List>
+        <List {...list}>
           <DataTable>{columns}</DataTable>
         </List>
         <Where />
@@ -114,4 +117,14 @@ it("행을 고르면 선택 툴바와 BulkDeleteButton이 보인다", async () =
   expect(await screen.findByText("1개 선택됨")).toBeTruthy();
   expect(screen.getByRole("button", { name: "삭제" })).toBeTruthy();
   expect(screen.getByTestId("where").textContent).toBe("/posts");
+});
+
+it("필터 때문에 결과가 없으면 생성 안내 대신 결과 없음과 필터 지우기를 보인다", async () => {
+  const { user } = setup(<DataTable.Col source="title" />, { filterDefaultValues: { q: "없음" } });
+
+  expect(await screen.findByText("현재 필터에 맞는 글이(가) 없습니다.")).toBeTruthy();
+  expect(screen.queryByText("새로 추가하시겠습니까?")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "필터 지우기" }));
+  expect(await screen.findByText("첫 글")).toBeTruthy();
 });

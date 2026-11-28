@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 export interface PaginationProps {
   className?: string;
-  /** 총수가 0일 때 대신 보인다. */
+  /** react-admin 5.15.7처럼 받기만 하고 쓰지 않는다(빈 화면은 DataTable이 맡는다). */
   limit?: ReactNode;
   /** MUI와 달리 숫자만 받는다(Astryx pageSizeOptions). */
   rowsPerPageOptions?: number[];
@@ -16,7 +16,7 @@ const defaultRowsPerPageOptions = [5, 10, 25, 50];
 
 export function Pagination({
   className,
-  limit = null,
+  limit: _limit,
   rowsPerPageOptions = defaultRowsPerPageOptions,
 }: PaginationProps) {
   const { isPending, hasNextPage, page, perPage, total, setPage, setPerPage } =
@@ -25,7 +25,7 @@ export function Pagination({
   if (isPending) return null;
   const totalPages = total != null ? Math.ceil(total / perPage) : undefined;
   // 쪽 값이 범위를 벗어나면 그리지 않는다(react-admin과 같다).
-  if (total === 0 || page < 1 || (totalPages != null && page > totalPages)) return limit;
+  if (total === 0 || page < 1 || (totalPages != null && page > totalPages)) return null;
   const offsetBegin = (page - 1) * perPage + 1;
   const offsetEnd = total != null ? Math.min(page * perPage, total) : page * perPage;
   // MUI TablePagination의 "1-10 / 12" 문구는 Astryx Pagination에 없어 옆에 따로 보인다.

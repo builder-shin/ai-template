@@ -54,6 +54,7 @@ export { Empty, type EmptyProps } from "./list/Empty";
 export { FilterButton, type FilterButtonProps } from "./list/filter/FilterButton";
 export { FilterForm, type FilterFormProps } from "./list/filter/FilterForm";
 export { List, type ListProps } from "./list/List";
+export { ListNoResults, type ListNoResultsProps } from "./list/ListNoResults";
 export { ListToolbar, type ListToolbarProps } from "./list/ListToolbar";
 export { ListView, type ListViewProps } from "./list/ListView";
 export { Pagination, type PaginationProps } from "./list/Pagination";

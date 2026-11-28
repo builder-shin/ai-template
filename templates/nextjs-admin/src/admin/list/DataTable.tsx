@@ -50,7 +50,7 @@ import {
 } from "react";
 import { BulkDeleteButton } from "../button/BulkDeleteButton";
 import { TextField } from "../field/TextField";
-import { Empty } from "./Empty";
+import { ListNoResults } from "./ListNoResults";
 
 // 로딩 칸은 DataTable이 스켈레톤으로 채운다. Partial이라 그 prop을 따로 빼지 않는다.
 export interface DataTableProps<RecordType extends RaRecord = RaRecord> extends Omit<
@@ -110,7 +110,7 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
       hover={hover}
       hasBulkActions={hasBulkActions}
       loading={loading}
-      empty={empty === undefined ? <Empty /> : empty}
+      empty={empty === undefined ? <ListNoResults {...(resource ? { resource } : {})} /> : empty}
     >
       <VStack className={className} gap={2}>
         {onToggleItem && hasBulkActions && (

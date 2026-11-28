@@ -1,7 +1,6 @@
 import { Button } from "@astryxdesign/core/Button";
 import {
   fetchRelatedRecords,
-  useCanAccess,
   useDataProvider,
   useListContext,
   useNotify,
@@ -43,9 +42,6 @@ export function ExportButton({
   const dataProvider = useDataProvider();
   const notify = useNotify();
   const translate = useTranslate();
-  const { canAccess, isPending } = useCanAccess({ action: "export", resource });
-  if (!canAccess || isPending) return null;
-
   const handleClick = (event: MouseEvent) => {
     const fetchData = getData
       ? getData({ maxResults, meta })
