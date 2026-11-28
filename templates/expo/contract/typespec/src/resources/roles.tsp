@@ -75,6 +75,9 @@ interface Roles {
     @query sort?: string,
     @query("fields[roles]") fieldsRoles?: string,
     @query("filter[q]") filterQ?: string,
+
+    /** 쉼표로 나눈 역할 id 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<RoleCollectionDocument> | AuthErrors | CommonErrors;
 
   @post
@@ -129,6 +132,9 @@ interface Permissions {
     ...JsonApi.PageQuery,
     @query sort?: string,
     @query("fields[permissions]") fieldsPermissions?: string,
+
+    /** 쉼표로 나눈 권한 코드 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<PermissionCollectionDocument> | AuthErrors | CommonErrors;
 
   @get

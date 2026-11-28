@@ -3065,6 +3065,8 @@ export interface operations {
                 "page[size]"?: number;
                 sort?: string;
                 "fields[permissions]"?: string;
+                /** @description 쉼표로 나눈 권한 코드 1~100개. */
+                "filter[id]"?: string;
             };
             header?: never;
             path?: never;
@@ -3260,6 +3262,8 @@ export interface operations {
                 /** @description 작성자(사용자) id. */
                 "filter[author]"?: string;
                 "filter[q]"?: string;
+                /** @description 쉼표로 나눈 글 id 1~100개. */
+                "filter[id]"?: string;
             };
             header?: never;
             path?: never;
@@ -4052,6 +4056,8 @@ export interface operations {
                 sort?: string;
                 "fields[roles]"?: string;
                 "filter[q]"?: string;
+                /** @description 쉼표로 나눈 역할 id 1~100개. */
+                "filter[id]"?: string;
             };
             header?: never;
             path?: never;
@@ -5122,6 +5128,8 @@ export interface operations {
                 "filter[status]"?: components["schemas"]["UserStatus"];
                 /** @description 역할 id. */
                 "filter[role]"?: string;
+                /** @description 쉼표로 나눈 사용자 id 1~100개. */
+                "filter[id]"?: string;
             };
             header?: never;
             path?: never;

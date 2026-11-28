@@ -1482,6 +1482,13 @@ paths:
           schema:
             type: string
           explode: false
+        - name: filter[id]
+          in: query
+          required: false
+          description: 쉼표로 나눈 권한 코드 1~100개.
+          schema:
+            type: string
+          explode: false
       responses:
         '200':
           description: 200 OK.
@@ -1698,6 +1705,13 @@ paths:
         - name: filter[q]
           in: query
           required: false
+          schema:
+            type: string
+          explode: false
+        - name: filter[id]
+          in: query
+          required: false
+          description: 쉼표로 나눈 글 id 1~100개.
           schema:
             type: string
           explode: false
@@ -2366,6 +2380,13 @@ paths:
         - name: filter[q]
           in: query
           required: false
+          schema:
+            type: string
+          explode: false
+        - name: filter[id]
+          in: query
+          required: false
+          description: 쉼표로 나눈 역할 id 1~100개.
           schema:
             type: string
           explode: false
@@ -3281,6 +3302,13 @@ paths:
           schema:
             type: string
             format: uuid
+          explode: false
+        - name: filter[id]
+          in: query
+          required: false
+          description: 쉼표로 나눈 사용자 id 1~100개.
+          schema:
+            type: string
           explode: false
       responses:
         '200':

@@ -51,10 +51,13 @@ export interface UserFilter {
   readonly status?: UserStatus;
   /** 이 역할(id)을 가진 사용자만 남긴다. */
   readonly role?: string;
+  /** 이 id의 사용자만 남긴다. */
+  readonly id?: readonly string[];
 }
 
 function matches(store: Store, user: UserRow, filter: UserFilter): boolean {
-  const { q, status, role } = filter;
+  const { q, status, role, id } = filter;
+  if (id !== undefined && !id.includes(user.id)) return false;
   if (q && !containsText(user.name, q) && !containsText(user.email, q)) return false;
   if (status !== undefined && user.status !== status) return false;
   return role === undefined || (store.userRoles.get(user.id)?.has(role) ?? false);

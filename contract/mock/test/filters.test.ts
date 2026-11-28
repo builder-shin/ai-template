@@ -3,8 +3,15 @@
  * 기대값은 FastAPI 템플릿이 쓰는 Pydantic 2.13(pydantic-core 2.46)으로 확인했다.
  */
 
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { enumFilter, textFilter, uuidFilter } from "../src/jsonapi/filters.ts";
+import {
+  enumFilter,
+  ID_LIST_PROBLEM,
+  idListFilter,
+  textFilter,
+  uuidFilter,
+} from "../src/jsonapi/filters.ts";
 import type { FilterParser } from "../src/jsonapi/query.ts";
 
 function outcome<T>(parse: FilterParser<T>, raw: string): T | string {
@@ -84,5 +91,26 @@ describe("UUID", () => {
     ["01920000-0000-7000-8000-00000000000é", "invalid character: found `é` at 36"],
   ])("(%j)는 uuid 크레이트의 설명을 붙인다", (raw, problem) => {
     expect(outcome(uuidFilter, raw)).toBe(`Input should be a valid UUID, ${problem}`);
+  });
+});
+
+describe("id 목록", () => {
+  const a = "01920000-0000-7000-8000-000000000001";
+  const b = "01920000-0000-7000-8000-000000000002";
+
+  it("idListFilter는 쉼표로 나눈 uuid를 중복 없이 받는다", () => {
+    expect(outcome(idListFilter("uuid"), `${a},${b},${a}`)).toEqual([a, b]);
+  });
+
+  it("idListFilter는 빈 항목·101개·uuid가 아닌 항목을 같은 문구로 거절한다", () => {
+    const many = Array.from({ length: 101 }, () => randomUUID()).join(",");
+    for (const raw of ["", "a,,b", many, "a,nope", `${a},nope`]) {
+      expect(outcome(idListFilter("uuid"), raw)).toBe(ID_LIST_PROBLEM);
+    }
+    expect(outcome(idListFilter("code"), "posts:manage,users:read")).toEqual([
+      "posts:manage",
+      "users:read",
+    ]);
+    expect(outcome(idListFilter("code"), "a,,b")).toBe(ID_LIST_PROBLEM);
   });
 });

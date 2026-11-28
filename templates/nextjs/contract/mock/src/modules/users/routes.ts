@@ -14,7 +14,7 @@ import type { Principal } from "../../core/access.ts";
 import { clientOf } from "../../core/client.ts";
 import { compareText } from "../../core/permissions.ts";
 import type { components } from "../../generated/api.ts";
-import { enumFilter, textFilter, uuidFilter } from "../../jsonapi/filters.ts";
+import { enumFilter, idListFilter, textFilter, uuidFilter } from "../../jsonapi/filters.ts";
 import { pagination, render } from "../../jsonapi/rendering.ts";
 import type { JsonApiRouter } from "../../jsonapi/router.ts";
 import { requireMatchingId } from "../../jsonapi/validation.ts";
@@ -27,7 +27,12 @@ import { deleteMe, updateMe } from "./profile.ts";
 
 type Schemas = components["schemas"];
 
-const USER_FILTERS = { q: textFilter, status: enumFilter("UserStatus"), role: uuidFilter };
+const USER_FILTERS = {
+  q: textFilter,
+  status: enumFilter("UserStatus"),
+  role: uuidFilter,
+  id: idListFilter("uuid"),
+};
 
 /** 내 정보 문서. include 경로의 포함 리소스를 담는다. */
 function meDocument(

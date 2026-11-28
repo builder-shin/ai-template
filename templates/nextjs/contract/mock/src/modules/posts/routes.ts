@@ -11,7 +11,7 @@
 import type { MockConfig } from "../../config.ts";
 import { clientOf } from "../../core/client.ts";
 import type { components } from "../../generated/api.ts";
-import { enumFilter, textFilter, uuidFilter } from "../../jsonapi/filters.ts";
+import { enumFilter, idListFilter, textFilter, uuidFilter } from "../../jsonapi/filters.ts";
 import { pagination, render } from "../../jsonapi/rendering.ts";
 import type { JsonApiRouter } from "../../jsonapi/router.ts";
 import { requireMatchingId } from "../../jsonapi/validation.ts";
@@ -21,7 +21,12 @@ import { createPost, deletePost, listPosts, updatePost, visiblePost } from "./se
 
 type Schemas = components["schemas"];
 
-const POST_FILTERS = { status: enumFilter("PostStatus"), author: uuidFilter, q: textFilter };
+const POST_FILTERS = {
+  status: enumFilter("PostStatus"),
+  author: uuidFilter,
+  q: textFilter,
+  id: idListFilter("uuid"),
+};
 
 /** 요청의 커버 관계: 걸 파일 id, 뺄 때 null, 보내지 않았으면 undefined다. */
 function coverOf(

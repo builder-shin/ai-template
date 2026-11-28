@@ -7,11 +7,12 @@
  * - enumFilter(StrEnum): 값이 계약의 enum 값과 정확히 같아야 한다. 선택지는 계약에 적힌 순서다.
  * - uuidFilter(uuid.UUID): Pydantic이 받는 표기(parseUuid)를 표준 표기로 바꾼다. 틀리면 Pydantic이
  *   옮기는 uuid 크레이트(Rust)의 설명을 붙인다.
+ * - idListFilter: 쉼표로 나눈 id 목록.
  * - awareDatetimeFilter(AwareDatetime): 시간대가 있는 시각(datetime-input.ts).
  */
 
 import type { Instant } from "../core/clock.ts";
-import { parseUuid } from "../core/ids.ts";
+import { parsePythonUuid, parseUuid } from "../core/ids.ts";
 import type { components } from "../generated/api.ts";
 import { allowedValues, contractSchemas } from "./contract-schemas.ts";
 import { parseAwareDatetime } from "./datetime-input.ts";
@@ -46,6 +47,24 @@ export const uuidFilter: FilterParser<string> = (raw) => {
   if (value !== undefined) return { value };
   return { problem: `Input should be a valid UUID, ${uuidProblem(raw)}` };
 };
+
+/** FastAPI Task 6도 같은 문구를 쓴다. */
+export const ID_LIST_PROBLEM = "Input should be a comma-separated list of 1 to 100 ids";
+const MAX_IDS = 100;
+
+/**
+ * filter[id]: 쉼표로 나눈 ID 1~100개. uuid는 FastAPI가 관계 id를 읽는 uuid.UUID()처럼 너그럽게 읽고,
+ * code는 빈 문자열이 아니면 받는다. 중복은 없앤다.
+ */
+export function idListFilter(kind: "uuid" | "code"): FilterParser<readonly string[]> {
+  return (raw) => {
+    const items = raw.split(",");
+    if (items.length > MAX_IDS) return { problem: ID_LIST_PROBLEM };
+    const ids = items.map((item) => (kind === "uuid" ? parsePythonUuid(item) : item || undefined));
+    if (ids.includes(undefined)) return { problem: ID_LIST_PROBLEM };
+    return { value: [...new Set(ids as string[])] };
+  };
+}
 
 export const awareDatetimeFilter: FilterParser<Instant> = parseAwareDatetime;
 

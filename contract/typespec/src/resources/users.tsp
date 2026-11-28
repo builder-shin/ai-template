@@ -151,6 +151,9 @@ interface Users {
 
     /** 역할 id. */
     @query("filter[role]") @format("uuid") filterRole?: string,
+
+    /** 쉼표로 나눈 사용자 id 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<UserCollectionDocument> | AuthErrors | CommonErrors;
 
   @get

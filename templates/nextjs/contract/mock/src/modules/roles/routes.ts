@@ -13,7 +13,7 @@ import { pageOf } from "../../core/listing.ts";
 import { type Permission, PERMISSIONS } from "../../core/permissions.ts";
 import type { components } from "../../generated/api.ts";
 import { ApiError } from "../../jsonapi/errors.ts";
-import { textFilter } from "../../jsonapi/filters.ts";
+import { idListFilter, textFilter } from "../../jsonapi/filters.ts";
 import { pagination, render } from "../../jsonapi/rendering.ts";
 import type { JsonApiRouter } from "../../jsonapi/router.ts";
 import { requireMatchingId } from "../../jsonapi/validation.ts";
@@ -23,7 +23,8 @@ import { roleResource } from "./service.ts";
 
 type Schemas = components["schemas"];
 
-const ROLE_FILTERS = { q: textFilter };
+const PERMISSION_FILTERS = { id: idListFilter("code") };
+const ROLE_FILTERS = { q: textFilter, id: idListFilter("uuid") };
 
 function permissionResource(permission: Permission): Schemas["PermissionResource"] {
   const { code, description, group } = permission;
@@ -32,7 +33,8 @@ function permissionResource(permission: Permission): Schemas["PermissionResource
 
 function roleManagementRoutes(api: JsonApiRouter, state: MockState): void {
   api.route("Roles_list", { auth: "required", filters: ROLE_FILTERS }, ({ c, query }) => {
-    const { rows, total } = listRoles(state.store, query.filter.q, query.sort, query.page);
+    const { q, id } = query.filter;
+    const { rows, total } = listRoles(state.store, { q, id }, query.sort, query.page);
     const body: Schemas["RoleCollectionDocument"] = {
       data: rows.map(roleResource),
       ...pagination(c, query.page, total),
@@ -67,16 +69,23 @@ function roleManagementRoutes(api: JsonApiRouter, state: MockState): void {
 }
 
 function permissionRoutes(api: JsonApiRouter): void {
-  api.route("Permissions_list", { auth: "required" }, ({ c, query }) => {
-    const descending = query.sort[0]?.descending === true;
-    const permissions = descending ? PERMISSIONS.toReversed() : PERMISSIONS;
-    const { rows, total } = pageOf(permissions, query.page);
-    const body: Schemas["PermissionCollectionDocument"] = {
-      data: rows.map(permissionResource),
-      ...pagination(c, query.page, total),
-    };
-    return render(body, { fields: query.fields });
-  });
+  api.route(
+    "Permissions_list",
+    { auth: "required", filters: PERMISSION_FILTERS },
+    ({ c, query }) => {
+      const descending = query.sort[0]?.descending === true;
+      const { id } = query.filter;
+      const kept =
+        id === undefined ? PERMISSIONS : PERMISSIONS.filter(({ code }) => id.includes(code));
+      const permissions = descending ? kept.toReversed() : kept;
+      const { rows, total } = pageOf(permissions, query.page);
+      const body: Schemas["PermissionCollectionDocument"] = {
+        data: rows.map(permissionResource),
+        ...pagination(c, query.page, total),
+      };
+      return render(body, { fields: query.fields });
+    },
+  );
 
   api.route("Permissions_get", { auth: "required" }, ({ path, query }) => {
     const permission = PERMISSIONS.find(({ code }) => code === path.id);
