@@ -125,7 +125,9 @@ it("FilterButton 문서 예제: 숨은 제목 필터를 기본값과 함께 더�
   const user = userEvent.setup();
 
   await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  await user.click(await screen.findByRole("menuitem", { name: "Title", hidden: true }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
+  expect(item.getAttribute("aria-checked")).toBe("false");
+  await user.click(item);
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });
@@ -517,7 +519,9 @@ it("Filter 문서 예제: Filter 요소 하나가 폼과 버튼에 같은 입력
   expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  await user.click(await screen.findByRole("menuitem", { name: "Title", hidden: true }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
+  expect(item.getAttribute("aria-checked")).toBe("false");
+  await user.click(item);
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });

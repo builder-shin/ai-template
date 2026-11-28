@@ -101,8 +101,14 @@ it("FilterButton으로 숨은 필터를 보이게 하고 다시 숨긴다", asyn
   );
 
   await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  await user.click(await screen.findByRole("menuitem", { name: "제목", hidden: true }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
+  expect(item.getAttribute("aria-checked")).toBe("false");
+  await user.click(item);
   expect(await screen.findByRole("textbox", { name: "제목" })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  const checked = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
+  expect(checked.getAttribute("aria-checked")).toBe("true");
+  await user.keyboard("{Escape}");
 
   await user.click(screen.getByRole("button", { name: "이 필터 제거" }));
   await waitFor(() => expect(screen.queryByRole("textbox", { name: "제목" })).toBeNull());
@@ -179,6 +185,8 @@ it("목록 상태는 URL 쿼리와 동기화되고 URL로 열면 그 상태로 �
   const search = screen.getByRole("status", { name: "search", hidden: true }).textContent ?? "";
   expect(new URLSearchParams(search).get("page")).toBe("3");
   expect(new URLSearchParams(search).get("perPage")).toBe("5");
+  expect(new URLSearchParams(search).get("sort")).toBe("title");
+  expect(new URLSearchParams(search).get("order")).toBe("DESC");
 });
 
 it("쪽 크기를 바꾸면 perPage로 다시 부르고 1쪽으로 간다", async () => {
@@ -193,4 +201,15 @@ it("쪽 크기를 바꾸면 perPage로 다시 부르고 1쪽으로 간다", asyn
     "posts",
     expect.objectContaining({ pagination: { page: 1, perPage: 25 } }),
   );
+});
+
+it("aside는 목록 옆(가로 줄의 형제)에 그린다", async () => {
+  setup(<List aside={<aside aria-label="사이드바" />}>{table}</List>);
+
+  const table_ = await screen.findByRole("table");
+  const aside = screen.getByRole("complementary", { name: "사이드바" });
+  const row = aside.parentElement!;
+  expect(row.getAttribute("data-direction")).toBe("horizontal");
+  expect(row.contains(table_)).toBe(true);
+  expect(aside.contains(table_)).toBe(false);
 });

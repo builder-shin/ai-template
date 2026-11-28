@@ -168,7 +168,9 @@ it("Filter 요소를 filters로 주면 버튼과 폼에 같은 입력이 쓰인�
 
   expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  await user.click(await screen.findByRole("menuitem", { name: "Title", hidden: true }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
+  expect(item.getAttribute("aria-checked")).toBe("false");
+  await user.click(item);
 
   expect(await screen.findByRole("textbox", { name: "Title" })).toBeTruthy();
 });

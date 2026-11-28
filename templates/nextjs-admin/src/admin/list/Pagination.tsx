@@ -53,7 +53,8 @@ export function Pagination({
     <HStack className={className} gap={3} hAlign="end" vAlign="center" wrap="wrap">
       {rowsPerPageOptions.length > 1 && (
         <HStack gap={1} vAlign="center">
-          <Text>{rowsLabel}</Text>
+          {/* 보이는 글은 장식이고 접근 이름은 Selector 라벨 하나다(두 번 읽히지 않게). */}
+          <Text aria-hidden>{rowsLabel}</Text>
           <Selector
             label={rowsLabel}
             isLabelHidden

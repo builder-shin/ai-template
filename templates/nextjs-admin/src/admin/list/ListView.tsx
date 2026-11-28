@@ -1,4 +1,4 @@
-import { VStack } from "@astryxdesign/core/Stack";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { useListContext, type ListControllerResult, type RaRecord } from "ra-core";
 import type { ReactElement, ReactNode } from "react";
 import { Title } from "../layout/Title";
@@ -63,16 +63,21 @@ export function ListView<RecordType extends RaRecord = RaRecord>({
   return (
     <VStack className={["list-page", className].filter(Boolean).join(" ")} gap={3}>
       {title !== false && <Title title={title} {...(defaultTitle ? { defaultTitle } : {})} />}
-      {shouldRenderEmptyPage ? (
-        empty
-      ) : (
-        <VStack gap={2}>
-          {filters || actions ? <ListToolbar filters={filters} actions={actions} /> : null}
-          {render ? render(listContext) : children}
-          {pagination !== false ? pagination : null}
+      {/* react-admin처럼 aside는 목록 옆이다(Show·Edit View와 같은 HStack). */}
+      <HStack gap={2} vAlign="start">
+        <VStack className="RaList-main" gap={2} width="100%">
+          {shouldRenderEmptyPage ? (
+            empty
+          ) : (
+            <>
+              {filters || actions ? <ListToolbar filters={filters} actions={actions} /> : null}
+              {render ? render(listContext) : children}
+              {pagination !== false ? pagination : null}
+            </>
+          )}
         </VStack>
-      )}
-      {aside}
+        {aside}
+      </HStack>
     </VStack>
   );
 }

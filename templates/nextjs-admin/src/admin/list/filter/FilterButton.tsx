@@ -1,5 +1,6 @@
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuDivider,
   DropdownMenuItem,
 } from "@astryxdesign/core/DropdownMenu";
@@ -183,7 +184,7 @@ export interface FilterButtonMenuItemProps {
   resource?: string;
 }
 
-/** FilterButton 메뉴의 필터 한 줄. 보이는 필터는 끝에 체크 표시다. */
+/** FilterButton 메뉴의 필터 한 줄. react-admin처럼 menuitemcheckbox이고 보이는 필터는 aria-checked다. */
 export function FilterButtonMenuItem(props: FilterButtonMenuItemProps) {
   const { displayed, onHide, onShow } = props;
   const filter = props.filter as FilterElement;
@@ -191,15 +192,17 @@ export function FilterButtonMenuItem(props: FilterButtonMenuItemProps) {
   const resource = useResourceContext(props);
   const translateLabel = useTranslateLabel();
   return (
-    <DropdownMenuItem
+    <DropdownMenuCheckboxItem
       label={translateLabel({
         ...(typeof filter.props.label === "string" ? { label: filter.props.label } : {}),
         ...(resource ? { resource } : {}),
         source,
       })}
-      onClick={() => (displayed ? onHide({ source }) : onShow({ source, defaultValue }))}
+      value={displayed}
+      onChange={() => (displayed ? onHide({ source }) : onShow({ source, defaultValue }))}
       isDisabled={!!disabled}
-      {...(displayed ? { endContent: <Icon icon="check" /> } : {})}
+      // react-admin처럼 고르면 메뉴를 닫는다(체크 항목의 Astryx 기본은 열어 둔다).
+      hasCloseOnSelect
     />
   );
 }
