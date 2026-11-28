@@ -91,6 +91,23 @@ it("SelectInput은 선택지를 번역하고 필수가 아니면 지울 수 있�
   expect(screen.getByLabelText("value").textContent).toBe("null");
 });
 
+it("SelectInput은 emptyText가 없으면 Astryx 기본 자리표시자를, 있으면 그 문구를 보인다", () => {
+  const choices = [{ id: "draft", name: "resources.posts.status.draft" }];
+  renderAdmin(
+    <ResourceContextProvider value="posts">
+      <Form>
+        <SelectInput source="status" choices={choices} />
+        <SelectInput source="kind" label="종류" choices={choices} emptyText="모두" />
+      </Form>
+    </ResourceContextProvider>,
+    { i18nProvider: i18n() },
+  );
+  // 빈 문자열 자리표시자면 값 없는 트리거의 너비가 0이 된다.
+  expect(screen.getByRole("combobox", { name: /상태/ }).textContent).toMatch(/\S/);
+  expect(screen.getByRole("combobox", { name: /상태/ }).textContent).not.toContain("모두");
+  expect(screen.getByRole("combobox", { name: /종류/ }).textContent).toContain("모두");
+});
+
 it("SearchInput은 라벨 없이 ra.action.search 자리표시자를 쓴다", () => {
   renderAdmin(
     <ResourceContextProvider value="posts">

@@ -25,7 +25,8 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   const t = await translator();
   const { account, owner } = await admin(request);
   const prefix = `목록-${randomUUID()}`;
-  for (let index = 0; index <= 10; index++)
+  // 작성 순서가 제목 순서와 어느 방향으로도 같지 않아야 정렬을 구별한다(작성일 역순 첫 행은 -04).
+  for (const index of [5, 0, 10, 3, 8, 1, 6, 9, 2, 7, 4])
     await post(
       owner,
       `${prefix}-${String(index).padStart(2, "0")}`,
@@ -34,20 +35,35 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await login(page, account);
   await expect(page).toHaveURL("/posts");
 
+  const firstPage = page.getByText(
+    t("ra.navigation.page_range_info", { offsetBegin: 1, offsetEnd: 10, total: 11 }),
+    { exact: true },
+  );
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
   await expect(rows(page, prefix)).toHaveCount(10);
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);
   await page.getByRole("button", { name: "다음 페이지로 이동" }).click();
   await expect(rows(page, prefix)).toHaveCount(1);
+  await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
 
-  const sorted = page.waitForRequest(
-    (item) => item.url().includes("filter%5Bq%5D") && item.url().includes("sort=title"),
-  );
+  const sortRequest = (sort: string) =>
+    page.waitForRequest((item) => {
+      const url = new URL(item.url());
+      return url.searchParams.has("filter[q]") && url.searchParams.get("sort") === sort;
+    });
   const title = page.getByRole("button", { name: t("resources.posts.fields.title"), exact: true });
+  let sorted = sortRequest("title");
+  await title.click();
+  expect((await sorted).url()).toContain("filter%5Bq%5D");
+  await expect(firstPage).toBeVisible();
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-00`);
+  await expect(rows(page, prefix).last()).toContainText(`${prefix}-09`);
+  sorted = sortRequest("-title");
   await title.click();
   await sorted;
-  await expect(rows(page, prefix).first()).toContainText(`${prefix}-00`);
-  await title.click();
+  await expect(firstPage).toBeVisible();
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-10`);
+  await expect(rows(page, prefix).last()).toContainText(`${prefix}-01`);
 
   await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
   await page
