@@ -1,0 +1,111 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ESLint } from "eslint";
+import tseslint from "typescript-eslint";
+import { mkdirSync, mkdtempSync, writeFileSync, realpathSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { appArchitectureConfig } from "./app.mjs";
+import { designConfig } from "./design.mjs";
+
+let root: string;
+beforeAll(() => {
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), "aitpl-admin-lint-")));
+  writeFileSync(
+    join(root, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] }, jsx: "preserve" } }),
+  );
+  for (const folder of [
+    "admin",
+    "providers",
+    "app",
+    "bff",
+    "resources/posts",
+    "resources/users",
+    "lib/session",
+    "lib/api",
+  ])
+    mkdirSync(join(root, "src", folder), { recursive: true });
+  for (const file of [
+    "admin/index.ts",
+    "providers/p.ts",
+    "resources/index.ts",
+    "resources/posts/b.ts",
+    "resources/users/b.ts",
+    "lib/session/cookie.ts",
+    "lib/api/client.ts",
+    "lib/api/schema.d.ts",
+    "bff/x.ts",
+    "resources/internal.ts",
+    "app/globals.css",
+    "admin/x.css",
+  ])
+    writeFileSync(join(root, "src", file), "export const x = 1;");
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+async function lint(path: string, code: string) {
+  const eslint = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: [
+      { files: ["**/*.{ts,tsx}"], languageOptions: { parser: tseslint.parser } },
+      appArchitectureConfig(root),
+      designConfig(),
+    ],
+  });
+  return (await eslint.lintText(code, { filePath: join(root, path) })).flatMap((file) =>
+    file.messages.map((message) => message.ruleId),
+  );
+}
+
+describe("디자인 안티목표", () => {
+  it.each([
+    "export const a = <div />;",
+    "export const a = <span />;",
+    "export const a = <A style={{}} />;",
+    'export const a = "#fff";',
+    'export const a = "12px";',
+    "export const a = `#fff`;",
+    "export const a = `12px`;",
+    'import "./x.css";',
+  ])("화면 코드의 위반을 정확히 한 번 막는다: %s", async (code) => {
+    expect(await lint("src/admin/x.tsx", code)).toHaveLength(1);
+  });
+
+  it("리소스 화면도 막는다", async () => {
+    expect(await lint("src/resources/posts/x.tsx", "export const a = <span />;")).toHaveLength(1);
+  });
+
+  it("테스트 파일과 app 껍데기는 디자인 규칙 밖이다", async () => {
+    expect(await lint("src/admin/x.test.tsx", "export const a = <div />;")).toEqual([]);
+    expect(await lint("src/app/globals.tsx", 'import "./globals.css";')).toEqual([]);
+  });
+});
+
+describe("계층 방향", () => {
+  it.each([
+    ["src/admin/a.tsx", 'import { x } from "@/providers/p";'],
+    ["src/providers/p.ts", 'import { x } from "@/admin";'],
+    ["src/resources/posts/a.tsx", 'import { x } from "@/resources/users/b";'],
+    ["src/resources/posts/a.tsx", 'import { x } from "@/lib/session/cookie";'],
+    ["src/providers/p2.ts", 'import { x } from "@/lib/api/client";'],
+    ["src/app/page.ts", 'import { x } from "@/resources/internal";'],
+  ])("어기면 막는다: %s", async (path, code) => {
+    expect(await lint(path, code)).toContain("boundaries/dependencies");
+  });
+
+  it.each([
+    ["src/resources/posts/a.tsx", 'import { x } from "@/admin";'],
+    ["src/resources/posts/a.tsx", 'import { x } from "./b";'],
+    ["src/providers/p2.ts", 'import type { x } from "@/lib/api/schema";'],
+    ["src/app/page.ts", 'import { x } from "@/resources";'],
+  ])("허용한다: %s", async (path, code) => {
+    expect(await lint(path, code)).toEqual([]);
+  });
+
+  it("bff 라우트에 server-only를 요구한다", async () => {
+    expect(await lint("src/app/bff/a/route.ts", "export const x = 1;")).toContain(
+      "template/server-only",
+    );
+  });
+});

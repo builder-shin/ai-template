@@ -3,6 +3,7 @@ import { fixupConfigRules } from "@eslint/compat";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import tseslint from "typescript-eslint";
 import { appArchitectureConfig } from "./scripts/lint/app.mjs";
+import { designConfig } from "./scripts/lint/design.mjs";
 
 export default defineConfig(
   globalIgnores([
@@ -28,4 +29,5 @@ export default defineConfig(
     },
   },
   appArchitectureConfig(import.meta.dirname),
+  designConfig(),
 );
