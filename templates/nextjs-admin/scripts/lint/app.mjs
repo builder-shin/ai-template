@@ -13,6 +13,8 @@ export function appArchitectureConfig(root) {
       { type: "bff", pattern: "src/bff" },
       { type: "resource", pattern: "src/resources/*", capture: ["name"] },
       { type: "registry", pattern: "src/resources" },
+      // astryx theme add가 다시 만드는 테마 등록 파일. app만 가져온다.
+      { type: "themes", pattern: "src/astryx-themes.ts", mode: "file" },
     ],
     policies: [
       {
@@ -20,7 +22,9 @@ export function appArchitectureConfig(root) {
         disallow: {
           to: {
             element: {
-              types: { anyOf: ["providers", "bff", "resource", "registry", "app", "lib"] },
+              types: {
+                anyOf: ["providers", "bff", "resource", "registry", "app", "lib", "themes"],
+              },
             },
           },
         },
@@ -30,14 +34,16 @@ export function appArchitectureConfig(root) {
         from: { element: { type: "providers" } },
         disallow: {
           to: {
-            element: { types: { anyOf: ["admin", "resource", "registry", "app", "bff"] } },
+            element: {
+              types: { anyOf: ["admin", "resource", "registry", "app", "bff", "themes"] },
+            },
           },
         },
         message: "providers는 화면·앱 코드에 의존하지 않는다.",
       },
       {
         from: { element: { type: "resource" } },
-        disallow: { to: { element: { types: { anyOf: ["resource", "app", "bff"] } } } },
+        disallow: { to: { element: { types: { anyOf: ["resource", "app", "bff", "themes"] } } } },
         message: "리소스는 다른 리소스와 app·bff에 의존하지 않는다.",
       },
       {

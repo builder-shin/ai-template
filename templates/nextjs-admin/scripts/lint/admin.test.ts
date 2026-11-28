@@ -39,6 +39,7 @@ beforeAll(() => {
     "app/globals.css",
     "app/globals.ts",
     "admin/x.css",
+    "astryx-themes.ts",
   ])
     writeFileSync(join(root, "src", file), "export const x = 1;");
 });
@@ -97,6 +98,7 @@ describe("계층 방향", () => {
     ["src/resources/posts/a.tsx", 'import { x } from "@/app/globals";'],
     ["src/resources/posts/a.tsx", 'import { x } from "@/bff/x";'],
     ["src/providers/p2.ts", 'import { x } from "@/resources/posts/b";'],
+    ["src/admin/a.tsx", 'import { themes } from "@/astryx-themes";'],
   ])("어기면 막는다: %s", async (path, code) => {
     expect(await lint(path, code)).toContain("boundaries/dependencies");
   });
@@ -106,6 +108,7 @@ describe("계층 방향", () => {
     ["src/resources/posts/a.tsx", 'import { x } from "./b";'],
     ["src/providers/p2.ts", 'import type { x } from "@/lib/api/schema";'],
     ["src/app/page.ts", 'import { x } from "@/resources";'],
+    ["src/app/page.ts", 'import { themes } from "@/astryx-themes";'],
   ])("허용한다: %s", async (path, code) => {
     expect(await lint(path, code)).toEqual([]);
   });

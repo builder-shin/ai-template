@@ -1,6 +1,7 @@
 "use client";
 
 import { Admin } from "@/admin";
+import { defaultThemeSlug, themes } from "@/astryx-themes";
 import { createAuthProvider } from "@/providers/auth";
 import { createDataProvider } from "@/providers/data";
 import { createI18nProvider } from "@/providers/i18n";
@@ -23,6 +24,7 @@ export default function AdminApp() {
       dataProvider={dataProvider}
       authProvider={authProvider}
       i18nProvider={i18nProvider}
+      theme={themes[defaultThemeSlug]}
       title="app.title"
       // ra-core의 운영 모드 사용량 전송(외부 이미지 요청)을 끈다.
       disableTelemetry

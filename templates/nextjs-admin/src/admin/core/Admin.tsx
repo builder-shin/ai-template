@@ -16,6 +16,7 @@ import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { Login } from "../auth/Login";
 import { AccessDenied } from "../layout/AccessDenied";
 import { AuthenticationError } from "../layout/AuthenticationError";
+import { Error } from "../layout/Error";
 import { Layout } from "../layout/Layout";
 import { Loading } from "../layout/Loading";
 import { NotFound } from "../layout/NotFound";
@@ -73,6 +74,7 @@ export function AdminUI({
   accessDenied = AccessDenied,
   authenticationError = AuthenticationError,
   catchAll = NotFound,
+  error = Error,
   layout = Layout,
   loading = Loading,
   loginPage = Login,
@@ -85,6 +87,7 @@ export function AdminUI({
         accessDenied={accessDenied}
         authenticationError={authenticationError}
         catchAll={catchAll}
+        error={error}
         layout={layout}
         loading={loading}
         loginPage={loginPage}

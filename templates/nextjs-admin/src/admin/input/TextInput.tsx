@@ -21,6 +21,9 @@ export type TextInputProps = Omit<CommonInputProps, "type"> & {
   minRows?: number;
   rows?: number;
   placeholder?: string;
+  /** react-admin(MUI TextField)과 같이 네이티브 autocomplete·autofocus로 넘긴다. */
+  autoComplete?: string;
+  autoFocus?: boolean;
   /** Astryx 전용: 입력 앞 아이콘(MUI InputProps.startAdornment 자리). */
   startIcon?: AstryxTextInputProps["startIcon"];
 };
@@ -47,6 +50,8 @@ export function TextInput(props: TextInputProps) {
     rows,
     placeholder,
     startIcon,
+    autoComplete,
+    autoFocus,
     ...rest
   } = props;
   // 입력 전용 props도 함께 넘긴다. useInput은 모르는 값을 무시한다(react-admin과 같다).
@@ -75,10 +80,16 @@ export function TextInput(props: TextInputProps) {
     ...(description ? { description } : {}),
     ...(status ? { status } : {}),
     ...(startIcon ? { startIcon } : {}),
+    ...(autoComplete ? { autoComplete } : {}),
   };
   return multiline ? (
     <TextArea {...common} rows={rows ?? minRows ?? 3} />
   ) : (
-    <AstryxTextInput {...common} type={type} hasClear={resettable ?? false} />
+    <AstryxTextInput
+      {...common}
+      type={type}
+      hasClear={resettable ?? false}
+      hasAutoFocus={autoFocus ?? false}
+    />
   );
 }

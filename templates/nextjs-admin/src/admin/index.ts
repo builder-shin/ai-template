@@ -15,6 +15,7 @@ export { AccessDenied, type AccessDeniedProps } from "./layout/AccessDenied";
 export { AppBar, type AppBarProps } from "./layout/AppBar";
 export { AuthenticationError, type AuthenticationErrorProps } from "./layout/AuthenticationError";
 export { Confirm, type ConfirmProps } from "./layout/Confirm";
+export { Error, type ErrorProps } from "./layout/Error";
 export { Layout, type LayoutProps } from "./layout/Layout";
 export { Loading, type LoadingProps } from "./layout/Loading";
 export { LocalesMenuButton, type LocalesMenuButtonProps } from "./layout/LocalesMenuButton";
