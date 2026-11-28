@@ -11,7 +11,7 @@ import {
   type CoreAdminContextProps,
   type CoreAdminUIProps,
 } from "ra-core";
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, useMemo, type ComponentType, type ReactNode } from "react";
 import { Login } from "../auth/Login";
 import { AccessDenied } from "../layout/AccessDenied";
 import { AuthenticationError } from "../layout/AuthenticationError";
@@ -21,7 +21,7 @@ import { Loading } from "../layout/Loading";
 import { NotFound } from "../layout/NotFound";
 import { Notification } from "../layout/Notification";
 import { listReorderKo } from "./astryx-ko";
-import "./icons";
+import { withRaIcons } from "./icons";
 import { RouterLink } from "./RouterLink";
 import { DefaultThemeContext, useTheme } from "./useTheme";
 
@@ -45,8 +45,9 @@ export interface AdminProps extends Omit<AdminContextProps, "children">, AdminUI
 function AstryxProviders({ theme, children }: { theme: DefinedTheme; children: ReactNode }) {
   const [mode] = useTheme();
   const [locale] = useLocaleState();
+  const themed = useMemo(() => withRaIcons(theme), [theme]);
   return (
-    <Theme theme={theme} mode={mode}>
+    <Theme theme={themed} mode={mode}>
       <InternationalizationProvider locale={locale} messages={astryxMessages}>
         <LayerProvider>
           <LinkProvider component={RouterLink}>{children}</LinkProvider>

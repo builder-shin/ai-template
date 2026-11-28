@@ -1,4 +1,4 @@
-import { registerIcons, type IconEntry } from "@astryxdesign/core/Icon";
+import type { DefinedTheme } from "@astryxdesign/core/theme";
 import {
   AlignCenter,
   AlignJustify,
@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 import { createElement, type ComponentType } from "react";
 
-/** react-admin 기본 아이콘 자리(D5). 모듈을 불러오면 Astryx에 `ra:<키>`로 등록된다. */
+/** react-admin 기본 아이콘 자리(D5). Admin이 테마에 `ra:<키>`로 더한다(withRaIcons). */
 export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden"?: boolean }>> = {
   create: Plus,
   edit: Pencil,
@@ -110,11 +110,22 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
 };
 
 // neutral 테마의 lucide 아이콘과 같은 props다.
-registerIcons(
-  Object.fromEntries(
-    Object.entries(raIcons).map(([name, icon]): [string, IconEntry] => [
-      `ra:${name}`,
-      createElement(icon, { size: "1em", "aria-hidden": true }),
-    ]),
-  ),
+const raIconNodes = Object.fromEntries(
+  Object.entries(raIcons).map(([name, icon]) => [
+    `ra:${name}`,
+    createElement(icon, { size: "1em", "aria-hidden": true }),
+  ]),
 );
+
+/**
+ * 테마에 ra 아이콘을 더한다. 전역 registerIcons 대신 Astryx가 권하는 테마 범위 등록이다.
+ * 테마가 같은 키를 주면 테마가 이긴다. 빌드 표시(__built)를 그대로 두어 CSS를 다시 넣지 않는다.
+ */
+export function withRaIcons(theme: DefinedTheme): DefinedTheme {
+  return {
+    ...theme,
+    icons: { ...raIconNodes, ...theme.icons },
+    // 함수 항목이 있는 테마는 Icon이 __icons만 읽는다.
+    ...(theme.__icons ? { __icons: { ...raIconNodes, ...theme.__icons } } : {}),
+  };
+}

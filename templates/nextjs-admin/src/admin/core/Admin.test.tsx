@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createI18nProvider, testTheme } from "../../../scripts/test/admin-render";
 import { Admin, memoryStore, Resource, TestMemoryRouter, testDataProvider } from "..";
+import { withRaIcons } from "./icons";
 
 afterEach(cleanup);
 
@@ -47,4 +48,12 @@ it("인증되지 않으면 Login을 보여 주고 로그인하면 첫 리소스 
     username: "admin@example.com",
     password: "secret", // betterleaks:allow 사유: 테스트용 가짜 비밀번호
   });
+});
+
+it("withRaIcons는 테마에 ra 아이콘을 더하고 테마의 같은 키를 남긴다", () => {
+  const own = <svg data-own />;
+  const themed = withRaIcons({ ...testTheme, icons: { ...testTheme.icons, "ra:edit": own } });
+  expect(themed.icons?.["ra:edit"]).toBe(own);
+  expect(themed.icons?.["ra:create"]).toBeTruthy();
+  expect(themed.name).toBe(testTheme.name);
 });

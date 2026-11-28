@@ -45,6 +45,48 @@ if (dialog && !dialog.showModal) {
   };
 }
 
+// jsdom 30은 어디에도 선언되지 않은 사용자 정의 속성(--x)의 계산값을 조상마다 다시 재귀로 찾아
+// 깊이에 따라 지수로 느려진다(깊이 22에서 0.3초, 25에서 2.7초). Astryx 눌림 효과는 pointerup마다
+// 타이밍 토큰 15개를 읽어 user.click 한 번이 10초쯤 걸렸다. 시험에는 테마 CSS가 없어 토큰이 비어 있다.
+// 자신·조상의 inline style과 문서의 어떤 규칙에도 없으면 jsdom이 돌려줄 값과 같은 ""를 바로 돌려준다.
+if (typeof window !== "undefined") {
+  const computedOwner = new WeakMap<CSSStyleDeclaration, Element>();
+  const nativeComputedStyle = window.getComputedStyle;
+  window.getComputedStyle = function (element: Element, pseudoElement?: string | null) {
+    const style = nativeComputedStyle.call(window, element, pseudoElement);
+    computedOwner.set(style, element);
+    return style;
+  };
+  globalThis.getComputedStyle = window.getComputedStyle;
+
+  const rulesDeclare = (rules: CSSRuleList, property: string): boolean =>
+    [...rules].some(
+      (rule) =>
+        (rule instanceof CSSStyleRule && rule.style.getPropertyValue(property) !== "") ||
+        ("cssRules" in rule && rulesDeclare(rule.cssRules as CSSRuleList, property)) ||
+        (rule instanceof CSSImportRule &&
+          !!rule.styleSheet &&
+          rulesDeclare(rule.styleSheet.cssRules, property)),
+    );
+  const mayDeclare = (element: Element, property: string) => {
+    for (let node: Element | null = element; node; node = node.parentElement)
+      if ((node as HTMLElement).style?.getPropertyValue(property)) return true;
+    return [...element.ownerDocument.styleSheets].some((sheet) =>
+      rulesDeclare(sheet.cssRules, property),
+    );
+  };
+
+  const nativeGetPropertyValue = CSSStyleDeclaration.prototype.getPropertyValue;
+  CSSStyleDeclaration.prototype.getPropertyValue = function (
+    this: CSSStyleDeclaration,
+    property: string,
+  ) {
+    const owner = computedOwner.get(this);
+    if (owner && property.startsWith("--") && !mayDeclare(owner, property)) return "";
+    return nativeGetPropertyValue.call(this, property);
+  };
+}
+
 // ProseMirror(Tiptap)가 커서 위치를 재는 API다. jsdom에는 배치가 없어 빈 사각형을 돌려준다.
 if (typeof window !== "undefined") {
   const empty = () => new DOMRect(0, 0, 0, 0);

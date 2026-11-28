@@ -153,7 +153,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 기본 아이콘과 기본 버튼(M2 Task 3)
 
-- 기본 아이콘은 `lucide-react`(web과 같은 1.49.0) 그림을 `src/admin/core/icons.tsx`가 `registerIcons`로 `ra:<이름>`에 등록한다. Admin이 이 모듈을 불러온다. 개발 모드에서 Astryx가 `registerIcons()` 전역 경고를 한 번 낸다.
+- 기본 아이콘은 `lucide-react`(web과 같은 1.49.0) 그림이다. Admin이 `src/admin/core/icons.tsx`의 `withRaIcons`로 받은 테마에 `ra:<이름>`을 더해 `Theme`에 넘긴다. 전역 `registerIcons`는 쓰지 않는다. 테마가 같은 키를 주면 테마가 이긴다. Admin 밖의 다른 `Theme` 안에서는 `ra:*` 아이콘이 없다.
 - Astryx Button은 `href` 밖의 props를 링크 컴포넌트(`RouterLink` → ra-core `LinkBase`)에 넘긴다. 그 길로 라우터 `state`를 실어 `_scrollToTop`을 react-admin처럼 보낸다.
 
 | 부품                  | 다른 점                                                                                                                                                                                                                                              |

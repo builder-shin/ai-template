@@ -147,9 +147,7 @@ it("BulkUpdateButton은 선택한 id로 updateMany(data)를 부르고 선택을 
   ));
   const updateMany = vi.spyOn(dataProvider, "updateMany");
   const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
-  // Astryx 체크박스의 눌림 효과는 pointerup에서 getComputedStyle로 테마 토큰을 읽는다.
-  // jsdom에선 그 한 번이 10초쯤 걸리므로 포인터 이벤트 없이 클릭만 보낸다.
-  fireEvent.click(first!);
+  await user.click(first!);
   expect(await screen.findByText("1개 선택됨")).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "수정" }));
@@ -207,8 +205,7 @@ it("BulkExportButton은 선택한 레코드만 exporter에 넘긴다", async () 
   ));
   const getMany = vi.spyOn(dataProvider, "getMany");
   const checkboxes = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
-  // 체크박스는 위 시험처럼 포인터 이벤트 없이 누른다.
-  fireEvent.click(checkboxes[1]!);
+  await user.click(checkboxes[1]!);
 
   await user.click(await screen.findByRole("button", { name: "선택 내보내기" }));
   await waitFor(() => expect(exporter).toHaveBeenCalledTimes(1));
