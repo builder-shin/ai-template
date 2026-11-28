@@ -8,8 +8,9 @@ import {
   type ArrayInputBaseProps,
   type ValidationErrorMessage,
 } from "ra-core";
-import { useId, useState, type ReactNode } from "react";
-import { get, useFormState } from "react-hook-form";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { get, useFormContext } from "react-hook-form";
+import { isDeepEqual } from "../../core/isDeepEqual";
 import { Labeled } from "../../detail/Labeled";
 import { LinearProgress } from "../../layout/LinearProgress";
 import { useHelperText } from "../InputHelperText";
@@ -45,15 +46,36 @@ export function ArrayInput(props: ArrayInputProps) {
   const translateLabel = useTranslateLabel();
   const id = useId();
   const description = useHelperText(helperText);
-  const { errors, dirtyFields, touchedFields, isSubmitted } = useFormState({ name: finalSource });
-  const error: ArrayError | undefined = get(errors, finalSource);
-  // react-admin과 같이 처음부터 있던 오류는 건드리거나 제출한 뒤에, 나중에 생긴 오류(trigger)는 바로 보인다.
-  const [mountError] = useState(error);
-  const shown =
-    isSubmitted ||
-    get(dirtyFields, finalSource, false) !== false ||
-    get(touchedFields, finalSource, false) !== false ||
-    (error !== undefined && error !== mountError);
+  // react-admin 5.15.7과 같다. 첫 콜백 뒤에 생긴(또는 남은) 오류는 건드리지 않아도 보인다(trigger 등).
+  const { subscribe } = useFormContext();
+  const initialCallbackHandled = useRef(false);
+  const [{ error, hasBeenInteractedWith, isSubmitted }, setState] = useState<{
+    error: ArrayError | undefined;
+    hasBeenInteractedWith: boolean;
+    isSubmitted: boolean;
+  }>({ error: undefined, hasBeenInteractedWith: false, isSubmitted: false });
+  useEffect(
+    () =>
+      subscribe({
+        formState: { dirtyFields: true, errors: true, isSubmitted: true, touchedFields: true },
+        callback: ({ dirtyFields, errors, isSubmitted, touchedFields }) => {
+          const isInitialCallback = !initialCallbackHandled.current;
+          initialCallbackHandled.current = true;
+          const error: ArrayError | undefined = get(errors ?? {}, finalSource);
+          const next = {
+            error,
+            hasBeenInteractedWith:
+              get(dirtyFields ?? {}, finalSource, false) !== false ||
+              get(touchedFields ?? {}, finalSource, false) !== false ||
+              (!isInitialCallback && error !== undefined),
+            isSubmitted: !!isSubmitted,
+          };
+          setState((previous) => (isDeepEqual(previous, next) ? previous : next));
+        },
+      }),
+    [finalSource, subscribe],
+  );
+  const shown = hasBeenInteractedWith || isSubmitted;
 
   if (isPending)
     return (

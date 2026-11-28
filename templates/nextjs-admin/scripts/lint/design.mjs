@@ -27,6 +27,12 @@ const designSyntax = [
     selector: "JSXOpeningElement[name.name=/^(div|span)$/]",
     message: "원시 <div>/<span> 대신 Astryx 레이아웃·텍스트 컴포넌트를 쓴다.",
   },
+  // createElement("div")·document.createElement("span")로 JSX 규칙을 비켜 가지 못하게 한다.
+  // shortcut: 문자열 변수 태그(const T = "div"; <T />)는 잡지 않는다. 우회가 보이면 타입 규칙으로 넓힌다.
+  ...["callee.name", "callee.property.name"].map((callee) => ({
+    selector: `CallExpression[${callee}='createElement'][arguments.0.value=/^(div|span)$/]`,
+    message: "원시 <div>/<span> 대신 Astryx 레이아웃·텍스트 컴포넌트를 쓴다.",
+  })),
   {
     selector: "JSXAttribute[name.name='style']",
     message: "style 속성 대신 Astryx 컴포넌트 속성과 토큰을 쓴다.",
@@ -46,13 +52,13 @@ export const richTextFile = "src/admin/field/RichTextField.tsx";
 export const tabPanelFile = "src/admin/core/TabPanel.tsx";
 
 // 원시 <section>은 위 두 파일(RichTextField의 section.ra-rich-text, TabPanel)에만 허용한다.
+const sectionMsg =
+  "원시 <section>은 RichTextField(D7)와 TabPanel(G17)에만 쓴다. 숨긴 탭 패널은 TabPanel을 쓴다.";
 const sectionSyntax = [
-  {
-    selector: "JSXOpeningElement[name.name='section']",
-    message:
-      "원시 <section>은 RichTextField(D7)와 TabPanel(G17)에만 쓴다. 숨긴 탭 패널은 TabPanel을 쓴다.",
-  },
-];
+  "JSXOpeningElement[name.name='section']",
+  "CallExpression[callee.name='createElement'][arguments.0.value='section']",
+  "CallExpression[callee.property.name='createElement'][arguments.0.value='section']",
+].map((selector) => ({ selector, message: sectionMsg }));
 
 /** 화면 코드의 디자인 안티목표를 막는다(§9.4, D11). @returns {import("eslint").Linter.Config[]} */
 export function designConfig() {

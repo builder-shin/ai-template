@@ -65,7 +65,12 @@ it("TabbedForm은 탭을 바꿔도 다른 탭의 값을 지키고 저장에 모�
 
   await user.click(screen.getByRole("link", { name: "body" }));
   // 고르지 않은 탭도 그려 두고 숨긴다. 입력이 폼에 남는다.
-  const panels = screen.getAllByRole("tabpanel", { hidden: true });
+  // 머리가 링크 탐색이라 패널은 tabpanel이 아니라 탭 링크가 이름을 주는 region이다.
+  expect(screen.queryAllByRole("tabpanel", { hidden: true })).toHaveLength(0);
+  const panels = screen.getAllByRole("region", { hidden: true });
+  expect(panels[1]!.getAttribute("aria-labelledby")).toBe(
+    screen.getByRole("link", { name: "body" }).id,
+  );
   await waitFor(() => expect(panels.map((panel) => panel.hidden)).toEqual([true, false]));
   expect(within(panels[0]!).getByDisplayValue("New title")).toBeTruthy();
   const teaser = within(panels[1]!).getByDisplayValue("First teaser");
@@ -104,6 +109,8 @@ it("syncWithLocation이면 두 번째 탭 경로가 /posts/1/1이다", async () 
   expect(summary.getAttribute("href")).toBe("/posts/1");
   expect(body.getAttribute("href")).toBe("/posts/1/1");
   expect(summary.getAttribute("aria-current")).toBe("true");
+  // 탭 탐색 줄은 Astryx 기본 이름("탭")을 가진다.
+  expect(screen.getByRole("navigation", { name: "탭" })).toBeTruthy();
 
   await user.click(body);
   expect(where()).toBe("/posts/1/1");
@@ -136,6 +143,60 @@ it("TabbedShowLayout은 탭마다 Labeled 필드를 보인다", async () => {
   await user.click(body);
   expect(where()).toBe("/posts/1/show/body");
   expect(await screen.findByText("Body text")).toBeTruthy();
+  await waitFor(() => expect(body.getAttribute("aria-current")).toBe("true"));
+  expect(screen.getByRole("link", { name: "summary" }).getAttribute("aria-current")).toBeNull();
   expect(screen.getByText("본문")).toBeTruthy();
   expect(screen.queryByText("Hello")).toBeNull();
+});
+
+it("syncWithLocation={false} TabbedForm은 tablist 탭으로 패널을 바꾸고 URL은 그대로다", async () => {
+  const PostEditLocal = () => (
+    <Edit mutationMode="pessimistic" aside={<Where />}>
+      <TabbedForm syncWithLocation={false}>
+        <TabbedForm.Tab label="summary">
+          <TextInput source="title" />
+        </TabbedForm.Tab>
+        <TabbedForm.Tab label="body">
+          <TextInput source="teaser" />
+        </TabbedForm.Tab>
+      </TabbedForm>
+    </Edit>
+  );
+  const { user } = renderPosts({ edit: PostEditLocal }, "/posts/1");
+  await screen.findByDisplayValue("Hello");
+  const body = screen.getByRole("tab", { name: "body" });
+  expect(screen.getByRole("tab", { name: "summary" }).getAttribute("aria-selected")).toBe("true");
+
+  await user.click(body);
+  await waitFor(() => expect(body.getAttribute("aria-selected")).toBe("true"));
+  const panel = document.getElementById(body.getAttribute("aria-controls") ?? "");
+  expect(panel?.getAttribute("role")).toBe("tabpanel");
+  expect(panel?.hidden).toBe(false);
+  expect(within(panel!).getByDisplayValue("First teaser")).toBeTruthy();
+  expect(where()).toBe("/posts/1");
+});
+
+it("syncWithLocation={false} TabbedShowLayout은 고른 탭만 그리고 URL은 그대로다", async () => {
+  const PostShowLocal = () => (
+    <Show aside={<Where />}>
+      <TabbedShowLayout syncWithLocation={false}>
+        <TabbedShowLayout.Tab label="summary">
+          <TextField source="title" />
+        </TabbedShowLayout.Tab>
+        <TabbedShowLayout.Tab label="body">
+          <TextField source="body" />
+        </TabbedShowLayout.Tab>
+      </TabbedShowLayout>
+    </Show>
+  );
+  const { user } = renderPosts({ show: PostShowLocal }, "/posts/1/show");
+  expect(await screen.findByText("Hello")).toBeTruthy();
+  const body = screen.getByRole("tab", { name: "body" });
+  expect(body.getAttribute("href")).toBeNull();
+
+  await user.click(body);
+  expect(await screen.findByText("Body text")).toBeTruthy();
+  expect(body.getAttribute("aria-selected")).toBe("true");
+  expect(screen.queryByText("Hello")).toBeNull();
+  expect(where()).toBe("/posts/1/show");
 });

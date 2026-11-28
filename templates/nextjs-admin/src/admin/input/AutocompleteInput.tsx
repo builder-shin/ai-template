@@ -13,7 +13,7 @@ import {
   type RaRecord,
   type SupportCreateSuggestionOptions,
 } from "ra-core";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { Offline } from "../layout/Offline";
 import type { CommonInputProps } from "./TextInput";
 import { useInputParts } from "./useInputParts";
@@ -29,6 +29,8 @@ export type AutocompleteInputProps = Omit<CommonInputProps, "source" | "onChange
     emptyValue?: unknown;
     filterToQuery?: (searchText: string) => Record<string, unknown>;
     inputText?: (option: RaRecord) => string;
+    /** react-admin과 같다(레거시). 고른 값이 글자와 맞으면 그 선택지만 제안한다. */
+    limitChoicesToValue?: boolean;
     matchSuggestion?: (filter: string, suggestion: RaRecord, exact?: boolean) => boolean;
     multiple?: boolean;
     noOptionsText?: string;
@@ -36,6 +38,8 @@ export type AutocompleteInputProps = Omit<CommonInputProps, "source" | "onChange
     offline?: ReactNode;
     onChange?: (value: unknown, record: unknown) => void;
     placeholder?: string;
+    /** 있으면 ChoicesContext setFilters 대신 입력한 글자로 부른다(debounce 뒤). */
+    setFilter?: (value: string) => void;
     shouldRenderSuggestions?: (filter: string) => boolean;
     suggestionLimit?: number;
   };
@@ -63,6 +67,7 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     emptyValue = "",
     filterToQuery = defaultFilterToQuery,
     inputText,
+    limitChoicesToValue,
     isFetching: isFetchingProp,
     isLoading: isLoadingProp,
     isPending: isPendingProp,
@@ -75,6 +80,7 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     optionValue,
     placeholder,
     resource: resourceProp,
+    setFilter,
     shouldRenderSuggestions,
     source: sourceProp,
     suggestionLimit = Infinity,
@@ -137,12 +143,19 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
   // onCreate·create로 만든 레코드는 선택지에 아직 없을 수 있어 따로 기억한다.
   const [created, setCreated] = useState<RaRecord[]>([]);
   const [query, setQuery] = useState("");
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   const known = [...finalChoices, ...created];
   const findChoice = (value: unknown) =>
     known.find((choice) => String(getChoiceValue(choice)) === String(value));
 
   const handleChange = (next: unknown) => {
-    if (next && typeof next === "object" && !Array.isArray(next))
+    // 선택지에 이미 있는 레코드(보통 고르기)는 기억하지 않는다.
+    if (
+      next &&
+      typeof next === "object" &&
+      !Array.isArray(next) &&
+      !findChoice(getChoiceValue(next))
+    )
       setCreated((list) => [...list, next as RaRecord]);
     if (multiple) {
       if (Array.isArray(next)) field.onChange(next.map(getChoiceValue), next);
@@ -201,6 +214,10 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
       ((filter: string, choice: RaRecord) =>
         labelOf(choice).toLowerCase().includes(filter.toLowerCase()));
     let list = isFromReference ? choices : choices.filter((choice) => match(text, choice));
+    // react-admin getSuggestions와 같다: 고른 값이 글자와 맞으면 그 선택지만 남긴다.
+    const only = selected[0];
+    if (limitChoicesToValue && !isFromReference && !multiple && only && match(text, only))
+      list = [only];
     list = list.slice(0, suggestionLimit);
     if (create || onCreate) {
       const matches =
@@ -214,11 +231,17 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
 
   // search가 돌려줄 약속. 요청한 필터의 목록 읽기가 끝나면 그때의 선택지로 푼다.
   const latest = useRef({ choices: finalChoices, isFetching: false, filterValues: {} as object });
-  const pending = useRef<{ text: string; key: string; resolve: (items: Item[]) => void }>(null);
+  const pending = useRef<{
+    text: string;
+    key: string | null;
+    resolve: (items: Item[]) => void;
+  }>(null);
   const settle = () => {
     const wait = pending.current;
     const state = latest.current;
-    if (!wait || state.isFetching || JSON.stringify(state.filterValues) !== wait.key) return;
+    if (!wait || state.isFetching) return;
+    // key가 null이면(setFilter) 그 뒤 첫 렌더의 선택지로 푼다.
+    if (wait.key !== null && JSON.stringify(state.filterValues) !== wait.key) return;
     pending.current = null;
     wait.resolve(itemsFor(wait.text, state.choices));
   };
@@ -232,6 +255,13 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
   });
   const run = (text: string): Item[] | Promise<Item[]> => {
     setQuery(text);
+    if (setFilter)
+      // shortcut: 부모가 setFilter 뒤 선택지를 비동기로 바꾸면 다음 검색에서야 보인다. 필요하면 update(SearchContext)로 넓힌다.
+      return new Promise((resolve) => {
+        pending.current = { text, key: null, resolve };
+        setFilter(text);
+        rerender();
+      });
     if (!isFromReference || choicesProp) return itemsFor(text, finalChoices);
     const filter = filterToQuery(text);
     return new Promise((resolve) => {
@@ -250,16 +280,22 @@ export function AutocompleteInput(props: AutocompleteInputProps) {
     bootstrap: () => runRef.current(""),
   }));
 
-  const status = fetchError
-    ? { type: "error" as const, message: translate(fetchError.message, { _: fetchError.message }) }
-    : parts.status;
+  // react-admin과 같이 검증 오류(error?.message)가 목록 읽기 오류보다 먼저다.
+  const status =
+    parts.status?.type === "error" || !fetchError
+      ? parts.status
+      : {
+          type: "error" as const,
+          message: translate(fetchError.message, { _: fetchError.message }),
+        };
   const common = {
     ...parts,
     ...(status ? { status } : {}),
     searchSource,
-    debounceMs: isFromReference && !choicesProp ? debounce : 0,
+    debounceMs: setFilter || (isFromReference && !choicesProp) ? debounce : 0,
     hasEntriesOnFocus: true,
-    maxMenuItems: suggestionLimit,
+    // react-admin은 제안을 자른 뒤 생성 항목을 붙이므로 그 한 칸을 더 둔다.
+    maxMenuItems: create || onCreate ? suggestionLimit + 1 : suggestionLimit,
     isDisabled: Boolean(disabled || readOnly),
     ...(placeholder ? { placeholder } : {}),
     ...(noOptionsText ? { emptySearchText: translate(noOptionsText, { _: noOptionsText }) } : {}),

@@ -16,6 +16,11 @@ it("rich-text.css는 토큰만 쓰고 hex·px가 없다", () => {
   expect("a { width: 4px }").toMatch(forbidden);
 });
 
+it("admin.css는 토큰·em만 쓰고 globals.css가 가져온다", () => {
+  expect(readFileSync(join(app, "admin.css"), "utf8")).not.toMatch(forbidden);
+  expect(readFileSync(join(app, "globals.css"), "utf8")).toContain('@import "./admin.css";');
+});
+
 it("rich-text.css는 section.ra-rich-text를 가두고 globals.css가 가져온다", () => {
   const rule = /section\.ra-rich-text\s*\{([^}]*)\}/.exec(rules);
   const declarations = (rule?.[1] ?? "").replace(/\s+/g, " ");

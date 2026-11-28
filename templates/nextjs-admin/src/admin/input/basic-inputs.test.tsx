@@ -2,12 +2,14 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useFormState } from "react-hook-form";
 import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
 import {
   CheckboxGroupInput,
   DateInput,
   DateTimeInput,
   Form,
+  LoadingInput,
   NullableBooleanInput,
   NumberInput,
   PasswordInput,
@@ -17,6 +19,7 @@ import {
   SelectArrayInput,
   SelectInput,
   TextArrayInput,
+  TimeInput,
   type I18nProvider,
 } from "..";
 
@@ -27,7 +30,17 @@ const messages: Record<string, string> = {
   "resources.posts.fields.category": "분류",
   "resources.posts.category.tech": "기술",
   "resources.posts.category.life": "생활",
+  // 번역한 라벨이 우연히 다른 키와 같을 때 다시 번역하지 않는지 본다.
+  "resources.posts.fields.kind": "custom.kind",
+  "custom.kind": "두 번 번역됨",
 };
+
+/** 폼의 touched 필드 이름을 보인다. */
+function Touched() {
+  const { touchedFields } = useFormState();
+  return <p data-testid="touched">{Object.keys(touchedFields).sort().join(",")}</p>;
+}
+const touched = () => screen.getByTestId("touched").textContent;
 
 function i18n(): I18nProvider {
   const base = createI18nProvider();
@@ -204,4 +217,88 @@ it("RadioButtonGroupInput·CheckboxGroupInput은 필수 표시를 보이고 nati
   expect(screen.getByRole("radiogroup", { name: /Rank/ })).toBeTruthy();
   expect(screen.getByRole("group", { name: /Roles/ })).toBeTruthy();
   expect(document.querySelectorAll("[required]")).toHaveLength(0);
+});
+
+it("Radio·Checkbox 그룹은 보이는 라벨을 aria-labelledby로 그룹 이름에 한 번만 잇는다", () => {
+  renderForm(
+    <>
+      <RadioButtonGroupInput source="rank" validate={required()} choices={twoChoices} />
+      <CheckboxGroupInput source="roles" validate={required()} choices={twoChoices} />
+    </>,
+  );
+  for (const [role, name] of [
+    ["radiogroup", "Rank"],
+    ["group", "Roles"],
+  ] as const) {
+    const group = screen.getByRole(role, {
+      name: (text) => text.match(new RegExp(name, "g"))?.length === 1,
+    });
+    const ids = group.getAttribute("aria-labelledby")?.split(" ") ?? [];
+    const visible = ids.map((id) => document.getElementById(id)).find((el) => el?.textContent);
+    // 필수 표시가 있는 보이는 라벨이 이름을 준다(필수 표시 없는 컨트롤의 숨은 라벨이 아니다).
+    expect(visible?.textContent).toMatch(new RegExp(`${name}.*필수`));
+  }
+});
+
+it("그룹 입력은 번역한 라벨을 Labeled에서 다시 번역하지 않는다", () => {
+  renderForm(<RadioButtonGroupInput source="kind" choices={twoChoices} />);
+  expect(document.querySelector(".ra-input-kind")?.textContent).toContain("custom.kind");
+  expect(screen.queryByText("두 번 번역됨")).toBeNull();
+});
+
+it.each([
+  [
+    "RadioButtonGroupInput",
+    <RadioButtonGroupInput key="rank" source="rank" choices={twoChoices} />,
+    "Two",
+    /Two/,
+  ],
+  ["DateInput", <DateInput key="published" source="published" />, "Published 지우기", /Published/],
+  ["DateTimeInput", <DateTimeInput key="starts" source="starts" />, "Starts 지우기", /Starts 시간/],
+  ["TimeInput", <TimeInput key="at" source="at" />, "At 지우기", /At/],
+])("%s는 바꿀 때가 아니라 blur에서 touched가 된다", async (_, element, control, field) => {
+  const { user } = renderForm(
+    <>
+      {element}
+      <Touched />
+    </>,
+    { published: "2026-01-02", starts: "2026-01-02T10:30", at: "10:30" },
+  );
+  const target =
+    control === "Two"
+      ? screen.getByRole("radio", { name: control })
+      : screen.getByRole("button", { name: control, hidden: true });
+  await user.click(target);
+  // react-admin은 MUI 입력의 onBlur에서만 touched로 둔다.
+  expect(touched()).toBe("");
+  await user.click(screen.getAllByLabelText(field, { selector: "input" })[0]!);
+  await user.click(document.body);
+  await waitFor(() => expect(touched()).not.toBe(""));
+});
+
+it("DateInput은 Date와 ISO 일시를 지역 날짜로 보인다", () => {
+  const local = new Date(2026, 2, 4, 23, 0);
+  renderForm(
+    <>
+      <DateInput source="a" />
+      <DateInput source="b" />
+    </>,
+    { a: local, b: local.toISOString() },
+  );
+  expect(screen.getAllByDisplayValue(/2026.*3.*4/)).toHaveLength(2);
+});
+
+it("LoadingInput은 꺼진 입력 칸을 바로 그리고 timeout 뒤에 진행 표시만 더한다", async () => {
+  renderAdmin(<LoadingInput label="Tags" timeout={10} />);
+  const input = screen.getByRole("textbox", { name: "Tags" }) as HTMLInputElement;
+  expect(input.getAttribute("aria-disabled")).toBe("true");
+  expect(input.getAttribute("aria-busy")).toBeNull();
+  await waitFor(() => expect(input.getAttribute("aria-busy")).toBe("true"));
+});
+
+it("PasswordInput className은 입력과 전환 버튼을 담은 바깥 요소에 붙는다", () => {
+  renderForm(<PasswordInput source="password" className="custom" />);
+  const root = document.querySelector(".custom");
+  expect(root?.querySelector("input")).toBeTruthy();
+  expect(root?.contains(screen.getByRole("button", { name: "비밀번호 보이기" }))).toBe(true);
 });

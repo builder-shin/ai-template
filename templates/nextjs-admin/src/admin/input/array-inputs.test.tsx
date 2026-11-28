@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { useFormContext } from "react-hook-form";
 import { renderAdmin } from "../../../scripts/test/admin-render";
 import {
   ArrayInput,
@@ -10,6 +11,7 @@ import {
   required,
   ResourceContextProvider,
   SimpleFormIterator,
+  SimpleFormIteratorItem,
   TextInput,
   TranslatableInputs,
   type RaRecord,
@@ -87,6 +89,49 @@ it("ArrayInput은 배열 검증 오류를 제출한 뒤에 보인다", async () 
   await user.click(screen.getByRole("button", { name: "save" }));
   await waitFor(() => expect(screen.getAllByText("필수 항목").length).toBeGreaterThan(0));
   expect(onSubmit).not.toHaveBeenCalled();
+});
+
+function Trigger() {
+  const { trigger } = useFormContext();
+  return (
+    <button type="button" onClick={() => void trigger("items")}>
+      check
+    </button>
+  );
+}
+
+const requiredItems = (
+  <ArrayInput source="items" validate={required()}>
+    <SimpleFormIterator>
+      <TextInput source="name" />
+    </SimpleFormIterator>
+  </ArrayInput>
+);
+
+it("ArrayInput은 마운트 뒤 trigger()로 생긴 오류를 건드리지 않아도 보인다", async () => {
+  const { user } = renderForm(
+    <>
+      {requiredItems}
+      <Trigger />
+    </>,
+    { items: [] },
+  );
+  expect(screen.queryByText("필수 항목")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "check" }));
+  expect(await screen.findByText("필수 항목")).toBeTruthy();
+});
+
+it("SimpleFormIterator는 react-admin의 RaSimpleFormIterator-* class를 달고 항목은 memo다", () => {
+  renderForm(items({ inline: true, fullWidth: true, getItemLabel: (index) => `#${index + 1}` }), {
+    items: [{ name: "a" }],
+  });
+  for (const name of ["list", "line", "index", "form", "inline", "action", "buttons"])
+    expect(document.querySelector(`.RaSimpleFormIterator-${name}`), name).toBeTruthy();
+  expect(document.querySelector(".fullwidth .RaSimpleFormIterator-list")).toBeTruthy();
+  // react-admin과 같이 React.memo로 감싼다(긴 배열에서 바뀌지 않은 항목을 다시 그리지 않는다).
+  expect((SimpleFormIteratorItem as unknown as { $$typeof: symbol }).$$typeof).toBe(
+    Symbol.for("react.memo"),
+  );
 });
 
 it("disableRemove 함수가 참인 항목은 지우기 버튼이 없다", async () => {

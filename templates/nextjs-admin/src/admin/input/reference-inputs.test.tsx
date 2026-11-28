@@ -18,6 +18,7 @@ import {
   ReferenceInput,
   SelectArrayInput,
   SelectInput,
+  required,
 } from "..";
 
 afterEach(() => {
@@ -128,9 +129,7 @@ it("AutocompleteInput onCreate는 새 선택지를 만들고 값으로 고른다
   expect(await screen.findByText('value:"music"')).toBeTruthy();
 });
 
-const categories = [{ id: "tech", name: "Tech" }];
-
-function CreateCategory() {
+function CreateCategory({ categories }: { categories: RaRecord[] }) {
   const { filter, onCancel, onCreate } = useCreateSuggestionContext();
   const [value, setValue] = useState(filter ?? "");
   return (
@@ -149,9 +148,14 @@ function CreateCategory() {
 }
 
 it("SelectInput create 요소는 대화상자에서 만든 레코드를 고른다", async () => {
+  const categories = [{ id: "tech", name: "Tech" }];
   const { user } = renderInForm(
     <>
-      <SelectInput source="category" choices={categories} create={<CreateCategory />} />
+      <SelectInput
+        source="category"
+        choices={categories}
+        create={<CreateCategory categories={categories} />}
+      />
       <Value source="category" />
     </>,
     {},
@@ -183,7 +187,7 @@ it("SelectArrayInput onCreate는 만든 선택지를 값 끝에 더한다", asyn
   expect(await screen.findByText('value:["admin","editor"]')).toBeTruthy();
 });
 
-it("참조 목록 읽기가 실패하면 ReferenceError를 보인다", async () => {
+it("참조 목록 읽기가 실패하면 자식 입력이 오류를 보인다", async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   renderInForm(
     <ReferenceInput source="company_id" reference="companies" queryOptions={{ retry: false }} />,
@@ -193,12 +197,75 @@ it("참조 목록 읽기가 실패하면 ReferenceError를 보인다", async () 
       vi.spyOn(dataProvider, "getList").mockRejectedValue(new Error("목록을 읽지 못했다")),
   );
   expect(await screen.findByText("목록을 읽지 못했다", {}, { timeout: 3000 })).toBeTruthy();
+});
 
-  cleanup();
+it("ReferenceError는 꺼진 입력에 오류를 보인다", () => {
   renderAdmin(<ReferenceError label="Company" error={new Error("참조 오류")} />);
   // Astryx TextInput은 native disabled 대신 aria-disabled를 단다.
   expect(screen.getByRole("textbox", { name: "Company" }).getAttribute("aria-disabled")).toBe(
     "true",
   );
   expect(screen.getByText("참조 오류")).toBeTruthy();
+});
+
+it("AutocompleteInput은 검증 오류를 목록 읽기 오류보다 먼저 보인다", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { user } = renderInForm(
+    <>
+      <ReferenceInput source="company_id" reference="companies" queryOptions={{ retry: false }}>
+        <AutocompleteInput validate={required()} />
+      </ReferenceInput>
+      <button type="submit">save</button>
+    </>,
+    {},
+    companies(),
+    (dataProvider) =>
+      vi.spyOn(dataProvider, "getList").mockRejectedValue(new Error("목록을 읽지 못했다")),
+  );
+  expect(await screen.findByText("목록을 읽지 못했다", {}, { timeout: 3000 })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "save" }));
+  expect(await screen.findByText("필수 항목")).toBeTruthy();
+  expect(screen.queryByText("목록을 읽지 못했다")).toBeNull();
+});
+
+it("AutocompleteInput 생성 항목은 suggestionLimit에 잘리지 않는다", async () => {
+  const { user } = renderInForm(
+    <AutocompleteInput
+      source="company"
+      choices={companies().companies}
+      suggestionLimit={2}
+      onCreate={(name) => ({ id: name, name })}
+    />,
+    {},
+  );
+  await user.type(screen.getByRole("combobox", { name: /company/i }), "B");
+  expect(await screen.findByRole("option", { name: /B 만들기/, hidden: true })).toBeTruthy();
+  expect(screen.getAllByRole("option", { hidden: true })).toHaveLength(3);
+});
+
+it("AutocompleteInput setFilter는 setFilters 대신 입력한 글자로 불린다", async () => {
+  const setFilter = vi.fn();
+  const { user } = renderInForm(
+    <AutocompleteInput source="company" choices={companies().companies} setFilter={setFilter} />,
+    {},
+  );
+  await user.type(screen.getByRole("combobox", { name: /company/i }), "Be");
+  await waitFor(() => expect(setFilter).toHaveBeenLastCalledWith("Be"));
+});
+
+it("AutocompleteInput limitChoicesToValue는 고른 값의 선택지만 제안한다", async () => {
+  const { user } = renderInForm(
+    <AutocompleteInput
+      source="company"
+      choices={[...companies().companies, { id: 4, name: "Betamax" }]}
+      limitChoicesToValue
+    />,
+    { company: 2 },
+  );
+  await user.click(screen.getByRole("combobox", { name: /company/i }));
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("option", { hidden: true }).map((option) => option.textContent),
+    ).toEqual(["Beta"]),
+  );
 });

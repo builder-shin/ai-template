@@ -208,7 +208,7 @@ it("LoginForm 문서 예제: 입력한 계정으로 authProvider.login을 부른
   const user = userEvent.setup();
 
   await user.type(await screen.findByLabelText(/이메일/), "admin@example.com");
-  await user.type(screen.getByLabelText(/비밀번호/), "secret");
+  await user.type(screen.getByLabelText(/비밀번호/, { selector: "input" }), "secret");
   await user.click(screen.getByRole("button", { name: "로그인" }));
 
   await waitFor(() =>

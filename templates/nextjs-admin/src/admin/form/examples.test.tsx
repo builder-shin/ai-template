@@ -111,7 +111,8 @@ it("TabbedForm 문서 예제: 네 탭으로 나눈 입력을 보이고 탭을 �
   expect(
     screen.getAllByRole("link").filter((link) => link.className.includes("form-tab")),
   ).toHaveLength(4);
-  const panels = screen.getAllByRole("tabpanel", { hidden: true });
+  // 링크 탭이라 패널은 탭 링크가 이름을 주는 region이다.
+  const panels = screen.getAllByRole("region", { hidden: true });
   expect(panels.map((panel) => panel.hidden)).toEqual([false, true, true, true]);
 
   await user.type(title, "!");

@@ -111,7 +111,12 @@ it("ColorButtons는 react-admin 팔레트의 고정 색을 글자색과 형광�
   await user.click(screen.getByRole("button", { name: "글자색" }));
   await user.click(await screen.findByRole("button", { name: "빨강 900", hidden: true }));
   await user.click(screen.getByRole("button", { name: "형광펜" }));
-  await user.click(await screen.findByRole("button", { name: "노랑 100", hidden: true }));
+  const light = await screen.findByRole("button", { name: "노랑 100", hidden: true });
+  // 밝은 견본도 밝은 팝오버 위에서 보이도록 테두리는 글자색이다.
+  const swatch = light.querySelector("svg");
+  expect(swatch?.getAttribute("fill")).toBe(palette.yellow[100]);
+  expect(swatch?.getAttribute("stroke")).toBe("currentColor");
+  await user.click(light);
 
   const { body } = await save(user, onSubmit);
   expect(body).not.toContain("var(--");
@@ -185,6 +190,7 @@ it("Tiptap 서식(정렬·글자색·형광펜·밑줄·이미지)은 RichTextFi
   );
   expect(section.querySelector("u")?.textContent).toBe("under");
   expect(section.querySelector("img")?.getAttribute("src")).toBe("/files/1.png");
+  expect(section.querySelector("img")?.getAttribute("width")).toBe("120");
 });
 
 it("LevelSelect로 제목 2를 고르면 <h2>가 된다", async () => {

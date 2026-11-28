@@ -2,6 +2,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { VStack } from "@astryxdesign/core/Stack";
 import { Form, required, useLogin, useNotify, useTranslate } from "ra-core";
 import { useState, type ReactNode } from "react";
+import { PasswordInput } from "../input/PasswordInput";
 import { TextInput } from "../input/TextInput";
 
 export interface LoginFormProps {
@@ -57,10 +58,9 @@ export function LoginForm({ redirectTo, className, children }: LoginFormProps) {
               autoComplete="username"
               validate={required()}
             />
-            <TextInput
+            <PasswordInput
               source="password"
               label={translate("ra.auth.password")}
-              type="password"
               autoComplete="current-password"
               validate={required()}
             />

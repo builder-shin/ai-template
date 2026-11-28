@@ -1,4 +1,8 @@
-/* RichTextField 본문(D7). 토큰(var(--*))만 쓰고 hex·px를 쓰지 않는다. */
+/*
+ * RichTextField 본문(D7). 토큰(var(--*))만 쓰고 hex·px를 쓰지 않는다.
+ * Astryx에는 쌓임·투명도 토큰이 없어 react-admin과 같은 단위 없는 값(z-index 1, opacity 0.5)과
+ * 글자 크기를 따르는 상대 값(문단 간격 1em)만 그대로 둔다.
+ */
 
 /* 저장된 HTML이 칸 밖을 그리거나 위에 쌓이지 못하게 가둔다. */
 section.ra-rich-text {

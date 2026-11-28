@@ -8,7 +8,7 @@ import {
   type SimpleFormIteratorDisableRemoveFunction,
   type SimpleFormIteratorItemBaseProps,
 } from "ra-core";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { RemoveItemButton } from "./RemoveItemButton";
 import { ReOrderButtons } from "./ReOrderButtons";
 
@@ -25,8 +25,14 @@ export type SimpleFormIteratorItemProps = SimpleFormIteratorItemBaseProps & {
   reOrderButtons?: ReactNode;
 };
 
-/** 배열의 한 항목. Card 안에 순번·입력·버튼을 한 줄로 둔다. */
-export function SimpleFormIteratorItem(props: SimpleFormIteratorItemProps) {
+/**
+ * 배열의 한 항목. Card 안에 순번·입력·버튼을 한 줄로 둔다.
+ * react-admin과 같이 memo로 감싸 SimpleFormIterator가 다시 그려도 바뀌지 않은 항목은 그대로 둔다.
+ * `RaSimpleFormIterator-*` class와 hover·작은 화면 배치는 src/app/admin.css가 맡는다.
+ */
+export const SimpleFormIteratorItem = memo(function SimpleFormIteratorItem(
+  props: SimpleFormIteratorItemProps,
+) {
   const {
     children,
     disabled,
@@ -49,15 +55,23 @@ export function SimpleFormIteratorItem(props: SimpleFormIteratorItemProps) {
   return (
     <SimpleFormIteratorItemBase {...props}>
       <Card role="listitem" padding={2}>
-        <HStack gap={2} vAlign="start">
+        <HStack gap={2} vAlign="start" className="RaSimpleFormIterator-line">
           {label != null && label !== false && label !== true && (
-            <Text type="supporting">{label}</Text>
+            <Text type="supporting" className="RaSimpleFormIterator-index">
+              {label}
+            </Text>
           )}
-          <Inputs gap={inline ? 2 : 0} wrap={inline ? "wrap" : "nowrap"}>
+          <Inputs
+            gap={inline ? 2 : 0}
+            wrap={inline ? "wrap" : "nowrap"}
+            className={["RaSimpleFormIterator-form", inline && "RaSimpleFormIterator-inline"]
+              .filter(Boolean)
+              .join(" ")}
+          >
             {children}
           </Inputs>
           {!disabled && (
-            <HStack gap={0}>
+            <HStack gap={0} className="RaSimpleFormIterator-action">
               {!disableReordering && reOrderButtons}
               {!removeDisabled(record) && removeButton}
             </HStack>
@@ -66,4 +80,4 @@ export function SimpleFormIteratorItem(props: SimpleFormIteratorItemProps) {
       </Card>
     </SimpleFormIteratorItemBase>
   );
-}
+});

@@ -1,0 +1,33 @@
+/* 화면층 부품이 Astryx props로 못 그리는 react-admin 배치. 토큰과 em만 쓰고 hex·px를 쓰지 않는다. */
+
+/*
+ * SimpleFormIterator(M2 Task 9): react-admin처럼 hover할 수 있는 기기에서는 항목 버튼을 올렸을 때만 보인다.
+ * 키보드로 항목 입력에 들어가면(focus-within) 버튼도 보여 Tab으로 닿는다(react-admin에는 없다).
+ */
+.RaSimpleFormIterator-action {
+  visibility: hidden;
+}
+
+.RaSimpleFormIterator-line:hover > .RaSimpleFormIterator-action,
+.RaSimpleFormIterator-line:focus-within > .RaSimpleFormIterator-action {
+  visibility: visible;
+}
+
+@media (hover: none) {
+  .RaSimpleFormIterator-action {
+    visibility: visible;
+  }
+}
+
+/* react-admin 중단점(MUI sm 600·md 900, 16 기준 em)과 같다. 작은 화면은 세로로, 중간 아래는 순번을 숨긴다. */
+@media (width < 56.25em) {
+  .RaSimpleFormIterator-index {
+    display: none;
+  }
+}
+
+@media (width < 37.5em) {
+  .RaSimpleFormIterator-line {
+    flex-direction: column;
+  }
+}

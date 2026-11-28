@@ -31,14 +31,12 @@ afterEach(() => {
 
 const post = { id: 1, title: "첫 글" };
 
-function setup(ui: ReactNode, dataProvider: Partial<DataProvider> = {}) {
+const allViews = { hasList: true, hasCreate: true, hasEdit: true, hasShow: true };
+
+function setup(ui: ReactNode, dataProvider: Partial<DataProvider> = {}, views = allViews) {
   const getOne = vi.fn(async () => ({ data: post }));
   renderAdmin(
-    <ResourceDefinitionContextProvider
-      definitions={{
-        posts: { name: "posts", hasList: true, hasCreate: true, hasEdit: true, hasShow: true },
-      }}
-    >
+    <ResourceDefinitionContextProvider definitions={{ posts: { name: "posts", ...views } }}>
       <ResourceContextProvider value="posts">{ui}</ResourceContextProvider>
     </ResourceDefinitionContextProvider>,
     {
@@ -85,6 +83,34 @@ it("ShowActions는 EditButton, CreateActions는 ListButton이고 CreateView 기�
     </>,
   );
   expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    "/posts/1",
+    "/posts",
+  ]);
+});
+
+it("화면이 없는 리소스(has* false)면 Edit·Show·Create actions가 그 버튼을 그리지 않는다", async () => {
+  setup(
+    <RecordContextProvider value={post}>
+      <EditActions />
+      <ShowActions />
+      <CreateActions />
+    </RecordContextProvider>,
+    {},
+    { hasList: false, hasCreate: false, hasEdit: false, hasShow: false },
+  );
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
+  cleanup();
+
+  // 대조: 같은 actions가 화면이 있으면 보기·수정·목록 링크를 그린다.
+  setup(
+    <RecordContextProvider value={post}>
+      <EditActions />
+      <ShowActions />
+      <CreateActions />
+    </RecordContextProvider>,
+  );
+  expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    "/posts/1/show",
     "/posts/1",
     "/posts",
   ]);

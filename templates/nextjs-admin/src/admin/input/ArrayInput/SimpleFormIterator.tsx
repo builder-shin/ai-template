@@ -36,7 +36,7 @@ export interface SimpleFormIteratorProps extends Omit<
   disableClear?: boolean;
   disableRemove?: boolean | SimpleFormIteratorDisableRemoveFunction;
   disableReordering?: boolean;
-  /** react-admin과 같이 받지만 Astryx 스택은 이미 너비를 채우므로 쓰지 않는다. */
+  /** react-admin과 같이 루트에 `fullwidth` class를 단다. Astryx 스택은 이미 너비를 채운다. */
   fullWidth?: boolean;
   getItemLabel?: boolean | SimpleFormIteratorGetItemLabelFunc;
   inline?: boolean;
@@ -60,6 +60,7 @@ export function SimpleFormIterator(props: SimpleFormIteratorProps) {
     disableClear,
     disableRemove = false,
     disableReordering,
+    fullWidth,
     inline,
     getItemLabel = false,
   } = props;
@@ -78,8 +79,13 @@ export function SimpleFormIterator(props: SimpleFormIteratorProps) {
   );
   return (
     <SimpleFormIteratorBase getItemDefaults={getItemDefaults} {...props}>
-      <VStack gap={1} className={[className, disabled && "disabled"].filter(Boolean).join(" ")}>
-        <VStack gap={1} role="list">
+      <VStack
+        gap={1}
+        className={[className, fullWidth && "fullwidth", disabled && "disabled"]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <VStack gap={1} role="list" className="RaSimpleFormIterator-list">
           {fields.map((member, index) => (
             <RecordContextProvider key={member.id} value={records?.[index] || {}}>
               <SimpleFormIteratorItem
@@ -100,7 +106,7 @@ export function SimpleFormIterator(props: SimpleFormIteratorProps) {
           ))}
         </VStack>
         {!disabled && !(disableAdd && (disableClear || disableRemove)) && (
-          <HStack gap={0}>
+          <HStack gap={0} className="RaSimpleFormIterator-buttons">
             {!disableAdd && addButton}
             <SimpleFormIteratorClearButton
               disableClear={disableClear}

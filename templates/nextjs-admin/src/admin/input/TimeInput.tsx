@@ -37,10 +37,9 @@ export function TimeInput(props: TimeInputProps) {
     <AstryxTimeInput
       {...useInputParts(props, input)}
       {...(field.value ? { value: field.value } : {})}
-      onChange={(value) => {
-        field.onChange(value ?? "");
-        field.onBlur();
-      }}
+      onChange={(value) => field.onChange(value ?? "")}
+      // react-admin과 같이 바꿀 때가 아니라 입력을 떠날 때 touched가 된다.
+      onBlur={field.onBlur}
       hasClear
       isDisabled={Boolean(props.disabled || props.readOnly)}
       {...(placeholder ? { placeholder } : {})}

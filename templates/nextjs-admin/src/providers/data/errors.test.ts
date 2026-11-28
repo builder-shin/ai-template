@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defineResource } from "../resource";
-import { toHttpError } from "./errors";
+import { fetchOrHttpError, toHttpError } from "./errors";
 
 const users = defineResource({
   name: "users",
@@ -43,5 +43,23 @@ describe("toHttpError", () => {
     expect(error.message).toBe("t:ra.notification.http_error");
     expect(error.body).toEqual({ meta: { id: 1 } });
     expect(toHttpError(502, "<html>", translate, users).body).toBe("<html>");
+  });
+});
+
+describe("fetchOrHttpError", () => {
+  const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+
+  it("dataProvider의 네트워크 오류도 다른 오류처럼 번역한 문구다", async () => {
+    await expect(fetchOrHttpError(offline, "/x", {}, translate)).rejects.toMatchObject({
+      message: "t:ra.notification.http_error",
+      status: 0,
+    });
+  });
+
+  it("번역기가 없는 authProvider는 ra 키를 그대로 둔다(알림이 번역한다)", async () => {
+    await expect(fetchOrHttpError(offline, "/x", {})).rejects.toMatchObject({
+      message: "ra.notification.http_error",
+      status: 0,
+    });
   });
 });

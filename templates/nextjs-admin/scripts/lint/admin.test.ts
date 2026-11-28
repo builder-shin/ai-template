@@ -65,6 +65,9 @@ describe("디자인 안티목표", () => {
     "export const a = <div />;",
     "export const a = <span />;",
     "export const a = <section />;",
+    'export const a = createElement("div");',
+    'export const a = React.createElement("span", null);',
+    'export const a = (d: Document) => d.createElement("section");',
     "export const a = <A style={{}} />;",
     'export const a = "#fff";',
     'export const a = "12px";',
@@ -95,8 +98,10 @@ describe("디자인 안티목표", () => {
   it.each(htmlBypasses)("HTML 주입은 RichTextField.tsx 밖에서 막는다: %s", async (code) => {
     // section을 쓴 예는 section 규칙에도 걸리므로, section을 허용하는 TabPanel에서 HTML 규칙만 따로 본다.
     expect(await lint(tabPanelFile, code)).toEqual(["no-restricted-syntax"]);
-    expect(await lint("src/admin/field/Other.tsx", code)).toContain("no-restricted-syntax");
-    expect(await lint("src/resources/posts/x.tsx", code)).toContain("no-restricted-syntax");
+    // section 예는 section 규칙에도 한 번 더 걸린다.
+    const expected = Array<string>(code.includes("<section") ? 2 : 1).fill("no-restricted-syntax");
+    expect(await lint("src/admin/field/Other.tsx", code)).toEqual(expected);
+    expect(await lint("src/resources/posts/x.tsx", code)).toEqual(expected);
   });
 
   it("RichTextField.tsx만 HTML 주입을 허용하고 나머지 디자인 규칙은 그대로다", async () => {

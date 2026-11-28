@@ -46,16 +46,21 @@ export function toHttpError(
   );
 }
 
-/** fetch의 네트워크 오류(TypeError)는 응답이 없으므로 상태 0의 ra 기본 알림으로 바꾼다(D23). */
+/**
+ * fetch의 네트워크 오류(TypeError)는 응답이 없으므로 상태 0의 ra 기본 알림으로 바꾼다(D23).
+ * translate를 주면(dataProvider·upload) toHttpError처럼 번역한 문구다. authProvider는 키 그대로이고 알림이 번역한다.
+ */
 export async function fetchOrHttpError(
   send: typeof fetch,
   input: string,
   init: RequestInit,
+  translate?: TranslateFunction,
 ): Promise<Response> {
   try {
     return await send(input, init);
   } catch (error) {
-    if (error instanceof TypeError) throw new HttpError("ra.notification.http_error", 0);
+    const key = "ra.notification.http_error";
+    if (error instanceof TypeError) throw new HttpError(translate ? translate(key) : key, 0);
     throw error;
   }
 }

@@ -87,6 +87,7 @@ export function TabbedFormView(props: TabbedFormViewProps) {
           intent: "content",
           resource,
           hidden,
+          syncWithLocation,
           value: syncWithLocation ? tabPath : index,
         });
       })}

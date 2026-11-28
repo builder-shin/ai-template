@@ -16,7 +16,10 @@ export const getShowLayoutTabFullPath = (
   index: number,
 ): string => `${tab.props.path ? tab.props.path : index > 0 ? index : ""}`;
 
-/** TabbedShowLayout의 기본 탭 머리. Astryx 탐색 탭이고, 위치와 맞추면 각 탭이 링크다. */
+/**
+ * TabbedShowLayout의 기본 탭 머리. 위치와 맞추면 Astryx 탐색 탭(링크)이고,
+ * 맞추지 않으면 react-admin(MUI Tabs)처럼 role="tablist"다.
+ */
 export function TabbedShowLayoutTabs({
   children,
   onChange,
@@ -31,6 +34,7 @@ export function TabbedShowLayoutTabs({
       value={syncWithLocation ? tabValue : String(value ?? 0)}
       onChange={(selected) => onChange?.(selected)}
       hasDivider
+      {...(syncWithLocation ? {} : { role: "tablist" })}
     >
       {Children.map(children, (tab, index) =>
         tab && isValidElement(tab)

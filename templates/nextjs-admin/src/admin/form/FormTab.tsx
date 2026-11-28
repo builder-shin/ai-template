@@ -54,6 +54,8 @@ export function FormTab({
       <TabPanel
         id={`tabpanel-${value}`}
         labelledBy={`tabheader-${value}`}
+        // 위치와 맞추면 머리가 tablist가 아니라 링크 탐색이라 tabpanel이 아니다(react-admin 패널은 role이 없다).
+        role={syncWithLocation ? "region" : "tabpanel"}
         selected={!hidden}
         className={contentClassName}
       >

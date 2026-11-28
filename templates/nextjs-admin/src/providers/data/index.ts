@@ -51,6 +51,7 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
         headers: { Accept: mediaType, "Content-Type": mediaType, "Accept-Language": locale() },
         ...(document === undefined ? {} : { body: JSON.stringify(document) }),
       },
+      translate,
     );
     const text = response.status === 204 ? "" : await response.text();
     let body: unknown = null;

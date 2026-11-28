@@ -72,8 +72,8 @@ export const ColorButtons = ({ size }: ColorButtonsProps) => {
                     <IconButton
                       key={hue}
                       label={`${translate(`ra.tiptap.palette.${hue}`, { _: hue })} ${shade}`}
-                      // 견본은 저장할 색 그대로 칠한다.
-                      icon={<Square size="1em" fill={color} color={color} aria-hidden />}
+                      // 견본 안은 저장할 색 그대로 칠하고, 테두리는 글자색이라 밝은 색(회색·노랑 100)도 보인다.
+                      icon={<Square size="1em" fill={color} aria-hidden />}
                       variant="ghost"
                       size="sm"
                       onClick={() => select(color)}
