@@ -18,16 +18,20 @@ it("dialog close()는 열린 dialog에서만 close 이벤트를 보낸다", () =
 it("계산 스타일의 사용자 정의 속성은 선언이 없으면 깊은 곳에서도 바로 빈 값이다", () => {
   let leaf: Element = document.body;
   for (let i = 0; i < 30; i++) leaf = leaf.appendChild(document.createElement("div"));
-  const started = performance.now();
-  expect(getComputedStyle(leaf).getPropertyValue("--missing")).toBe("");
-  expect(performance.now() - started).toBeLessThan(500);
-
-  // 조상 inline style과 문서 규칙의 값은 jsdom 그대로 물려받는다.
-  (leaf.parentElement as HTMLElement).style.setProperty("--inline", "1px");
-  expect(getComputedStyle(leaf).getPropertyValue("--inline")).toBe("1px");
   const sheet = document.head.appendChild(document.createElement("style"));
-  sheet.textContent = "@media all { body { --rule: 2px; } }";
-  expect(getComputedStyle(leaf).getPropertyValue("--rule")).toBe("2px");
-  sheet.remove();
-  document.body.replaceChildren();
+  try {
+    const started = performance.now();
+    expect(getComputedStyle(leaf).getPropertyValue("--missing")).toBe("");
+    expect(performance.now() - started).toBeLessThan(500);
+
+    // 조상 inline style과 문서 규칙의 값은 jsdom 그대로 물려받는다.
+    (leaf.parentElement as HTMLElement).style.setProperty("--inline", "1px");
+    expect(getComputedStyle(leaf).getPropertyValue("--inline")).toBe("1px");
+    sheet.textContent = "@media all { body { --rule: 2px; } }";
+    expect(getComputedStyle(leaf).getPropertyValue("--rule")).toBe("2px");
+  } finally {
+    // 단언이 실패해도 다음 시험에 규칙과 div를 남기지 않는다.
+    sheet.remove();
+    document.body.replaceChildren();
+  }
 });
