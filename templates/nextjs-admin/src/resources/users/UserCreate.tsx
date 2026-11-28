@@ -21,8 +21,14 @@ export function UserCreate() {
   return (
     <Create transform={transform}>
       <SimpleForm>
-        <TextInput source="email" type="email" validate={[required(), email()]} />
-        <PasswordInput source="password" validate={required()} />
+        {/* 관리자 자신의 저장된 로그인을 새 사용자에게 채우지 않게 한다. */}
+        <TextInput
+          source="email"
+          type="email"
+          autoComplete="off"
+          validate={[required(), email()]}
+        />
+        <PasswordInput source="password" autoComplete="new-password" validate={required()} />
         <TextInput source="name" />
         <SelectInput source="locale" choices={localeChoices} />
         <ReferenceArrayInput source="roleIds" reference="roles">

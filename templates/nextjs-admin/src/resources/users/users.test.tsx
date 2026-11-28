@@ -180,6 +180,19 @@ it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀�
   expect(sent().some((call) => call.url.includes(password))).toBe(false);
 });
 
+it("만들기 화면의 이메일·비밀번호는 관리자 자신의 저장된 로그인으로 자동 완성하지 않는다", async () => {
+  const { t } = setup("/users/create", manager);
+  const emailInput = await screen.findByRole("textbox", {
+    name: new RegExp(`^${t("resources.users.fields.email")}`),
+  });
+  const passwordInput = screen.getByLabelText(
+    new RegExp(`^${t("resources.users.fields.password")}`),
+    { selector: "input" },
+  );
+  expect(emailInput.getAttribute("autocomplete")).toBe("off");
+  expect(passwordInput.getAttribute("autocomplete")).toBe("new-password");
+});
+
 it("탈퇴한 사용자의 편집 화면은 상태를 탈퇴로 보이고 탈퇴는 고를 수 없다", async () => {
   const { t, user } = setup("/users/u4", manager);
   const status = await screen.findByRole("combobox", {
