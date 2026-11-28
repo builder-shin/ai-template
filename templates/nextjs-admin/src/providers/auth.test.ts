@@ -1,0 +1,119 @@
+import { HttpError } from "ra-core";
+import { describe, expect, it, vi } from "vitest";
+import { createAuthProvider } from "./auth";
+import type { AdminIdentity } from "./identity";
+import { defineResource } from "./resource";
+
+const posts = defineResource({
+  name: "posts",
+  sort: [],
+  filters: {},
+  writable: [],
+  access: { list: ["admin:access"], create: ["admin:access", "posts:create"] },
+});
+
+const admin: AdminIdentity = {
+  id: "u1",
+  email: "admin@example.com",
+  name: "관리자",
+  locale: "ko",
+  permissions: ["admin:access", "posts:create"],
+};
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+const failure = (status: number, code: string) => json(status, { errors: [{ code }] });
+
+function setup(respond: (method: string) => Response, locale = "ko") {
+  const fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(respond(init?.method ?? "GET")),
+  );
+  const provider = createAuthProvider({
+    declarations: [posts],
+    locale: () => locale,
+    fetch: fetch as typeof globalThis.fetch,
+  });
+  return { provider, fetch };
+}
+
+describe("authProvider", () => {
+  it("로그인은 이메일로 /bff/session에 보내고 관리 권한이 없으면 auth.noAdminAccess로 실패한다", async () => {
+    const { provider, fetch } = setup(() => json(200, admin), "en");
+    await provider.login({ username: "admin@example.com", password: "pw" });
+    const [input, init] = fetch.mock.calls[0]!;
+    expect(String(input)).toBe("/bff/session");
+    expect(init?.method).toBe("POST");
+    expect(init?.credentials).toBe("same-origin");
+    expect(new Headers(init?.headers).get("Accept-Language")).toBe("en");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      email: "admin@example.com",
+      password: "pw",
+    });
+
+    const denied = setup(() => failure(403, "permission.denied")).provider;
+    await expect(denied.login({ username: "member@example.com", password: "pw" })).rejects.toThrow(
+      "auth.noAdminAccess",
+    );
+    const invalid = setup(() => failure(401, "auth.invalid_credentials")).provider;
+    await expect(invalid.login({ username: "a@example.com", password: "x" })).rejects.toThrow(
+      "errors.auth.invalid_credentials",
+    );
+  });
+
+  it("canAccess는 admin:access와 선언한 권한 코드를 모두 요구한다", async () => {
+    const access = async (
+      permissions: AdminIdentity["permissions"],
+      action: string,
+      resource = "posts",
+    ) =>
+      setup(() => json(200, { ...admin, permissions })).provider.canAccess!({ resource, action });
+    expect(await access(["admin:access", "posts:create"], "create")).toBe(true);
+    expect(await access(["posts:create"], "create")).toBe(false);
+    expect(await access(["admin:access"], "create")).toBe(false);
+    expect(await access(["admin:access", "posts:create"], "clone")).toBe(false);
+    expect(await access(["admin:access", "posts:create"], "list", "comments")).toBe(false);
+  });
+
+  it("checkAuth 뒤 canAccess·getIdentity는 다시 요청하지 않는다", async () => {
+    const { provider, fetch } = setup(() => json(200, admin));
+    await provider.checkAuth({});
+    expect(await provider.canAccess!({ resource: "posts", action: "list" })).toBe(true);
+    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("checkError는 401이면 기억한 사용자를 지우고 거절하고 403은 통과시킨다", async () => {
+    const { provider, fetch } = setup(() => json(200, admin));
+    await provider.checkAuth({});
+    await expect(provider.checkError(new HttpError("forbidden", 403))).resolves.toBeUndefined();
+    await provider.canAccess!({ resource: "posts", action: "list" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    await expect(provider.checkError(new HttpError("expired", 401))).rejects.toBeDefined();
+    await provider.canAccess!({ resource: "posts", action: "list" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("checkAuth는 세션이 없으면 거절하고 로그아웃은 세션을 지운다", async () => {
+    const anonymous = setup(() => failure(401, "auth.unauthenticated")).provider;
+    await expect(anonymous.checkAuth({})).rejects.toBeDefined();
+    expect(await anonymous.canAccess!({ resource: "posts", action: "list" })).toBe(false);
+
+    const { provider, fetch } = setup((method) =>
+      method === "DELETE" ? new Response(null, { status: 204 }) : json(200, admin),
+    );
+    await provider.checkAuth({});
+    await provider.logout({});
+    expect(fetch.mock.calls[1]![1]?.method).toBe("DELETE");
+    await provider.getIdentity!();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("getIdentity는 이름이 없으면 이메일을 fullName으로 쓴다", async () => {
+    const { provider } = setup(() => json(200, { ...admin, name: null }));
+    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "admin@example.com" });
+  });
+});

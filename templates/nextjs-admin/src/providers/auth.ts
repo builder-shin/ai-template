@@ -1,0 +1,86 @@
+import type { AuthProvider } from "ra-core";
+import type { AdminIdentity } from "./identity";
+import type { AccessAction, ResourceDeclaration } from "./resource";
+
+export interface AuthProviderOptions {
+  declarations: readonly ResourceDeclaration[];
+  locale: () => string;
+  fetch?: typeof fetch;
+}
+
+/** 계약 ErrorDocument의 첫 오류 코드 */
+async function errorCode(response: Response): Promise<string | undefined> {
+  const body = (await response.json().catch(() => null)) as {
+    errors?: { code?: unknown }[];
+  } | null;
+  const code = body?.errors?.[0]?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/** ra-core authProvider. 세션은 BFF 쿠키에만 있고 브라우저는 /bff/session으로 사용자 정보만 읽는다(§7.3). */
+export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
+  const { declarations, locale, fetch: send = globalThis.fetch } = options;
+  let identity: Promise<AdminIdentity> | null = null;
+
+  const session = (method: string, body?: unknown) =>
+    send("/bff/session", {
+      method,
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        "Accept-Language": locale(),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+
+  function load(): Promise<AdminIdentity> {
+    const pending = session("GET").then(async (response) => {
+      if (!response.ok)
+        throw new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`);
+      return (await response.json()) as AdminIdentity;
+    });
+    identity = pending;
+    // 실패한 읽기는 기억하지 않는다. 그 사이 새 읽기가 시작됐으면 그것을 남긴다.
+    pending.catch(() => {
+      if (identity === pending) identity = null;
+    });
+    return pending;
+  }
+  const current = () => identity ?? load();
+
+  return {
+    async login({ username, password }: { username: string; password: string }) {
+      const response = await session("POST", { email: username, password });
+      if (response.status === 403) throw new Error("auth.noAdminAccess");
+      if (!response.ok)
+        throw new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`);
+      identity = Promise.resolve((await response.json()) as AdminIdentity);
+    },
+    async logout() {
+      identity = null;
+      await session("DELETE");
+    },
+    async checkAuth() {
+      // 화면을 옮길 때마다 다시 읽어 권한 변경을 반영한다(D10).
+      await load();
+    },
+    async checkError(error: { status?: number }) {
+      if (error?.status !== 401) return;
+      identity = null;
+      throw error;
+    },
+    async getIdentity() {
+      const { id, name, email } = await current();
+      return { id, fullName: name ?? email ?? id };
+    },
+    async canAccess({ resource, action }: { resource: string; action: string }) {
+      const user = await current().catch(() => null);
+      if (!user?.permissions.includes("admin:access")) return false;
+      const access = declarations.find((item) => item.name === resource)?.access;
+      const codes =
+        access && Object.hasOwn(access, action) ? access[action as AccessAction] : undefined;
+      return codes !== undefined && codes.every((code) => user.permissions.includes(code));
+    },
+  };
+}
