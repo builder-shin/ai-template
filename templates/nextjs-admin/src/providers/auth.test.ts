@@ -169,7 +169,8 @@ describe("authProvider", () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
     expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
-    expect(fetch).toHaveBeenCalledTimes(2);
+    // 중단 중에는 기억하지 않아 canAccess·getIdentity도 다시 읽는다.
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it("invalidate 뒤 canAccess는 /bff/session을 다시 읽는다", async () => {
@@ -224,6 +225,45 @@ describe("authProvider", () => {
     // 거절된 읽기가 기억되어 남지 않는다.
     expect(await can()).toBe(true);
   });
+
+  it.each([
+    ["401", () => failure(401, "auth.unauthenticated")],
+    ["403", () => failure(403, "permission.denied")],
+    ["권한이 줄어든 200", () => json(200, { ...admin, permissions: ["admin:access"] })],
+  ])(
+    "checkAuth가 503으로 먼저 끝나도 그 전에 시작한 읽기의 늦은 %s 응답을 다음 canAccess가 따른다",
+    async (_name, late) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const pending: ((response: Response) => void)[] = [];
+      let mode: "ok" | "defer" | "late" = "ok";
+      const fetch = vi.fn(async () =>
+        mode === "ok"
+          ? json(200, admin)
+          : mode === "late"
+            ? late()
+            : new Promise<Response>((resolve) => pending.push(resolve)),
+      );
+      const raced = createAuthProvider({
+        declarations: [posts],
+        locale: () => "ko",
+        fetch: fetch as typeof globalThis.fetch,
+      });
+      const can = () => raced.canAccess!({ resource: "posts", action: "create" });
+      expect(await can()).toBe(true);
+      mode = "defer";
+      raced.invalidate();
+      // me.updated의 canAccess가 읽기 #1, 화면 이동의 checkAuth가 읽기 #2를 시작한다.
+      const first = can();
+      const checked = raced.checkAuth({});
+      await vi.waitFor(() => expect(pending).toHaveLength(2));
+      pending[1]!(failure(503, "service.unavailable"));
+      await expect(checked).resolves.toBeUndefined();
+      pending[0]!(late());
+      await first;
+      mode = "late";
+      expect(await can()).toBe(false);
+    },
+  );
 
   it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {
     const { provider, fetch } = setup((method) => {

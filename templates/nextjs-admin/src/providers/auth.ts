@@ -106,8 +106,8 @@ export function createAuthProvider(
       await load().catch((error: { status?: number }) => {
         if (!outage(error)) throw error;
         console.warn("세션 확인 실패", { status: error.status });
-        // 거절한 약속은 기억하지 않는다. 마지막 사용자를 이미 풀린 값으로만 남긴다.
-        if (last) identity ??= Promise.resolve(last);
+        // 아무것도 기억하지 않는다. 다음 canAccess가 다시 읽고 중단이면 current()가 last로 대체한다.
+        // 여기서 last를 고정하면 먼저 시작한 읽기의 늦은 401·403·권한 축소를 덮는다.
       });
     },
     // 실시간 me.updated가 부른다. 다음 canAccess·getIdentity가 /bff/session을 다시 읽는다.
