@@ -31,8 +31,10 @@ const forbiddenTags = [
 // - style 속성의 CSS 안 URL(url()·image-set())과 그것을 숨기는 이스케이프(\)·주석. 외부 이미지는
 //   img로 허용하므로 이것은 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
 const unsafeStyle = /url\(|image(?:-set)?\(|\\|\/\*/i;
-// - 화면을 덮는 배치 선언(position·z-index·inset·top·right·bottom·left). 정렬·색은 둔다.
-const overlayProperty = /^(?:position|z-index|inset(?:-.*)?|top|right|bottom|left)$/;
+// - 화면을 덮는 배치 선언. position·z-index·inset·top·right·bottom·left와, 위치 지정 없이도 쌓임
+//   맥락을 만들어 덮개를 옮기는 transform·translate·scale·rotate·offset(공급사 접두 포함). 정렬·색은 둔다.
+const overlayProperty =
+  /^(?:-(?:webkit|moz|ms|o)-)?(?:position|z-index|inset(?:-.*)?|top|right|bottom|left|transform(?:-.*)?|translate|scale|rotate|offset(?:-.*)?)$/;
 
 const filterStyle: UponSanitizeAttributeHook = (node, data) => {
   if (data.attrName !== "style") return;

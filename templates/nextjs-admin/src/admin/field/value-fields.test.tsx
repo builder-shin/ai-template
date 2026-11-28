@@ -178,6 +178,16 @@ it("RichTextField는 position·z-index·inset·top·left 선언만 지운다", (
   expect(styles).toEqual(["width: 100vw; height: 100vh; color: red;", null, null, null]);
 });
 
+it("RichTextField는 transform·translate·scale·rotate·offset 덮개 선언을 지운다", () => {
+  const section = html(
+    '<p style="transform:translate(0,-500px);width:100vw;height:100vh;color:white">a</p>' +
+      '<p style="-webkit-transform:scale(5);transform-origin:0 0;translate:0 -500px">b</p>' +
+      '<p style="scale:5;rotate:10deg;offset-path:path(&quot;M0 0&quot;);offset-distance:10%">c</p>',
+  );
+  const styles = [...section.querySelectorAll("p")].map((p) => p.getAttribute("style"));
+  expect(styles).toEqual(["width: 100vw; height: 100vh; color: white;", null, null]);
+});
+
 it("RichTextField는 purifyOptions를 넘기고 DOM이 없으면 원문을 그리지 않는다", () => {
   // 사용자 FORBID_TAGS를 더해도 기본으로 막는 style 요소는 계속 막힌다.
   const section = html("<p>a<b>b</b></p><style>p{}</style>", {
