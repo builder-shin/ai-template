@@ -53,6 +53,8 @@ export const RichTextInput = (props: RichTextInputProps) => {
 
   const editor = useEditor(
     {
+      // 화면은 클라이언트에서만 그린다. Next.js를 알아챈 Tiptap이 dev에서 매번 내는 경고를 막는다.
+      immediatelyRender: false,
       ...editorOptions,
       editable: !disabled && !readOnly,
       content: field.value,

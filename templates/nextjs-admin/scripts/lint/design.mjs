@@ -17,6 +17,11 @@ const htmlSyntax = [
   "CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment|write|writeln)$/]",
 ].map((selector) => ({ selector, message: htmlMsg }));
 
+const colorSyntax = [
+  { selector: `Literal[value=/${COLOR}/]`, message: colorMsg },
+  { selector: `TemplateElement[value.raw=/${COLOR}/]`, message: colorMsg },
+];
+
 const designSyntax = [
   {
     selector: "JSXOpeningElement[name.name=/^(div|span)$/]",
@@ -26,11 +31,13 @@ const designSyntax = [
     selector: "JSXAttribute[name.name='style']",
     message: "style 속성 대신 Astryx 컴포넌트 속성과 토큰을 쓴다.",
   },
-  { selector: `Literal[value=/${COLOR}/]`, message: colorMsg },
+  ...colorSyntax,
   { selector: `Literal[value=/${PX}/]`, message: pxMsg },
-  { selector: `TemplateElement[value.raw=/${COLOR}/]`, message: colorMsg },
   { selector: `TemplateElement[value.raw=/${PX}/]`, message: pxMsg },
 ];
+
+/** hex 색을 허용하는 유일한 파일(G18). 본문에 저장하는 react-admin 글자색·형광펜 팔레트 값이다. */
+export const paletteFile = "src/admin/input/rich-text/palette.ts";
 
 /** HTML 주입을 허용하는 유일한 파일(D7). DOMPurify로 거른 값만 넣는다. */
 export const richTextFile = "src/admin/field/RichTextField.tsx";
@@ -70,6 +77,19 @@ export function designConfig() {
       files: [richTextFile],
       ignores,
       rules: { "no-restricted-syntax": ["error", ...designSyntax] },
+    },
+    // 같은 규칙에서 hex 색 항목만 뺀다.
+    {
+      files: [paletteFile],
+      ignores,
+      rules: {
+        "no-restricted-syntax": [
+          "error",
+          ...designSyntax.filter((entry) => !colorSyntax.includes(entry)),
+          ...sectionSyntax,
+          ...htmlSyntax,
+        ],
+      },
     },
     // 같은 규칙에서 section 항목만 뺀다.
     {

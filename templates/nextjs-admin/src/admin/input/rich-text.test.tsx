@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { generateHTML, type JSONContent } from "@tiptap/core";
+import { palette } from "./rich-text/palette";
 import {
   memoryDataProvider,
   renderAdmin,
@@ -27,6 +28,7 @@ import {
 } from "..";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -91,6 +93,56 @@ it("RichTextInput의 HTML을 RichTextField로 보이면 붙여 넣은 script가 
   expect(section?.innerHTML).not.toMatch(/onerror|alert/);
 });
 
+/** 브라우저 CSS 파서가 쓰는 색 표기다. 빈 문자열이면 색이 버려진 것이다. */
+function cssColor(color: string) {
+  const style = document.createElement("p").style;
+  style.color = color;
+  expect(style.color).not.toBe("");
+  return style.color;
+}
+
+it("ColorButtons는 react-admin 팔레트의 고정 색을 글자색과 형광펜으로 저장한다", async () => {
+  const { onSubmit, user } = renderRichText({ body: "<p>Hello</p>" });
+  const editor = editorOf();
+  await waitFor(() => expect(editor.textContent).toBe("Hello"));
+  await user.click(editor);
+  await user.keyboard("{Control>}a{/Control}");
+
+  await user.click(screen.getByRole("button", { name: "글자색" }));
+  await user.click(await screen.findByRole("button", { name: "빨강 900", hidden: true }));
+  await user.click(screen.getByRole("button", { name: "형광펜" }));
+  await user.click(await screen.findByRole("button", { name: "노랑 100", hidden: true }));
+
+  const { body } = await save(user, onSubmit);
+  expect(body).not.toContain("var(--");
+  // 편집기는 다시 읽은 HTML을 브라우저 표기(rgb)로 저장한다. 같은 색인지 브라우저 표기로 비교한다.
+  const saved = document.createElement("template");
+  saved.innerHTML = body;
+  const content = saved.content;
+  expect((content.querySelector("span") as HTMLElement).style.color).toBe(
+    cssColor(palette.red[900]),
+  );
+  expect((content.querySelector("mark") as HTMLElement).style.backgroundColor).toBe(
+    cssColor(palette.yellow[100]),
+  );
+});
+
+it("LinkButtons는 주소 입력을 취소하면 href가 빈 링크를 만들지 않는다", async () => {
+  vi.spyOn(window, "prompt").mockReturnValue(null);
+  const { onSubmit, user } = renderRichText({ body: "<p>Hello</p>" });
+  const editor = editorOf();
+  await waitFor(() => expect(editor.textContent).toBe("Hello"));
+  await user.click(editor);
+  await user.keyboard("{Control>}a{/Control}");
+  await user.click(screen.getByRole("button", { name: "링크 추가" }));
+
+  expect(window.prompt).toHaveBeenCalledWith("URL");
+  const { body } = await save(user, onSubmit);
+  // react-admin과 같이 null을 넘기면 href 없는 링크가 된다. 현재 쪽으로 가는 href=""는 없다.
+  expect(body).toMatch(/<a [^>]*>Hello<\/a>/);
+  expect(body).not.toContain("href=");
+});
+
 it("Tiptap 서식(정렬·글자색·형광펜·밑줄·이미지)은 RichTextField에서도 남는다", () => {
   const extensions = DefaultEditorOptions.extensions ?? [];
   const text = (value: string, marks: NonNullable<JSONContent["marks"]>) => ({
@@ -106,10 +158,8 @@ it("Tiptap 서식(정렬·글자색·형광펜·밑줄·이미지)은 RichTextFi
           type: "paragraph",
           attrs: { textAlign: "center" },
           content: [
-            text("red", [{ type: "textStyle", attrs: { color: "var(--color-text-red)" } }]),
-            text("mark", [
-              { type: "highlight", attrs: { color: "var(--color-background-yellow)" } },
-            ]),
+            text("red", [{ type: "textStyle", attrs: { color: palette.red[900] } }]),
+            text("mark", [{ type: "highlight", attrs: { color: palette.yellow[100] } }]),
             text("under", [{ type: "underline" }]),
             { type: "image", attrs: { src: "/files/1.png", width: 120 } },
           ],
@@ -126,9 +176,12 @@ it("Tiptap 서식(정렬·글자색·형광펜·밑줄·이미지)은 RichTextFi
   const section = document.querySelector("section.ra-rich-text") as HTMLElement;
   const paragraph = section.querySelector("p") as HTMLElement;
   expect(paragraph.style.textAlign).toBe("center");
-  expect((section.querySelector("span") as HTMLElement).style.color).toBe("var(--color-text-red)");
+  // 저장한 고정 색(G18)이 산티타이저를 지나 그대로 남는다. 브라우저 표기(rgb)로 바꿔 비교한다.
+  expect((section.querySelector("span") as HTMLElement).style.color).toBe(
+    cssColor(palette.red[900]),
+  );
   expect((section.querySelector("mark") as HTMLElement).style.backgroundColor).toBe(
-    "var(--color-background-yellow)",
+    cssColor(palette.yellow[100]),
   );
   expect(section.querySelector("u")?.textContent).toBe("under");
   expect(section.querySelector("img")?.getAttribute("src")).toBe("/files/1.png");
@@ -200,6 +253,28 @@ it("InPlaceEditor는 눌러 편집하고 Enter에 update를 부르며 Esc면 부
   expect(update).not.toHaveBeenCalled();
 });
 
+it("InPlaceEditor는 IME 조합을 끝내는 Enter로는 저장하지 않는다", async () => {
+  const { update, user } = renderInPlace({ id: 1, title: "Hello" });
+
+  await user.click(screen.getByText("Hello"));
+  const input = screen.getByRole("textbox");
+  await user.type(input, " 한");
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+  // 제출·update는 비동기라 잠시 기다린 뒤 본다.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  expect(screen.getByRole("textbox")).toBe(input);
+  expect(update).not.toHaveBeenCalled();
+
+  await user.keyboard("{Enter}");
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      "posts",
+      expect.objectContaining({ data: { id: 1, title: "Hello 한" } }),
+    ),
+  );
+});
+
 it("InPlaceEditor는 바깥을 누르면 저장하고 바뀐 값이 없으면 update를 부르지 않는다", async () => {
   const { update, user } = renderInPlace({ id: 1, title: "Hello" });
 
@@ -236,7 +311,7 @@ it("InPlaceEditor는 undoable인데 notifyOnSuccess가 없으면 오류를 낸�
 
 it("RichTextInput 문서 예제: 글 수정 화면에서 본문을 굵게 바꿔 저장한다", async () => {
   const PostEdit = () => (
-    <Edit mutationMode="pessimistic">
+    <Edit>
       <SimpleForm>
         <TextInput source="title" />
         <RichTextInput source="body" />
@@ -260,7 +335,14 @@ it("RichTextInput 문서 예제: 글 수정 화면에서 본문을 굵게 바꿔
   await user.click(editor);
   await user.keyboard("{Control>}a{/Control}");
   await user.click(screen.getByRole("button", { name: "굵게" }));
-  await user.click(screen.getByRole("button", { name: "저장" }));
+  // Edit 기본 undoable이라 알림이 닫히는 4000ms 뒤에 update를 부른다.
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: "저장" }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText("posts list")).toBeTruthy();
+  expect(update).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(4000));
+  vi.useRealTimers();
   await waitFor(() =>
     expect(update).toHaveBeenCalledWith(
       "posts",

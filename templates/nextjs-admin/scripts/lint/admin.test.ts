@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, realpathSync, rmSync } from "nod
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { appArchitectureConfig } from "./app.mjs";
-import { designConfig, richTextFile, tabPanelFile } from "./design.mjs";
+import { designConfig, paletteFile, richTextFile, tabPanelFile } from "./design.mjs";
 
 let root: string;
 beforeAll(() => {
@@ -103,6 +103,21 @@ describe("디자인 안티목표", () => {
     for (const code of htmlBypasses) expect(await lint(richTextFile, code), code).toEqual([]);
     expect(await lint(richTextFile, "export const a = <div />;")).toEqual(["no-restricted-syntax"]);
     expect(await lint(richTextFile, 'import "../x.css";')).toEqual(["no-restricted-imports"]);
+  });
+
+  it("hex 색은 리치 텍스트 팔레트 파일만 허용하고 나머지 디자인 규칙은 그대로다", async () => {
+    for (const code of ['export const a = "#b71c1c";', "export const a = `#fff`;"]) {
+      expect(await lint(paletteFile, code), code).toEqual([]);
+      expect(await lint("src/admin/input/rich-text/Other.ts", code), code).toEqual([
+        "no-restricted-syntax",
+      ]);
+    }
+    // palette.ts는 JSX가 없는 .ts라 px와 HTML 주입으로 나머지 규칙을 본다.
+    for (const code of [
+      'export const a = "12px";',
+      "export const a = (e: Element) => { e.innerHTML = h; };",
+    ])
+      expect(await lint(paletteFile, code), code).toEqual(["no-restricted-syntax"]);
   });
 
   it("원시 section은 RichTextField.tsx와 TabPanel.tsx만 허용한다", async () => {

@@ -1,16 +1,14 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Popover } from "@astryxdesign/core/Popover";
-import { HStack } from "@astryxdesign/core/Stack";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useTranslate } from "ra-core";
+import { Square } from "lucide-react";
 import { useRef, useState, type RefObject } from "react";
+import { palette, paletteHues, paletteShades } from "./palette";
 import { useTiptapEditor } from "./useTiptapEditor";
 import { astryxSize, type RichTextButtonProps } from "./size";
-
-// react-admin의 MUI 팔레트(7색 × 5단계 hex) 대신 같은 7색의 Astryx 토큰을 쓴다.
-// 저장값이 토큰이라 밝은·어두운 테마를 따라간다. 토큰이 없는 곳에서는 글자색을 물려받는다.
-const hues = ["gray", "red", "orange", "yellow", "green", "blue", "purple"] as const;
 
 type ColorType = "font" | "background";
 
@@ -29,14 +27,10 @@ export const ColorButtons = ({ size }: ColorButtonsProps) => {
     setOpen(true);
   };
 
-  const select = (hue: (typeof hues)[number]) => {
-    if (colorType === "font") editor?.chain().focus().setColor(`var(--color-text-${hue})`).run();
-    else
-      editor
-        ?.chain()
-        .focus()
-        .toggleHighlight({ color: `var(--color-background-${hue})` })
-        .run();
+  // react-admin과 같이 고른 색 값 그대로 저장한다(G18).
+  const select = (color: string) => {
+    if (colorType === "font") editor?.chain().focus().setColor(color).run();
+    else editor?.chain().focus().toggleHighlight({ color }).run();
     setOpen(false);
   };
 
@@ -69,18 +63,26 @@ export const ColorButtons = ({ size }: ColorButtonsProps) => {
         closeButtonLabel={translate("ra.action.close")}
         padding={1}
         content={
-          <HStack gap={0.5}>
-            {hues.map((hue) => (
-              <IconButton
-                key={hue}
-                label={translate(`ra.tiptap.palette.${hue}`, { _: hue })}
-                icon={<Icon icon="ra:swatch" color={hue} />}
-                variant="ghost"
-                size="sm"
-                onClick={() => select(hue)}
-              />
+          <VStack gap={0.5}>
+            {paletteShades.map((shade) => (
+              <HStack key={shade} gap={0.5}>
+                {paletteHues.map((hue) => {
+                  const color = palette[hue][shade];
+                  return (
+                    <IconButton
+                      key={hue}
+                      label={`${translate(`ra.tiptap.palette.${hue}`, { _: hue })} ${shade}`}
+                      // 견본은 저장할 색 그대로 칠한다.
+                      icon={<Square size="1em" fill={color} color={color} aria-hidden />}
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => select(color)}
+                    />
+                  );
+                })}
+              </HStack>
             ))}
-          </HStack>
+          </VStack>
         }
       />
     </>

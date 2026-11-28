@@ -188,7 +188,8 @@ export const LinkButtons = ({ size }: LinkButtonsProps) => {
       .chain()
       .focus()
       .extendMarkRange("link")
-      .setLink({ href: url ?? "" })
+      // 취소(null)도 react-admin과 같이 그대로 넘긴다. Tiptap은 href 없는 링크로 둔다.
+      .setLink({ href: url as string })
       .run();
   };
 

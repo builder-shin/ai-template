@@ -145,8 +145,11 @@ export const InPlaceEditor = <RecordType extends RaRecord = RaRecord, ErrorType 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") dispatch({ type: "cancel" });
     // 숨긴 제출 버튼이 있을 때처럼 입력 칸의 Enter는 폼을 제출한다. 자식이 처리한 Enter는 그대로 둔다.
+    // 한글 등 IME 조합을 끝내는 Enter는 브라우저의 암묵 제출처럼 건너뛴다.
     if (
       event.key === "Enter" &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
       !event.defaultPrevented &&
       event.target instanceof HTMLInputElement
     ) {

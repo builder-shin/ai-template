@@ -43,7 +43,6 @@ import {
   RemoveFormatting,
   Save,
   Settings,
-  Square,
   Strikethrough,
   Sun,
   Trash2,
@@ -119,7 +118,3 @@ registerIcons(
     ]),
   ),
 );
-// 색 견본은 채운 사각형이다. Icon color가 currentColor를 정한다.
-registerIcons({
-  "ra:swatch": createElement(Square, { size: "1em", fill: "currentColor", "aria-hidden": true }),
-});
