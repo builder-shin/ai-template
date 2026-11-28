@@ -88,6 +88,7 @@ describe("역할과 권한 (§4.3)", () => {
       "roles:read",
       "roles:manage",
       "audit-logs:read",
+      "files:read",
       "posts:create",
       "posts:manage",
     ]);

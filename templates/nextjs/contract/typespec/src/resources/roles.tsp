@@ -16,6 +16,7 @@ union PermissionCode {
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 }
@@ -59,6 +60,7 @@ model PermissionAttributes {
 }
 
 model PermissionResource is JsonApi.Resource<"permissions", PermissionAttributes>;
+model PermissionDocument is JsonApi.Document<PermissionResource>;
 model PermissionCollectionDocument is JsonApi.CollectionDocument<PermissionResource>;
 
 @route("/api/v1/roles")
@@ -128,4 +130,13 @@ interface Permissions {
     @query sort?: string,
     @query("fields[permissions]") fieldsPermissions?: string,
   ): JsonApi.Ok<PermissionCollectionDocument> | AuthErrors | CommonErrors;
+
+  @get
+  @route("{id}")
+  @extension("x-permission", "roles:read")
+  get(@path id: string, @query("fields[permissions]") fieldsPermissions?: string):
+    | JsonApi.Ok<PermissionDocument>
+    | AuthErrors
+    | NotFound
+    | CommonErrors;
 }

@@ -5,6 +5,7 @@ import { codes, newUser, signInAdmin, target } from "./support.ts";
 const CODES = [
   "admin:access",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
   "roles:manage",
@@ -29,6 +30,28 @@ describe(`권한 (${target.name})`, () => {
       params: { query: { sort: "-id", "page[size]": 100 } },
     });
     expect(reversed.data?.data.map((permission) => permission.id)).toEqual([...CODES].reverse());
+  });
+
+  it("권한 하나를 코드로 조회하고, 없는 코드는 404다", async () => {
+    const [manager, user] = await Promise.all([signInAdmin(), newUser()]);
+    const one = await manager.api.GET("/api/v1/permissions/{id}", {
+      params: { path: { id: "files:read" } },
+    });
+    expect(one.response.status).toBe(200);
+    expect(one.data?.data).toMatchObject({
+      type: "permissions",
+      id: "files:read",
+      attributes: { group: "files" },
+    });
+    const missing = await manager.api.GET("/api/v1/permissions/{id}", {
+      params: { path: { id: "nope:none" } },
+    });
+    expect(missing.response.status).toBe(404);
+    expect(codes(missing.error)).toEqual(["resource.not_found"]);
+    const denied = await user.api.GET("/api/v1/permissions/{id}", {
+      params: { path: { id: "files:read" } },
+    });
+    expect(denied.response.status).toBe(403);
   });
 
   it("roles:read가 없으면 권한 목록을 보지 못한다", async () => {

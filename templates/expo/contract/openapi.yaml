@@ -1544,6 +1544,87 @@ paths:
       x-jsonapi-sort:
         - id
       x-permission: roles:read
+  /api/v1/permissions/{id}:
+    get:
+      operationId: Permissions_get
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: fields[permissions]
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: 200 OK.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/PermissionDocument'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '406':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '429':
+          description: Client error
+          headers:
+            Retry-After:
+              required: true
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '500':
+          description: Server error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '503':
+          description: Service unavailable.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+      tags:
+        - permissions
+      security:
+        - BearerAuth: []
+      x-permission: roles:read
   /api/v1/posts:
     get:
       operationId: Posts_list
@@ -4265,6 +4346,7 @@ components:
         - roles:read
         - roles:manage
         - audit-logs:read
+        - files:read
         - posts:create
         - posts:manage
       description: 코드에 정의된 권한. 역할은 이 값들의 묶음이다.
@@ -4284,6 +4366,14 @@ components:
         meta:
           $ref: '#/components/schemas/CollectionMeta'
       description: 컬렉션 문서. 페이지 링크와 페이지 메타를 항상 담는다.
+    PermissionDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/PermissionResource'
+      description: 단건 문서. 포함 리소스가 있으면 리소스 파일에서 included를 덧붙인다.
     PermissionResource:
       type: object
       required:

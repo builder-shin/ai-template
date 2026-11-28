@@ -170,7 +170,7 @@ describe(`JSON:API 규칙 (${target.name})`, () => {
       params: { query: { "page[size]": 3, "page[number]": 2 } },
     });
     assertCollection(data);
-    expect(data?.meta.page).toEqual({ number: 2, size: 3, total: 8, totalPages: 3 });
+    expect(data?.meta.page).toEqual({ number: 2, size: 3, total: 9, totalPages: 3 });
     const page = (number: number) =>
       `/api/v1/permissions?page%5Bsize%5D=3&page%5Bnumber%5D=${String(number)}`;
     expect(data?.links).toEqual({ first: page(1), prev: page(1), next: page(3), last: page(3) });

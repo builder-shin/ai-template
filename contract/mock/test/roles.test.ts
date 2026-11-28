@@ -366,7 +366,30 @@ describe("권한 목록", () => {
     expect(reverse.data.map((permission) => permission.id)).toEqual(EVERY_PERMISSION.toReversed());
     const second = await list("?page%5Bsize%5D=3&page%5Bnumber%5D=2");
     expect(second.data.map((permission) => permission.id)).toEqual(EVERY_PERMISSION.slice(3, 6));
-    expect(second.meta.page).toEqual({ number: 2, size: 3, total: 8, totalPages: 3 });
+    expect(second.meta.page).toEqual({ number: 2, size: 3, total: 9, totalPages: 3 });
+  });
+
+  it("GET /permissions/{id}는 코드로 찾고 없으면 404다", async () => {
+    const { app, state } = testApp();
+    const reader = await userWith(app, state, ["roles:read"]);
+    const found = await send(app, "GET", "/api/v1/permissions/files:read", {
+      token: reader.accessToken,
+    });
+    expect(found.status).toBe(200);
+    expect(((await found.json()) as { data: unknown }).data).toEqual({
+      type: "permissions",
+      id: "files:read",
+      attributes: { description: "Read every user's files.", group: "files" },
+    });
+    const missing = await send(app, "GET", "/api/v1/permissions/nope:none", {
+      token: reader.accessToken,
+    });
+    expect(await codesOf(missing, 404)).toEqual(["resource.not_found"]);
+    const member = await userWith(app, state, []);
+    const denied = await send(app, "GET", "/api/v1/permissions/files:read", {
+      token: member.accessToken,
+    });
+    expect(await codesOf(denied, 403)).toEqual(["permission.denied"]);
   });
 
   it("roles:read가 없으면 보지 못하고, 필터는 받지 않는다", async () => {

@@ -21,7 +21,7 @@ const PASSWORD = "conformance-password"; // betterleaks:allow 테스트용 가�
 const REGISTRATION = { email: "someone@example.com", password: PASSWORD, name: "누군가" };
 const PERMISSIONS =
   "'admin:access', 'users:read', 'users:manage', 'roles:read', 'roles:manage', " +
-  "'audit-logs:read', 'posts:create' or 'posts:manage'";
+  "'audit-logs:read', 'files:read', 'posts:create' or 'posts:manage'";
 const DICT = "Input should be a valid dictionary or object to extract fields from";
 const STRING = "Input should be a valid string";
 const INTEGER = "Input should be a valid integer";

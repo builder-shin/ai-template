@@ -12,6 +12,7 @@ import { clientOf } from "../../core/client.ts";
 import { pageOf } from "../../core/listing.ts";
 import { type Permission, PERMISSIONS } from "../../core/permissions.ts";
 import type { components } from "../../generated/api.ts";
+import { ApiError } from "../../jsonapi/errors.ts";
 import { textFilter } from "../../jsonapi/filters.ts";
 import { pagination, render } from "../../jsonapi/rendering.ts";
 import type { JsonApiRouter } from "../../jsonapi/router.ts";
@@ -74,6 +75,15 @@ function permissionRoutes(api: JsonApiRouter): void {
       data: rows.map(permissionResource),
       ...pagination(c, query.page, total),
     };
+    return render(body, { fields: query.fields });
+  });
+
+  api.route("Permissions_get", { auth: "required" }, ({ path, query }) => {
+    const permission = PERMISSIONS.find(({ code }) => code === path.id);
+    if (permission === undefined) {
+      throw new ApiError(404, "resource.not_found", `Permission ${path.id} does not exist.`);
+    }
+    const body: Schemas["PermissionDocument"] = { data: permissionResource(permission) };
     return render(body, { fields: query.fields });
   });
 }

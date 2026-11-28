@@ -342,6 +342,6 @@ describe("시드 관리자", () => {
     const admin = await signIn(app, config.seedAdmin.email, config.seedAdmin.password);
     const me = await send(app, "GET", "/api/v1/me", { token: admin.accessToken });
     const body = (await me.json()) as { meta: { permissions: string[] } };
-    expect(body.meta.permissions).toHaveLength(8);
+    expect(body.meta.permissions).toHaveLength(9);
   });
 });
