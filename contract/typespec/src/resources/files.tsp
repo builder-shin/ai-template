@@ -105,7 +105,7 @@ interface Files {
     | BodyErrors
     | CommonErrors;
 
-  /** 소유자, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 조회한다(예: 발행된 글의 커버 이미지는 누구나). */
+  /** 소유자, files:read를 가진 사람, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 조회한다(예: 발행된 글의 커버 이미지는 누구나). */
   @get
   @route("{id}")
   @useAuth(BearerAuth | NoAuth)
