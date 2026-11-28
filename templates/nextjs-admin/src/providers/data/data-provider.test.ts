@@ -7,8 +7,8 @@ const posts = defineResource({
   name: "posts",
   sort: ["createdAt", "publishedAt", "title"],
   filters: { q: "q", status: "status", authorId: "author", id: "id" },
-  relationships: { author: { type: "users" } },
-  writable: ["title", "body", "status"],
+  relationships: { author: { type: "users" }, coverImage: { type: "files" } },
+  writable: ["title", "body", "status", "coverImageId"],
   access: {},
 });
 const users = defineResource({
@@ -382,5 +382,118 @@ describe("dataProvider", () => {
       status: 502,
       message: "ra.notification.http_error",
     });
+  });
+});
+
+describe("저장 재시도의 파일 업로드", () => {
+  const png = () => new File([new Uint8Array([137, 80, 78, 71])], "cover.png");
+  const invalid = () =>
+    json(422, {
+      errors: [
+        {
+          status: "422",
+          code: "validation.too_short",
+          title: "Too short",
+          source: { pointer: "/data/attributes/title" },
+        },
+      ],
+    });
+
+  /** 파일 POST마다 새 id(f1, f2…)를 주고 PUT·ready PATCH에 답한다. 글 저장은 saves 상태로 차례로 답한다. */
+  function server(saves: number[], puts: number[] = []) {
+    let next = 0;
+    const { provider, fetch } = setup((url, init) => {
+      if (url.pathname === "/bff/api/files" && init.method === "POST") {
+        next += 1;
+        return json(201, {
+          data: {
+            type: "files",
+            id: `f${next}`,
+            meta: { upload: { url: `http://storage.test/k${next}`, method: "PUT", headers: {} } },
+          },
+        });
+      }
+      if (url.origin === "http://storage.test")
+        return new Response(null, { status: puts.shift() ?? 200 });
+      if (url.pathname.startsWith("/bff/api/files/"))
+        return json(200, { data: { type: "files", id: "f", attributes: { status: "ready" } } });
+      const status = saves.shift() ?? 200;
+      return status === 422
+        ? invalid()
+        : json(status, { data: { id: "p1", type: "posts", attributes: {} } });
+    });
+    /** 보낸 요청을 "메서드 경로"로, 글 저장에는 보낸 커버 id를 붙여 돌려준다. */
+    const sent = () =>
+      fetch.mock.calls.map(([input, init]) => {
+        const line = `${init?.method} ${String(input)}`;
+        if (!String(input).startsWith("/bff/api/posts")) return line;
+        const body = JSON.parse(String(init?.body));
+        return `${line} ${body.data.relationships.coverImage.data.id}`;
+      });
+    return { provider, sent };
+  }
+  const uploaded = (id: number) => [
+    "POST /bff/api/files",
+    `PUT http://storage.test/k${id}`,
+    `PATCH /bff/api/files/f${id}`,
+  ];
+
+  it("리소스 저장이 실패한 뒤 같은 File로 다시 저장하면 다시 올리지 않고 앞서 올린 id를 보낸다", async () => {
+    const { provider, sent } = server([422, 201]);
+    const data = { title: "t", coverImageId: { rawFile: png() } };
+    await expect(provider.create("posts", { data })).rejects.toMatchObject({ status: 422 });
+    await provider.create("posts", { data });
+    expect(sent()).toEqual([...uploaded(1), "POST /bff/api/posts f1", "POST /bff/api/posts f1"]);
+  });
+
+  it("다른 File을 고르면 새로 올린다", async () => {
+    const { provider, sent } = server([422, 201]);
+    await expect(
+      provider.create("posts", { data: { title: "t", coverImageId: { rawFile: png() } } }),
+    ).rejects.toMatchObject({ status: 422 });
+    await provider.create("posts", { data: { title: "t", coverImageId: { rawFile: png() } } });
+    expect(sent()).toEqual([
+      ...uploaded(1),
+      "POST /bff/api/posts f1",
+      ...uploaded(2),
+      "POST /bff/api/posts f2",
+    ]);
+  });
+
+  it("저장에 성공하면 같은 File을 다시 써도 새로 올린다", async () => {
+    const { provider, sent } = server([201, 422, 200]);
+    const file = png();
+    const update = () =>
+      provider.update("posts", {
+        id: "p1",
+        data: { id: "p1", coverImageId: { rawFile: file } },
+        previousData: { id: "p1", coverImageId: null },
+      });
+    await provider.create("posts", { data: { title: "t", coverImageId: { rawFile: file } } });
+    await expect(update()).rejects.toMatchObject({ status: 422 });
+    await update();
+    await provider.create("posts", { data: { title: "t", coverImageId: { rawFile: file } } });
+    expect(sent()).toEqual([
+      ...uploaded(1),
+      "POST /bff/api/posts f1",
+      ...uploaded(2),
+      "PATCH /bff/api/posts/p1 f2",
+      "PATCH /bff/api/posts/p1 f2",
+      ...uploaded(3),
+      "POST /bff/api/posts f3",
+    ]);
+  });
+
+  it("업로드가 실패한 File은 기억하지 않는다", async () => {
+    const { provider, sent } = server([201], [500]);
+    const data = { title: "t", coverImageId: { rawFile: png() } };
+    await expect(provider.create("posts", { data })).rejects.toMatchObject({ status: 500 });
+    await provider.create("posts", { data });
+    expect(sent()).toEqual([
+      "POST /bff/api/files",
+      "PUT http://storage.test/k1",
+      ...uploaded(2),
+      "POST /bff/api/posts f2",
+    ]);
   });
 });

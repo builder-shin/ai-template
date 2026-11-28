@@ -11,6 +11,11 @@ type ResourceDocument = { data: JsonApiResource };
 const mediaType = "application/vnd.api+json";
 /** 계약의 filter[id] 개수와 page[size]의 최대값 */
 const contractMax = 100;
+/**
+ * 올린 File의 파일 id. 리소스 저장이 실패해 같은 File로 다시 저장할 때 또 올리지 않는다.
+ * 리소스 저장이 성공하면 그 File을 지운다. 업로드가 실패한 File은 넣지 않는다.
+ */
+const savedUploads = new WeakMap<File, string>();
 
 export interface DataProviderOptions {
   declarations: readonly ResourceDeclaration[];
@@ -71,9 +76,13 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     return body as T | null;
   }
 
-  /** files 관계의 새 파일({ rawFile })을 먼저 올려 id로 바꾼다(D8). 실패하면 리소스 요청 전에 던진다. */
+  /**
+   * files 관계의 새 파일({ rawFile })을 먼저 올려 id로 바꾼다(D8). 실패하면 리소스 요청 전에 던진다.
+   * 쓴 File도 돌려준다. 리소스 저장이 성공하면 saved(files)로 기억을 지운다.
+   */
   async function withUploads(declaration: ResourceDeclaration, data: Partial<RaRecord>) {
     const result = { ...data };
+    const files: File[] = [];
     for (const [name, { type, many }] of Object.entries(declaration.relationships ?? {})) {
       const key = relationKey(name, many === true);
       if (type !== "files") continue;
@@ -86,11 +95,19 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
           );
         continue;
       }
-      if (value?.rawFile instanceof File)
-        result[key] = await uploadFile(value.rawFile, { fetch: send, locale, translate });
+      if (!(value?.rawFile instanceof File)) continue;
+      const file: File = value.rawFile;
+      let id = savedUploads.get(file);
+      if (id === undefined) {
+        id = await uploadFile(file, { fetch: send, locale, translate });
+        savedUploads.set(file, id);
+      }
+      result[key] = id;
+      files.push(file);
     }
-    return result;
+    return { data: result, files };
   }
+  const saved = (files: File[]) => files.forEach((file) => savedUploads.delete(file));
 
   const getList = async (
     declaration: ResourceDeclaration,
@@ -162,29 +179,28 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
       }),
     async create(resource, params) {
       const declaration = declare(resource);
+      const { data, files } = await withUploads(declaration, params.data);
       const document = await request<ResourceDocument>(
         declaration,
         "POST",
         undefined,
         undefined,
-        toDocument(declaration, await withUploads(declaration, params.data)),
+        toDocument(declaration, data),
       );
+      saved(files);
       return { data: toRecord(document!.data) as ResultRecord };
     },
     async update(resource, params) {
       const declaration = declare(resource);
+      const { data, files } = await withUploads(declaration, params.data);
       const document = await request<ResourceDocument>(
         declaration,
         "PATCH",
         params.id,
         undefined,
-        toDocument(
-          declaration,
-          await withUploads(declaration, params.data),
-          params.previousData,
-          params.id,
-        ),
+        toDocument(declaration, data, params.previousData, params.id),
       );
+      saved(files);
       return { data: toRecord(document!.data) as ResultRecord };
     },
     async delete(resource, params) {
@@ -194,7 +210,7 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     // 일괄 API가 없어 한 건씩 차례로 부르고 첫 실패에서 멈춘다(D9).
     async updateMany(resource, params) {
       const declaration = declare(resource);
-      const data = await withUploads(declaration, params.data);
+      const { data, files } = await withUploads(declaration, params.data);
       for (const id of params.ids)
         await request(
           declaration,
@@ -203,6 +219,7 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
           undefined,
           toDocument(declaration, data, undefined, id),
         );
+      saved(files);
       return { data: params.ids };
     },
     async deleteMany(resource, params) {
