@@ -49,6 +49,8 @@ if (dialog && !dialog.showModal) {
 // 깊이에 따라 지수로 느려진다(깊이 22에서 0.3초, 25에서 2.7초). Astryx 눌림 효과는 pointerup마다
 // 타이밍 토큰 15개를 읽어 user.click 한 번이 10초쯤 걸렸다. 시험에는 테마 CSS가 없어 토큰이 비어 있다.
 // 자신·조상의 inline style과 문서의 어떤 규칙에도 없으면 jsdom이 돌려줄 값과 같은 ""를 바로 돌려준다.
+// shortcut: 어느 규칙이든 그 토큰을 선언하면(선택자가 맞지 않아도) 원래의 지수 경로로 돌아간다. 시험에
+// 테마 CSS나 토큰을 선언하는 <style>을 들이면, 선언한 가장 가까운 조상에서 native 값을 읽는 방식으로 바꾼다.
 if (typeof window !== "undefined") {
   const computedOwner = new WeakMap<CSSStyleDeclaration, Element>();
   const nativeComputedStyle = window.getComputedStyle;
@@ -86,6 +88,9 @@ if (typeof window !== "undefined") {
     return nativeGetPropertyValue.call(this, property);
   };
 }
+
+// ra-core는 화면을 옮길 때 window.scrollTo를 부른다. jsdom에는 배치가 없어 "Not implemented"만 남기므로 비운다.
+if (typeof window !== "undefined") window.scrollTo = () => {};
 
 // ProseMirror(Tiptap)가 커서 위치를 재는 API다. jsdom에는 배치가 없어 빈 사각형을 돌려준다.
 if (typeof window !== "undefined") {

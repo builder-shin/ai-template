@@ -27,7 +27,12 @@ export function RoleEdit() {
     // 권한 상승 403·시스템 역할 이름 422·이름 중복 422처럼 서버가 거절하는 저장도 응답을 기다린다.
     <Edit mutationMode="pessimistic">
       <SimpleForm toolbar={toolbar}>
-        <TextInput source="name" validate={required()} />
+        {/* 시스템 역할의 이름 변경은 서버가 422로 거절하므로 읽기 전용으로 둔다. */}
+        <WithRecord
+          render={(record) => (
+            <TextInput source="name" validate={required()} readOnly={record.isSystem === true} />
+          )}
+        />
         <TextInput source="description" multiline />
         {/* 권한은 관계가 아니라 코드 배열 속성이다(D18). */}
         <ReferenceArrayInput

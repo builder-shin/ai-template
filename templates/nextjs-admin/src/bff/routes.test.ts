@@ -21,6 +21,13 @@ it("허용 목록 밖 경로는 404, 메서드가 다르면 405다", () => {
     });
 });
 
+it("권한 코드처럼 `:`가 든 id는 허용하고 백엔드에는 %3A로 보낸다", () => {
+  expect(matchProxyRoute(["permissions", "roles:read"], "GET")).toEqual({
+    ok: true,
+    path: "/permissions/roles%3Aread",
+  });
+});
+
 it.each([
   [[".."]],
   [["posts", ".."]],

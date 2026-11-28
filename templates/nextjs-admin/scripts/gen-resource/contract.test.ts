@@ -36,6 +36,11 @@ describe("계약에서 리소스 선언 만들기", () => {
 
   it("x-permission으로 access를 만든다", () => {
     expect(declarationFromContract(contract, "users").access).toEqual(usersDeclaration.access);
+    // 편집 화면은 GET {id}로 읽으므로 읽기 권한도 요구한다.
+    expect(declarationFromContract(contract, "users").access.edit).toEqual([
+      "users:read",
+      "users:manage",
+    ]);
     const posts = declarationFromContract(contract, "posts");
     // GET 목록에 x-permission이 없으면 공개 읽기다. 쓰기 동작에 없으면 키를 넣지 않는다(G14).
     expect(posts.access).toEqual({
@@ -64,6 +69,15 @@ describe("계약에서 리소스 선언 만들기", () => {
       "edit",
       "delete",
     ]);
+  });
+
+  it("show는 항목 GET의 x-permission을 먼저 쓰고 편집은 그 읽기 권한도 요구한다", () => {
+    const stricter = structuredClone(contract);
+    stricter.paths["/api/v1/users/{id}"]!.get!["x-permission"] = "users:manage";
+    const users = declarationFromContract(stricter, "users");
+    expect(users.access.show).toEqual(["users:manage"]);
+    expect(users.access.export).toEqual(["users:read"]);
+    expect(users.access.edit).toEqual(["users:manage"]);
   });
 
   it("{id} 경로가 BFF가 맡는 구체 경로에 걸리면 열지 않고 review에 올린다", () => {

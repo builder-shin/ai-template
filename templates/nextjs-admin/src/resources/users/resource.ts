@@ -14,7 +14,8 @@ export const usersDeclaration = defineResource({
     show: ["users:read"],
     export: ["users:read"],
     create: ["users:manage"],
-    edit: ["users:manage"],
+    // 편집 화면은 getOne(GET {id})으로 레코드를 읽는다.
+    edit: ["users:read", "users:manage"],
     delete: ["users:manage"],
   },
 });

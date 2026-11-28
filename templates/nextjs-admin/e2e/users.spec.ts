@@ -55,7 +55,11 @@ test("사용자를 만들면 상세에 역할이 보이고 그 계정으로 API 
   await login(page, account);
   await page.goto("/users/create");
   await page.getByRole("textbox", { name: t("resources.users.fields.email") }).fill(created.email);
-  await page.locator(".ra-input-password input").fill(created.password);
+  await page
+    // 보이기 전환 버튼도 같은 말로 시작하므로 입력 칸만 고른다.
+    .getByLabel(new RegExp(`^${t("resources.users.fields.password")}`))
+    .and(page.locator("input"))
+    .fill(created.password);
   await page.getByRole("textbox", { name: t("resources.users.fields.name") }).fill("새 사용자");
   await page.getByRole("combobox", { name: t("resources.users.fields.locale") }).click();
   await page.getByRole("option", { name: t("locale.en"), exact: true }).click();

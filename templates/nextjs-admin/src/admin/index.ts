@@ -395,5 +395,6 @@ export {
   SimpleListConfigurable,
   type SimpleListConfigurableProps,
 } from "./list/SimpleListConfigurable";
-// react-admin에 없는 이름이다. 화면은 Astryx를 직접 가져오지 않으므로 JSON 표시(audit-logs metadata)용으로 낸다.
+// react-admin에 없는 이름이다. CodeBlock은 JSON 표시(audit-logs metadata)용, withRaIcons는 다시 둔 Theme에 ra 아이콘을 더한다.
 export { CodeBlock, type CodeBlockProps } from "@astryxdesign/core/CodeBlock";
+export { withRaIcons } from "./core/icons";

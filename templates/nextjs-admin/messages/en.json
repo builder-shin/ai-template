@@ -45,6 +45,9 @@
         "active": "Active",
         "deactivated": "Deactivated",
         "deleted": "Deleted"
+      },
+      "helpers": {
+        "roleIds": "Leave empty to give the default role (member)."
       }
     },
     "roles": {

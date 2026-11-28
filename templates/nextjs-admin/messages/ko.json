@@ -45,6 +45,9 @@
         "active": "활성",
         "deactivated": "비활성",
         "deleted": "탈퇴"
+      },
+      "helpers": {
+        "roleIds": "역할을 고르지 않으면 기본 역할(member)이 주어집니다."
       }
     },
     "roles": {

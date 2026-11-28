@@ -72,6 +72,9 @@ function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Re
         data: { ...editor, attributes: { ...editor.attributes, ...body.data.attributes } },
       });
     }
+    // 권한 코드 id의 `:`는 dataProvider가 %3A로 인코딩해 보낸다.
+    case "GET /bff/api/permissions/posts%3Acreate":
+      return json(200, { data: permissionList.find((item) => item.id === "posts:create") });
     case "GET /bff/api/permissions":
       return json(200, { data: permissionList, meta: { page: { total: permissionList.length } } });
     default:
@@ -109,15 +112,18 @@ it("시스템 역할은 삭제 버튼이 없다", async () => {
   const { t } = setup("/roles/r-member", manager);
   const main = await screen.findByRole("main");
   await within(main).findByDisplayValue("member");
-  // 권한 목록까지 그린 뒤에 본다. 일찍 보면 버튼이 없어도 통과한다.
+  // 같은 canAccess 경로로 그리는 상단 보기 링크와 권한 목록까지 그린 뒤에 본다. 일찍 보면 버튼이 없어도 통과한다.
+  await screen.findByRole("link", { name: t("ra.action.show") });
   await within(main).findByRole("checkbox", { name: "Write posts." });
   expect(screen.getByRole("button", { name: t("ra.action.save") })).toBeTruthy();
   expect(screen.queryByRole("button", { name: t("ra.action.delete") })).toBeNull();
+  expect(within(main).getByDisplayValue("member").hasAttribute("readonly")).toBe(true);
   cleanup();
 
   // 대조: 일반 역할에는 삭제 버튼이 있다.
   setup("/roles/r-editor", manager);
   expect(await screen.findByRole("button", { name: t("ra.action.delete") })).toBeTruthy();
+  expect(screen.getByDisplayValue("editor").hasAttribute("readonly")).toBe(false);
 });
 
 it("역할 편집에서 권한을 고르면 permissions 배열을 보낸다", async () => {
@@ -141,6 +147,11 @@ it("roles:read만 있으면 생성·편집 버튼이 없다", async () => {
   const { t, user } = setup("/roles", ["admin:access", "roles:read"]);
   const row = (await screen.findByText("editor")).closest("tr")!;
   expect(within(row).getByText("editor 설명")).toBeTruthy();
+  // 정렬 키가 아닌 설명 열 머리글은 정렬 버튼이 아니다.
+  expect(screen.getByRole("button", { name: t("resources.roles.fields.name") })).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: t("resources.roles.fields.description") }),
+  ).toBeNull();
   expect(await within(row).findByText("Write posts.")).toBeTruthy();
   expect(screen.queryByRole("link", { name: t("ra.action.create") })).toBeNull();
 
@@ -151,4 +162,21 @@ it("roles:read만 있으면 생성·편집 버튼이 없다", async () => {
   expect(screen.queryByRole("link", { name: t("ra.action.edit") })).toBeNull();
   expect(screen.queryByRole("button", { name: t("ra.action.delete") })).toBeNull();
   expect(screen.queryByRole("link", { name: t("ra.action.create") })).toBeNull();
+});
+
+it("roles:manage만 있고 roles:read가 없으면 편집·만들기 화면은 접근 거부다", async () => {
+  // 편집·만들기 화면은 역할·권한 목록을 읽어(roles:read) 403으로 끝나지 않게 미리 막는다.
+  const { t } = setup("/roles/r-editor", ["admin:access", "roles:manage"]);
+  expect(await screen.findByText(t("ra.page.access_denied"))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: t("ra.action.save") })).toBeNull();
+  cleanup();
+  setup("/roles/create", ["admin:access", "roles:manage"]);
+  expect(await screen.findByText(t("ra.page.access_denied"))).toBeTruthy();
+});
+
+it("`:`가 든 권한 id의 상세는 %3A로 인코딩한 경로를 읽는다", async () => {
+  const { sent } = setup("/permissions/posts%3Acreate/show", ["admin:access", "roles:read"]);
+  const main = await screen.findByRole("main");
+  expect(await within(main).findByText("Write posts.")).toBeTruthy();
+  expect(sent().map((call) => call.url)).toContain("/bff/api/permissions/posts%3Acreate");
 });

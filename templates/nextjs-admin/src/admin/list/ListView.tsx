@@ -1,6 +1,7 @@
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { useListContext, type ListControllerResult, type RaRecord } from "ra-core";
 import type { ReactElement, ReactNode } from "react";
+import { Offline } from "../layout/Offline";
 import { Title } from "../layout/Title";
 import { Empty } from "./Empty";
 import { ListActions } from "./ListActions";
@@ -15,6 +16,7 @@ export interface ListViewProps<RecordType extends RaRecord = RaRecord> {
   empty?: ReactNode;
   emptyWhileLoading?: boolean;
   filters?: ReactElement | ReactElement[];
+  offline?: ReactNode | false;
   pagination?: ReactNode | false;
   render?: (props: ListControllerResult<RecordType, Error>) => ReactNode;
   title?: ReactNode;
@@ -23,6 +25,7 @@ export interface ListViewProps<RecordType extends RaRecord = RaRecord> {
 const defaultActions = <ListActions />;
 const defaultPagination = <Pagination />;
 const defaultEmpty = <Empty />;
+const defaultOffline = <Offline />;
 
 export function ListView<RecordType extends RaRecord = RaRecord>({
   actions = defaultActions,
@@ -32,6 +35,7 @@ export function ListView<RecordType extends RaRecord = RaRecord>({
   empty = defaultEmpty,
   emptyWhileLoading,
   filters,
+  offline = defaultOffline,
   pagination = defaultPagination,
   render,
   title,
@@ -41,13 +45,17 @@ export function ListView<RecordType extends RaRecord = RaRecord>({
     defaultTitle,
     data,
     error,
+    isPaused,
     isPending,
+    isPlaceholderData,
     filterValues,
     total,
     hasNextPage,
     hasPreviousPage,
   } = listContext;
-  if ((!children && !render) || (!data && isPending && emptyWhileLoading)) return null;
+  const showOffline =
+    isPaused && (isPending || isPlaceholderData) && offline !== false && offline !== undefined;
+  if ((!children && !render) || (!data && isPending && !isPaused && emptyWhileLoading)) return null;
 
   const shouldRenderEmptyPage =
     !error &&
@@ -77,7 +85,7 @@ export function ListView<RecordType extends RaRecord = RaRecord>({
           ) : (
             <>
               {filters || actions ? <ListToolbar filters={filters} actions={actions} /> : null}
-              {render ? render(listContext) : children}
+              {showOffline ? offline : render ? render(listContext) : children}
               {pagination !== false ? pagination : null}
             </>
           )}

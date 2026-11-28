@@ -135,11 +135,14 @@ it("enableLog가 없으면 development가 아닐 때 출력하지 않는다", as
 
 it("ListGuesser는 데이터가 없으면 ra.guesser.empty 화면을 보인다", async () => {
   renderAdminApp(<Resource name="books" list={ListGuesser} />, {
-    dataProvider: memoryDataProvider({ posts: [] }),
+    dataProvider: memoryDataProvider({ books: [] }),
     path: "/books",
   });
 
-  expect(await screen.findByText("표시할 데이터가 없습니다")).toBeTruthy();
+  // react-admin처럼 h4 제목이다.
+  expect(
+    await screen.findByRole("heading", { level: 4, name: "표시할 데이터가 없습니다" }),
+  ).toBeTruthy();
   expect(screen.getByText("dataProvider를 확인하세요")).toBeTruthy();
 });
 
@@ -160,6 +163,8 @@ it("출력 이름의 단수형은 inflection 규칙 순서를 따른다", () => 
     statuses: "status",
     buses: "bus",
     aliases: "alias",
+    viruses: "virus",
+    bonuses: "bonus",
     boxes: "box",
     addresses: "address",
     categories: "category",

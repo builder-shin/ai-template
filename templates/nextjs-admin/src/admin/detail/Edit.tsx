@@ -21,6 +21,7 @@ export function Edit<RecordType extends RaRecord = RaRecord>(props: EditProps<Re
       {...base}
       authLoading={base.authLoading ?? defaultAuthLoading}
       {...(base.redirectOnError === undefined && error ? { redirectOnError: false } : {})}
+      // 오프라인 표시는 View 몫이라 Base에서 끈다(react-admin과 같다).
       offline={false}
     >
       <EditView<RecordType> {...props} />

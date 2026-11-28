@@ -16,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 const json = (status: number, body: unknown) =>
@@ -26,7 +27,7 @@ const json = (status: number, body: unknown) =>
 const actor = {
   type: "users",
   id: "u2",
-  attributes: { email: "actor@example.com", name: "행위자", status: "active" },
+  attributes: { email: "actor@example.com", name: "김행위", status: "active" },
 };
 const log = (id: string, targetType: string | null, targetId: string | null) => ({
   type: "audit-logs",
@@ -43,6 +44,7 @@ const log = (id: string, targetType: string | null, targetId: string | null) => 
 });
 const logs = [log("a1", "users", "u9"), log("a2", null, null)];
 const permissions: PermissionCode[] = ["admin:access", "audit-logs:read", "users:read"];
+let granted = permissions;
 
 function respond(url: URL, init: RequestInit): Response {
   const route = `${init.method ?? "GET"} ${url.pathname}`;
@@ -53,7 +55,7 @@ function respond(url: URL, init: RequestInit): Response {
         email: "me@example.com",
         name: "나",
         locale: "ko",
-        permissions,
+        permissions: granted,
       });
     case "GET /bff/api/audit-logs":
       return json(200, { data: logs, meta: { page: { total: logs.length } } });
@@ -66,7 +68,8 @@ function respond(url: URL, init: RequestInit): Response {
   }
 }
 
-function setup(path: string) {
+function setup(path: string, permissionCodes = permissions) {
+  granted = permissionCodes;
   const i18nProvider = createI18nProvider();
   const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
     Promise.resolve(respond(new URL(String(input), "http://admin.test"), init ?? {})),
@@ -86,12 +89,18 @@ function setup(path: string) {
 }
 
 it("toIsoDateTime은 빈 값을 null로, 지역 시각을 시간대가 붙은 ISO로 바꾼다", () => {
-  expect(toIsoDateTime("")).toBeNull();
-  expect(toIsoDateTime("2026-11-01T09:00")).toBe(new Date("2026-11-01T09:00").toISOString());
-  expect(toIsoDateTime("2026-11-01T09:00")).toMatch(/Z$/);
+  // UTC에서 도는 CI에서도 오프셋을 반영하는지 보도록 시간대를 고정한다.
+  vi.stubEnv("TZ", "Asia/Seoul");
+  try {
+    expect(toIsoDateTime("")).toBeNull();
+    expect(toIsoDateTime("2026-11-01T09:00")).toBe("2026-11-01T00:00:00.000Z");
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 it("감사 로그 기간 필터는 시간대가 붙은 ISO로 보낸다", async () => {
+  vi.stubEnv("TZ", "Asia/Seoul");
   const displayed = encodeURIComponent(JSON.stringify({ createdFrom: true }));
   const { t, urls, user } = setup(`/audit-logs?displayedFilters=${displayed}`);
   await screen.findAllByText(t("resources.audit-logs.action.user.deactivated"));
@@ -105,7 +114,7 @@ it("감사 로그 기간 필터는 시간대가 붙은 ISO로 보낸다", async 
   await user.type(time, "09:00");
   await user.tab();
 
-  const expected = new Date("2026-11-01T09:00").toISOString();
+  const expected = "2026-11-01T00:00:00.000Z";
   await waitFor(() =>
     expect(
       urls().some((url) => url.includes(`filter%5BcreatedFrom%5D=${encodeURIComponent(expected)}`)),
@@ -119,14 +128,23 @@ it("감사 로그 기간 필터는 시간대가 붙은 ISO로 보낸다", async 
 
 it("대상이 있으면 대상 상세 링크, 없으면 빈 문구를 보인다", async () => {
   const { t } = setup("/audit-logs");
-  const rows = await screen.findAllByRole("row");
+  // 링크는 대상 리소스의 canAccess가 끝난 뒤에 그린다.
+  await screen.findByRole("link", { name: /u9/ });
+  const rows = screen.getAllByRole("row");
   const withTarget = rows.find((row) => within(row).queryByRole("link", { name: /u9/ }));
   expect(within(withTarget!).getByRole("link", { name: /u9/ }).getAttribute("href")).toBe(
     "/users/u9/show",
   );
-  expect(await screen.findAllByText("행위자")).not.toHaveLength(0);
+  // 행위자 이름은 ReferenceField가 users에서 읽어 행 안에 그린다.
+  expect(await within(withTarget!).findByText("김행위")).toBeTruthy();
   const empty = rows.find((row) => row !== withTarget && within(row).queryByText("203.0.113.7"));
   expect(within(empty!).getByText(t("resources.audit-logs.noTarget"))).toBeTruthy();
+});
+
+it("대상 리소스를 볼 권한이 없으면 대상은 링크 없이 글자만 보인다", async () => {
+  setup("/audit-logs", ["admin:access", "audit-logs:read"]);
+  await waitFor(() => expect(screen.getAllByText(/u9/).length).toBeGreaterThan(0));
+  expect(screen.queryByRole("link", { name: /u9/ })).toBeNull();
 });
 
 it("상세는 metadata를 JSON으로 보인다", async () => {

@@ -1,6 +1,6 @@
 import { SideNavItem } from "@astryxdesign/core/SideNav";
-import { useBasename, useMatch, useNavigate, useTranslate, type LinkBaseProps } from "ra-core";
-import { createContext, useContext, type MouseEvent, type ReactNode } from "react";
+import { useBasename, useMatch, useTranslate, type LinkBaseProps } from "ra-core";
+import { createContext, useContext, useRef, type MouseEvent, type ReactNode } from "react";
 import { KeyboardShortcut } from "./KeyboardShortcut";
 import { useKeyboardShortcut } from "./useKeyboardShortcut";
 import { useMediaQuery } from "./useMediaQuery";
@@ -39,17 +39,17 @@ export function MenuItemLink({
   const dense = useContext(MenuDenseContext);
   const translate = useTranslate();
   const basename = useBasename();
-  const navigate = useNavigate();
+  const itemRef = useRef<HTMLElement>(null);
   const isSmall = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const [, setOpen] = useSidebarState();
   const href = toPath(to);
-  const match = useMatch({
-    path: typeof to === "string" ? to : (to.pathname ?? ""),
-    end: href === `${basename}/`,
-  });
-  useKeyboardShortcut(keyboardShortcut, () => navigate(href));
+  const path = typeof to === "string" ? to : (to.pathname ?? "");
+  const match = useMatch({ path, end: path === `${basename}/` });
+  // react-admin처럼 항목을 눌러 작은 화면 사이드바 닫기와 onClick을 함께 탄다.
+  useKeyboardShortcut(keyboardShortcut, () => itemRef.current?.click());
   return (
     <SideNavItem
+      ref={itemRef}
       className={className}
       label={primaryText ? translate(primaryText, { _: primaryText }) : ""}
       href={href}

@@ -3,12 +3,18 @@ import { useEffect } from "react";
 
 const SEQUENCE_TIMEOUT = 1000; // react-hotkeys-hook 기본값
 
+const modifiers = new Set(["Shift", "Control", "Alt", "Meta"]);
+
+// react-hotkeys-hook처럼 물리 키(event.code)로 맞춰 한글 입력(ㅎ·Process)에서도 G가 G다.
+const codeKey = (code: string) => code.replace(/^(Key|Digit|Numpad)/, "").toLowerCase();
+
 const matches = (event: KeyboardEvent, combo: string) => {
   const parts = combo.toLowerCase().split("+");
-  const key = parts.pop();
+  const last = parts.pop();
+  const key = last === "esc" ? "escape" : last;
   const has = (name: string) => parts.includes(name);
   return (
-    event.key.toLowerCase() === (key === "esc" ? "escape" : key) &&
+    (codeKey(event.code) === key || event.key.toLowerCase() === key) &&
     event.shiftKey === has("shift") &&
     event.altKey === has("alt") &&
     event.ctrlKey === (has("ctrl") || (has("mod") && !event.metaKey)) &&
@@ -32,7 +38,7 @@ export function useKeyboardShortcut(shortcut: string | undefined, onShortcut: ()
     let index = 0;
     let last = 0;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
+      if (event.repeat || modifiers.has(event.key) || isTyping(event.target)) return;
       if (event.timeStamp - last > SEQUENCE_TIMEOUT) index = 0;
       last = event.timeStamp;
       if (!matches(event, steps[index]!)) index = matches(event, steps[0]!) ? 1 : 0;

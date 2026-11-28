@@ -103,7 +103,7 @@ export function ListGuesserView(props: ListGuesserViewProps) {
   return <ListView {...rest}>{child}</ListView>;
 }
 
-export interface ListGuesserEmptyProps {
+interface ListGuesserEmptyProps {
   className?: string;
 }
 
@@ -112,7 +112,8 @@ function ListGuesserEmpty({ className }: ListGuesserEmptyProps) {
   const translate = useTranslate();
   return (
     <EmptyState
-      className={["RaListGuesserEmpty", className].filter(Boolean).join(" ")}
+      className={["RaListGuesserEmpty-root", className].filter(Boolean).join(" ")}
+      headingLevel={4}
       icon={<Icon icon="ra:inbox" size="lg" color="disabled" />}
       title={translate("ra.guesser.empty.title", { _: "No data to display" })}
       description={translate("ra.guesser.empty.message", { _: "Please check your data provider" })}

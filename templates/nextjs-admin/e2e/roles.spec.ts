@@ -39,7 +39,8 @@ test("시스템 역할 상세에는 삭제 버튼이 없다", async ({ request, 
 
   await page.goto(`/roles/${system.id}`);
   await expect(save).toBeVisible();
-  // 권한 목록까지 그린 뒤에 본다. member는 posts:create를 가진다.
+  // 같은 canAccess 경로의 보기 링크와 권한 목록까지 그린 뒤에 본다. member는 posts:create를 가진다.
+  await expect(page.getByRole("link", { name: t("ra.action.show"), exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Write posts." })).toBeChecked();
   await expect(remove).toHaveCount(0);
 

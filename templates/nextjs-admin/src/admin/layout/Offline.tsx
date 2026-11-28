@@ -29,7 +29,8 @@ export function Offline(props: OfflineProps) {
   });
   if (variant === "inline")
     return (
-      <HStack gap={1} vAlign="center" className={className ?? ""}>
+      // 필드 안(Text의 span 등)에 들어가므로 phrasing 요소로 그린다.
+      <HStack as="span" gap={1} vAlign="center" className={className ?? ""}>
         <Icon icon="warning" color="warning" size="sm" />
         <Text type="supporting">{message}</Text>
       </HStack>

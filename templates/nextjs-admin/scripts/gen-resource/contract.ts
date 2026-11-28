@@ -124,6 +124,9 @@ export function declarationFromContract(contract: OpenApi, name: string) {
       );
   }
 
+  // 편집 화면은 레코드를 GET으로 읽으므로 읽기 권한도 함께 요구한다(GET {id}가 PATCH보다 엄격할 때 403 화면을 막는다).
+  if (access.edit && access.show) access.edit = [...new Set([...access.show, ...access.edit])];
+
   // access 키가 있는 동작만 연다(G14). {id}가 BFF의 구체 경로(/sessions/current)에 걸리면 열지 않는다(G13).
   const routes: Record<string, Method[]> = {};
   for (const [path, method, actions] of [

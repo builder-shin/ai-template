@@ -10,6 +10,7 @@ import {
   ReferenceInput,
   SelectField,
   SelectInput,
+  useCanAccess,
   useCreatePath,
   useTranslate,
   type Exporter,
@@ -25,22 +26,32 @@ const filters = [
   <DateTimeInput key="createdTo" source="createdTo" parse={toIsoDateTime} />,
 ];
 
-/** 대상이 계약의 리소스면 그 상세 링크, 대상이 없는 행위(없는 계정의 로그인 실패 등)면 빈 문구다. */
-export function TargetField({ source = "targetId" }: { source?: string }) {
+/** 대상 리소스를 볼 권한이 있으면 상세 링크, 없으면 ra ReferenceField처럼 글자만 보인다. */
+function TargetLink({ record }: { record: RaRecord }) {
   const translate = useTranslate();
   const createPath = useCreatePath();
-  const render = (record: RaRecord) => {
-    const choice = targetTypeChoices.find((item) => item.id === record.targetType);
-    if (!choice || record.targetId == null) return translate(noTargetKey);
-    return (
-      <Link
-        to={createPath({ resource: choice.id, id: record.targetId, type: "show" })}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {`${translate(choice.name)} ${record.targetId}`}
-      </Link>
-    );
-  };
+  const choice = targetTypeChoices.find((item) => item.id === record.targetType);
+  const { canAccess } = useCanAccess({
+    resource: choice?.id ?? "",
+    action: "show",
+    enabled: choice !== undefined,
+  });
+  if (!choice || record.targetId == null) return translate(noTargetKey);
+  const text = `${translate(choice.name)} ${record.targetId}`;
+  if (!canAccess) return text;
+  return (
+    <Link
+      to={createPath({ resource: choice.id, id: record.targetId, type: "show" })}
+      onClick={(event) => event.stopPropagation()}
+    >
+      {text}
+    </Link>
+  );
+}
+
+/** 대상이 계약의 리소스면 그 상세 링크, 대상이 없는 행위(없는 계정의 로그인 실패 등)면 빈 문구다. */
+export function TargetField({ source = "targetId" }: { source?: string }) {
+  const render = (record: RaRecord) => <TargetLink record={record} />;
   return <FunctionField source={source} render={render} />;
 }
 

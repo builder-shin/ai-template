@@ -22,7 +22,7 @@ export function Show<RecordType extends RaRecord = RaRecord>(props: ShowProps<Re
       authLoading={base.authLoading ?? defaultAuthLoading}
       // error 화면을 주면 기본으로 리디렉션하지 않고 ShowView 안에 보인다(react-admin과 같다).
       {...(base.redirectOnError === undefined && error ? { redirectOnError: false } : {})}
-      // 오프라인 표시는 없다(MUI와 다른 점).
+      // 오프라인 표시는 View 몫이라 Base에서 끈다(react-admin과 같다).
       offline={false}
     >
       <ShowView<RecordType> {...props} />

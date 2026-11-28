@@ -63,6 +63,14 @@ function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Re
       return json(201, { data: { ...lastAdmin, id: "u3" } });
     case "GET /bff/api/users/u3":
       return json(200, { data: { ...lastAdmin, id: "u3" } });
+    case "GET /bff/api/users/u4":
+      return json(200, {
+        data: {
+          ...lastAdmin,
+          id: "u4",
+          attributes: { ...lastAdmin.attributes, status: "deleted" },
+        },
+      });
     default:
       return json(404, { errors: [{ status: "404", code: "resource.not_found", title: "x" }] });
   }
@@ -107,8 +115,16 @@ it("users:read만 있으면 목록·상세만 보이고 편집·삭제·생성 �
   await waitFor(() => expect(within(main).getAllByText("last@example.com").length).toBe(1));
   expect(await within(main).findByText("admin")).toBeTruthy();
   expect(screen.queryByRole("link", { name: t("ra.action.edit") })).toBeNull();
-  expect(screen.queryByRole("button", { name: t("ra.action.delete") })).toBeNull();
   expect(screen.queryByRole("link", { name: t("ra.action.create") })).toBeNull();
+});
+
+it("users:read만 있으면 편집 경로는 접근 거부이고 저장·삭제 버튼이 없다", async () => {
+  // Show에는 삭제 버튼이 원래 없으므로 삭제를 막는 곳은 편집 화면이다.
+  const { t, sent } = setup("/users/u2", ["admin:access", "users:read"]);
+  expect(await screen.findByText(t("ra.page.access_denied"))).toBeTruthy();
+  expect(screen.queryByRole("button", { name: t("ra.action.delete") })).toBeNull();
+  expect(screen.queryByRole("button", { name: t("ra.action.save") })).toBeNull();
+  expect(sent().filter((call) => call.method !== "GET")).toEqual([]);
 });
 
 it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남는다", async () => {
@@ -129,6 +145,8 @@ it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남�
 it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀번호를 URL에 싣지 않는다", async () => {
   const { t, sent, user } = setup("/users/create", manager);
   const password = "new-user-password"; // betterleaks:allow 사유: 단위 테스트 값
+  // 비워 두면 기본 역할을 받는다는 것을 칸 아래에 알린다.
+  expect(await screen.findByText(t("resources.users.helpers.roleIds"))).toBeTruthy();
   await user.type(
     await screen.findByRole("textbox", {
       name: new RegExp(`^${t("resources.users.fields.email")}`),
@@ -149,4 +167,18 @@ it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀�
     data: { type: "users", attributes: { email: "new@example.com", password } },
   });
   expect(sent().some((call) => call.url.includes(password))).toBe(false);
+});
+
+it("탈퇴한 사용자의 편집 화면은 상태를 탈퇴로 보이고 탈퇴는 고를 수 없다", async () => {
+  const { t, user } = setup("/users/u4", manager);
+  const status = await screen.findByRole("combobox", {
+    name: new RegExp(`^${t("resources.users.fields.status")}`),
+  });
+  await waitFor(() => expect(status.textContent).toContain(t("resources.users.status.deleted")));
+  await user.click(status);
+  const deleted = await screen.findByRole("option", {
+    name: t("resources.users.status.deleted"),
+    hidden: true,
+  });
+  expect(deleted.getAttribute("aria-disabled")).toBe("true");
 });

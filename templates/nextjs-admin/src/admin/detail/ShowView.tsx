@@ -7,6 +7,7 @@ import {
   type ShowControllerResult,
 } from "ra-core";
 import type { ReactNode } from "react";
+import { Offline } from "../layout/Offline";
 import { Title } from "../layout/Title";
 import { ShowActions } from "./ShowActions";
 
@@ -17,11 +18,13 @@ export interface ShowViewProps<RecordType extends RaRecord = RaRecord> {
   className?: string;
   emptyWhileLoading?: boolean;
   error?: ReactNode;
+  offline?: ReactNode;
   render?: (showContext: ShowControllerResult<RecordType>) => ReactNode;
   title?: ReactNode;
 }
 
 const defaultActions = <ShowActions />;
+const defaultOffline = <Offline />;
 
 export function ShowView<RecordType extends RaRecord = RaRecord>({
   actions,
@@ -30,15 +33,17 @@ export function ShowView<RecordType extends RaRecord = RaRecord>({
   className,
   emptyWhileLoading = false,
   error,
+  offline = defaultOffline,
   render,
   title,
 }: ShowViewProps<RecordType>) {
   const showContext = useShowContext<RecordType>();
-  const { defaultTitle, isPending, record, error: errorState } = showContext;
+  const { defaultTitle, isPaused, isPending, record, error: errorState } = showContext;
   const { hasEdit } = useResourceDefinition();
   const finalActions = actions === undefined && hasEdit ? defaultActions : actions;
   const showError = errorState && error !== false && error !== undefined;
-  if (!record && isPending && emptyWhileLoading && !showError) return null;
+  const showOffline = isPaused && isPending && offline !== undefined && offline !== false;
+  if (!record && isPending && emptyWhileLoading && !showOffline && !showError) return null;
   return (
     <VStack className={["show-page", className].filter(Boolean).join(" ")} gap={2}>
       {title !== false && (
@@ -50,7 +55,9 @@ export function ShowView<RecordType extends RaRecord = RaRecord>({
       )}
       {finalActions !== false && finalActions}
       <HStack gap={2} vAlign="start">
-        <Card width="100%">{showError ? error : render ? render(showContext) : children}</Card>
+        <Card width="100%">
+          {showOffline ? offline : showError ? error : render ? render(showContext) : children}
+        </Card>
         {aside}
       </HStack>
     </VStack>

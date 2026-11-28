@@ -1,4 +1,5 @@
 import {
+  AutocompleteArrayInput,
   Create,
   PasswordInput,
   ReferenceArrayInput,
@@ -24,7 +25,9 @@ export function UserCreate() {
         <PasswordInput source="password" validate={required()} />
         <TextInput source="name" />
         <SelectInput source="locale" choices={localeChoices} />
-        <ReferenceArrayInput source="roleIds" reference="roles" />
+        <ReferenceArrayInput source="roleIds" reference="roles">
+          <AutocompleteArrayInput helperText="resources.users.helpers.roleIds" />
+        </ReferenceArrayInput>
       </SimpleForm>
     </Create>
   );

@@ -23,7 +23,7 @@ export function List<RecordType extends RaRecord = RaRecord>(props: ListProps<Re
       filter={rest.filter ?? defaultFilter}
       authLoading={rest.authLoading ?? defaultAuthLoading}
       perPage={rest.perPage ?? 10}
-      // 오프라인 표시는 없다(MUI와 다른 점).
+      // 오프라인 표시는 View 몫이라 Base에서 끈다(react-admin과 같다).
       offline={false}
     >
       <ListView<RecordType> {...props} />

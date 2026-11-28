@@ -2,10 +2,12 @@ import { capitalize } from "../core/capitalize";
 
 /**
  * inflection 3 `singularize`의 규칙 중 흔한 것만 같은 순서로 옮겼다(purchases → purchase, statuses → status).
- * shortcut: 불규칙·불가산(people, news 등) 규칙은 없다. 이름이 어긋나면 출력 코드에서 고쳐 쓴다.
+ * shortcut: 불규칙·불가산(people, news)과 -ves·-oes(shelves, heroes)·그리스어 -ses(analyses) 규칙은 없다. 이름이 어긋나면 출력 코드에서 고쳐 쓴다.
  */
 const singularRules: [RegExp, string][] = [
   [/(alias|status|bus|campus|canvas)es$/i, "$1"],
+  [/(octop|vir)uses$/i, "$1us"],
+  [/^(summons|bonus)es$/i, "$1"],
   [/(m)ovies$/i, "$1ovie"],
   [/(x|ch|ss|sh)es$/i, "$1"],
   [/([^aeiouy]|qu)ies$/i, "$1y"],
