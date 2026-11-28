@@ -23,6 +23,10 @@ export function bffError(
   return response;
 }
 
+/** 출처 검사의 거절. 관리 권한 거절(같은 403 permission.denied)과 화면 문구를 나누려고 이유를 단다. */
+export const originMismatch = () =>
+  bffError(403, "permission.denied", "Cross-origin request", { "X-Bff-Reason": "origin" });
+
 /** 백엔드가 멈춰도 BFF 요청이 끝없이 기다리지 않게 한다. */
 export const backendTimeoutMs = 10000;
 

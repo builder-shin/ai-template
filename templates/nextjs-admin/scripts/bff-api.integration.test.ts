@@ -88,6 +88,15 @@ it("Origin이 다르거나 없으면 상태 변경 요청을 403으로 막는다
   expect(await countByTitle(title)).toBe(1);
 });
 
+it("다른 출처의 상태 변경 요청은 X-Bff-Reason: origin을 단다", async () => {
+  const response = await call("POST", "/posts", {
+    origin: "http://evil.test",
+    body: postDocument(`bff-${randomUUID()}`),
+  });
+  expect(response.status).toBe(403);
+  expect(response.headers.get("x-bff-reason")).toBe("origin");
+});
+
 it("같은 출처의 상태 변경은 본문과 함께 백엔드에 전달한다", async () => {
   const title = `bff-${randomUUID()}`;
   const response = await call("POST", "/posts", { origin: app, body: postDocument(title) });

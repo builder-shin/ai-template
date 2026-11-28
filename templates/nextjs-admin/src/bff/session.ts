@@ -14,7 +14,7 @@ import {
   unsealSession,
 } from "@/lib/session/cookie";
 import type { AdminIdentity } from "@/providers/identity";
-import { backendTimeoutMs, backendUnavailable, bffError } from "./errors";
+import { backendTimeoutMs, backendUnavailable, bffError, originMismatch } from "./errors";
 import { requestLocale } from "./locale";
 import { isSameOrigin } from "./origin";
 
@@ -104,8 +104,7 @@ export async function currentSession(request: NextRequest): Promise<NextResponse
 }
 
 export async function createSession(request: NextRequest): Promise<NextResponse> {
-  if (!isSameOrigin(request, getEnv().APP_URL))
-    return toNext(bffError(403, "permission.denied", "Cross-origin request"));
+  if (!isSameOrigin(request, getEnv().APP_URL)) return toNext(originMismatch());
   const credentials = credentialsSchema.safeParse(await request.json().catch(() => undefined));
   if (!credentials.success)
     return toNext(bffError(400, "jsonapi.invalid_document", "Invalid credentials document"));
@@ -138,8 +137,7 @@ export async function createSession(request: NextRequest): Promise<NextResponse>
 }
 
 export async function deleteSession(request: NextRequest): Promise<NextResponse> {
-  if (!isSameOrigin(request, getEnv().APP_URL))
-    return toNext(bffError(403, "permission.denied", "Cross-origin request"));
+  if (!isSameOrigin(request, getEnv().APP_URL)) return toNext(originMismatch());
   const session = await readSession(request);
   if (session) await backend(request, session.accessToken).revoke();
   const response = new NextResponse(null, {

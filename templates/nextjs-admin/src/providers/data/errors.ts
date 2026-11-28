@@ -12,6 +12,7 @@ export function toHttpError(
   body: unknown,
   translate: TranslateFunction,
   declaration: Pick<ResourceDeclaration, "relationships">,
+  headers?: Headers,
 ): HttpError {
   const errors = (body as { errors?: unknown } | null)?.errors;
   const list = Array.isArray(errors) ? errors.filter(isErrorObject) : [];
@@ -24,6 +25,9 @@ export function toHttpError(
     body !== null && typeof body === "object" && !Array.isArray(body)
       ? Object.fromEntries(Object.entries(body).filter(([key]) => key !== "errors"))
       : body;
+  // BFF 출처 거절은 관리 권한 거절과 같은 코드라 헤더로 가려 설정 문제임을 알린다.
+  if (status === 403 && headers?.get("X-Bff-Reason") === "origin")
+    return new HttpError(translate("auth.originMismatch"), status, rest);
   const first = list[0];
   if (!first) return new HttpError(translate("ra.notification.http_error"), status, rest);
 

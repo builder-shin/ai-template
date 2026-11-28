@@ -22,7 +22,7 @@ export interface UploadOptions {
  */
 async function failure(response: Response, translate: TranslateFunction) {
   const body: unknown = await response.json().catch(() => null);
-  const { message, status } = toHttpError(response.status, body, translate, {});
+  const { message, status } = toHttpError(response.status, body, translate, {}, response.headers);
   return new HttpError(message, status);
 }
 

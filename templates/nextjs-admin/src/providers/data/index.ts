@@ -66,7 +66,8 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     } catch {
       body = text;
     }
-    if (!response.ok) throw toHttpError(response.status, body, translate, declaration);
+    if (!response.ok)
+      throw toHttpError(response.status, body, translate, declaration, response.headers);
     return body as T | null;
   }
 

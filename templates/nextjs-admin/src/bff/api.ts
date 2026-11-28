@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIpFromHeaders } from "@/lib/api/client-ip";
 import { getEnv } from "@/lib/env";
 import { expiredSessionCookie, sessionCookieName, unsealSession } from "@/lib/session/cookie";
-import { backendTimeoutMs, backendUnavailable, bffError } from "./errors";
+import { backendTimeoutMs, backendUnavailable, bffError, originMismatch } from "./errors";
 import { requestLocale } from "./locale";
 import { isSameOrigin } from "./origin";
 import { matchProxyRoute } from "./routes";
@@ -23,8 +23,7 @@ export async function handleApi(
       : bffError(405, "resource.not_found", "Method Not Allowed", { Allow: route.allow });
 
   const env = getEnv();
-  if (request.method !== "GET" && !isSameOrigin(request, env.APP_URL))
-    return bffError(403, "permission.denied", "Cross-origin request");
+  if (request.method !== "GET" && !isSameOrigin(request, env.APP_URL)) return originMismatch();
 
   const session = await unsealSession(request.cookies.get(sessionCookieName())?.value);
   if (!session) return bffError(401, "auth.unauthenticated", "Unauthenticated");

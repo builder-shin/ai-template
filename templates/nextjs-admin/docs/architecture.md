@@ -38,7 +38,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 - 로그아웃(`DELETE /bff/session`)은 백엔드 폐기를 시도하고, 실패해도 쿠키를 지운 뒤 204다.
 - 갱신은 `src/proxy.ts`만 한다. 액세스 토큰 만료 60초 전이면 refresh 토큰으로 새 세션을 받아 응답 쿠키와 같은 요청의 쿠키를 함께 바꾼다. 그래서 BFF route는 갱신하지 않고 요청 쿠키를 읽는다. refresh 요청은 10초 뒤 끊는다. 백엔드가 거절할 때만 쿠키를 지운다. 일시 오류는 30초 뒤 다시 갱신한다. 거절(400·401·403)이나 풀지 못한 쿠키는 지우고, 네트워크 오류·시간 초과·5xx는 쿠키를 남긴 채 통과시킨다. proxy는 리디렉션하지 않는다. 로그인 화면 이동은 ra-core `checkAuth`·`checkError`(401)가 맡는다.
 - 여러 인스턴스에서는 같은 refresh 토큰으로 동시에 갱신할 수 있다. 갱신 요청을 같은 프로세스로 보내는 sticky session을 둔다.
-- CSRF: GET이 아닌 `/bff/api/*`와 `POST`·`DELETE /bff/session`은 `Origin`이 `APP_URL`의 출처와 같아야 한다. `Origin`이 없거나 `null`이면 다른 출처로 보고 403이다. SameSite=Lax 쿠키와 함께 막는다.
+- CSRF: GET이 아닌 `/bff/api/*`와 `POST`·`DELETE /bff/session`은 `Origin`이 `APP_URL`의 출처와 같아야 한다. `Origin`이 없거나 `null`이면 다른 출처로 보고 403이다. SameSite=Lax 쿠키와 함께 막는다. 이 403은 관리 권한 거절과 같은 `permission.denied`라 `X-Bff-Reason: origin` 헤더를 달고(`originMismatch`), authProvider의 로그인과 dataProvider·업로드의 `toHttpError`는 이 헤더가 있으면 `auth.originMismatch`(APP_URL 설정 확인)를 보인다. 관리 권한 거절 403에는 헤더가 없다.
 - 백엔드가 401이면 BFF가 세션 쿠키를 지운다. authProvider의 `checkError`는 401에서만 로그아웃시키고 403은 화면에 알린다.
 
 ## 리소스와 로케일

@@ -61,6 +61,7 @@ test("다른 출처의 상태 변경 요청은 403이다", async ({ request, pag
     data: { data: { type: "posts", attributes: { title, body: "", status: "draft" } } },
   });
   expect(response.status()).toBe(403);
+  expect(response.headers()["x-bff-reason"]).toBe("origin");
   const { data } = await owner.client.GET("/posts", {
     params: { query: { "filter[q]": title } },
   });

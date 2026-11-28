@@ -216,6 +216,29 @@ describe("uploadFile", () => {
     ).rejects.toMatchObject({ status: 0 });
   });
 
+  it("출처 거절 403은 업로드와 리소스 저장 모두 auth.originMismatch 문구다", async () => {
+    const { provider, fetch } = setup(
+      () =>
+        new Response(JSON.stringify({ errors: [{ code: "permission.denied" }] }), {
+          status: 403,
+          headers: { "Content-Type": "application/vnd.api+json", "X-Bff-Reason": "origin" },
+        }),
+    );
+    const options = {
+      fetch: fetch as typeof globalThis.fetch,
+      locale: () => "ko",
+      translate: (key: string) => key,
+    };
+    await expect(uploadFile(png(), options)).rejects.toMatchObject({
+      message: "auth.originMismatch",
+      status: 403,
+    });
+    await expect(provider.create("posts", { data: { title: "t" } })).rejects.toMatchObject({
+      message: "auth.originMismatch",
+      status: 403,
+    });
+  });
+
   it("여러 파일 관계의 새 파일은 조용히 보내지 않고 오류를 던진다", async () => {
     const gallery = defineResource({
       name: "galleries",

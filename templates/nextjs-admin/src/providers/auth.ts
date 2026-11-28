@@ -83,7 +83,9 @@ export function createAuthProvider(
       const response = await session("POST", { email: email ?? username, password });
       if (!response.ok) {
         const code = (await errorCode(response)) ?? "auth.unauthenticated";
-        // 비관리자만 앱 문구로 바꾼다. 비활성·미인증 403은 자기 코드의 문구를 쓴다.
+        // 출처 거절과 비관리자만 앱 문구로 바꾼다. 비활성·미인증 403은 자기 코드의 문구를 쓴다.
+        if (response.status === 403 && response.headers.get("X-Bff-Reason") === "origin")
+          throw new Error("auth.originMismatch");
         throw new Error(
           response.status === 403 && code === "permission.denied"
             ? "auth.noAdminAccess"

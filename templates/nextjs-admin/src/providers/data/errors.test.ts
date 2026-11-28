@@ -44,6 +44,16 @@ describe("toHttpError", () => {
     expect(error.body).toEqual({ meta: { id: 1 } });
     expect(toHttpError(502, "<html>", translate, users).body).toBe("<html>");
   });
+
+  it("출처 거절 403은 auth.originMismatch 문구다", () => {
+    const body = { errors: [{ code: "permission.denied" }] };
+    const origin = new Headers({ "X-Bff-Reason": "origin" });
+    expect(toHttpError(403, body, translate, users, origin).message).toBe("t:auth.originMismatch");
+    expect(toHttpError(403, body, translate, users, new Headers()).message).toBe(
+      "t:errors.permission.denied",
+    );
+    expect(toHttpError(403, body, translate, users).message).toBe("t:errors.permission.denied");
+  });
 });
 
 describe("fetchOrHttpError", () => {

@@ -72,6 +72,23 @@ describe("authProvider", () => {
     );
   });
 
+  it("출처 거절 403은 auth.originMismatch로, 관리 권한 거절 403은 auth.noAdminAccess로 바꾼다", async () => {
+    const origin = setup(
+      () =>
+        new Response(JSON.stringify({ errors: [{ code: "permission.denied" }] }), {
+          status: 403,
+          headers: { "Content-Type": "application/json", "X-Bff-Reason": "origin" },
+        }),
+    ).provider;
+    await expect(origin.login({ username: "admin@example.com", password: "pw" })).rejects.toThrow(
+      "auth.originMismatch",
+    );
+    const denied = setup(() => failure(403, "permission.denied")).provider;
+    await expect(denied.login({ username: "member@example.com", password: "pw" })).rejects.toThrow(
+      "auth.noAdminAccess",
+    );
+  });
+
   it("canAccess는 admin:access와 선언한 권한 코드를 모두 요구한다", async () => {
     const access = async (
       permissions: AdminIdentity["permissions"],

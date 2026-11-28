@@ -115,6 +115,24 @@ it("Origin이 다르면 로그인·로그아웃을 403으로 막는다", async (
   expect((await currentSession(request("GET", { cookie }))).status).toBe(200);
 });
 
+it("다른 출처의 상태 변경 요청은 X-Bff-Reason: origin을 단다", async () => {
+  const login = await createSession(request("POST", { origin: "http://evil.test", body: admin }));
+  const logout = await deleteSession(request("DELETE", { origin: "http://evil.test" }));
+  for (const response of [login, logout]) {
+    expect(response.status).toBe(403);
+    expect(response.headers.get("x-bff-reason")).toBe("origin");
+  }
+});
+
+it("관리 권한 없는 로그인 403에는 X-Bff-Reason이 없다", async () => {
+  const { account } = await memberFixture(origin());
+  const response = await createSession(
+    request("POST", { body: { email: account.email, password: account.password } }),
+  );
+  expect(response.status).toBe(403);
+  expect(response.headers.get("x-bff-reason")).toBeNull();
+});
+
 it("잘못된 비밀번호는 401 auth.invalid_credentials를 그대로 준다", async () => {
   const { account } = await memberFixture(origin());
   const response = await createSession(
