@@ -92,7 +92,7 @@ describe("실제 목의 일회용 refresh 갱신 묶기", () => {
     clock.mockReturnValue(now + 30000);
     await expect(refreshSession(old.refreshToken, "ko")).rejects.toMatchObject({
       status: 401,
-      errors: [{ code: "auth.refresh_token_reused" }],
+      cause: { errors: [{ code: "auth.refresh_token_reused" }] },
     });
     // 실제 목이 재사용을 감지해 세션을 폐기했으므로 다시 보낸 것이 증명된다.
     await expect(mockClient(first.accessToken).GET("/me")).rejects.toBeInstanceOf(ApiError);

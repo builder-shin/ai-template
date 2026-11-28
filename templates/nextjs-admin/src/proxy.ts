@@ -8,7 +8,7 @@ import {
   sessionCookieName,
   unsealSession,
 } from "./lib/session/cookie";
-import { refreshSession } from "./lib/session/refresh";
+import { RefreshRejectedError, refreshSession } from "./lib/session/refresh";
 
 /** 요청과 응답 양쪽에서 세션 쿠키를 지운다. 로그인 화면 이동은 ra-core checkAuth가 맡는다. */
 function clearSession(request: NextRequest) {
@@ -35,8 +35,9 @@ export default async function proxy(request: NextRequest): Promise<NextResponse>
     response.cookies.set(next);
     response.headers.set("Cache-Control", "no-store");
     return response;
-  } catch {
-    return clearSession(request);
+  } catch (error) {
+    // 일시 오류는 쿠키를 남긴다. 기억한 실패가 끝나는 30초 뒤 다시 갱신한다.
+    return error instanceof RefreshRejectedError ? clearSession(request) : NextResponse.next();
   }
 }
 

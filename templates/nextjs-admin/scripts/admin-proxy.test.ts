@@ -73,7 +73,7 @@ it("만료가 가까우면 갱신한 쿠키를 요청과 응답에 함께 싣는
   expect(result.headers.get("location")).toBeNull();
 });
 
-it("갱신이 실패하면 요청과 응답에서 세션 쿠키를 지운다", async () => {
+it("갱신이 거절되면 요청과 응답에서 세션 쿠키를 지운다", async () => {
   status = 401;
   const result = await proxy(await expiringRequest());
   const cookie = result.cookies.get(sessionCookieName());
@@ -83,6 +83,17 @@ it("갱신이 실패하면 요청과 응답에서 세션 쿠키를 지운다", a
     sessionCookieName(),
   );
   expect(result.headers.get("x-middleware-request-cookie")).toContain("other=1");
+  expect(result.headers.get("location")).toBeNull();
+});
+
+it("갱신이 일시 오류면 쿠키를 남기고 그대로 통과한다", async () => {
+  status = 503;
+  const request = await expiringRequest();
+  const before = request.cookies.get(sessionCookieName())?.value;
+  const result = await proxy(request);
+  expect(result.cookies.get(sessionCookieName())).toBeUndefined();
+  expect(request.cookies.get(sessionCookieName())?.value).toBe(before);
+  expect(result.headers.get("x-middleware-request-cookie")).toBeNull();
   expect(result.headers.get("location")).toBeNull();
 });
 

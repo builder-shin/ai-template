@@ -36,7 +36,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
   - 그 밖의 티켓 실패와 서버의 연결 거절은 새 티켓으로 다시 붙는다(예약은 하나). 간격은 1초에서 시작해 실패가 이어지면 30초까지 두 배로 늘리고, 연결되면 1초로 돌린다(web provider와 같다). 서버가 끊으면(`io server disconnect`) 같은 예약으로 1초 이상 뒤에 새 티켓으로 다시 붙고, 세션이 끝났으면 티켓 401로 넘긴다(web은 바로 `connect()`한다). 연결 직후마다 끊는 서버에는 연결이 실패 수를 비우므로 1초 간격으로 다시 붙는다. 전송 단절은 socket.io가 다시 붙는다. 실시간이 죽어도 화면은 막지 않는다.
   - `RealtimeLayout`의 `useAuthState`는 로그아웃하지 않는다(`logoutOnFailure` false). ra처럼 각 화면의 `useAuthenticated`가 로그아웃을 맡으므로, 사용자 정의 경로는 `<Authenticated>`로 감싼다.
 - 로그아웃(`DELETE /bff/session`)은 백엔드 폐기를 시도하고, 실패해도 쿠키를 지운 뒤 204다.
-- 갱신은 `src/proxy.ts`만 한다. 액세스 토큰 만료 60초 전이면 refresh 토큰으로 새 세션을 받아 응답 쿠키와 같은 요청의 쿠키를 함께 바꾼다. 그래서 BFF route는 갱신하지 않고 요청 쿠키를 읽는다. 갱신이 실패하거나 쿠키를 풀지 못하면 쿠키를 지운다. proxy는 리디렉션하지 않는다. 로그인 화면 이동은 ra-core `checkAuth`·`checkError`(401)가 맡는다.
+- 갱신은 `src/proxy.ts`만 한다. 액세스 토큰 만료 60초 전이면 refresh 토큰으로 새 세션을 받아 응답 쿠키와 같은 요청의 쿠키를 함께 바꾼다. 그래서 BFF route는 갱신하지 않고 요청 쿠키를 읽는다. refresh 요청은 10초 뒤 끊는다. 백엔드가 거절할 때만 쿠키를 지운다. 일시 오류는 30초 뒤 다시 갱신한다. 거절(400·401·403)이나 풀지 못한 쿠키는 지우고, 네트워크 오류·시간 초과·5xx는 쿠키를 남긴 채 통과시킨다. proxy는 리디렉션하지 않는다. 로그인 화면 이동은 ra-core `checkAuth`·`checkError`(401)가 맡는다.
 - 여러 인스턴스에서는 같은 refresh 토큰으로 동시에 갱신할 수 있다. 갱신 요청을 같은 프로세스로 보내는 sticky session을 둔다.
 - CSRF: GET이 아닌 `/bff/api/*`와 `POST`·`DELETE /bff/session`은 `Origin`이 `APP_URL`의 출처와 같아야 한다. `Origin`이 없거나 `null`이면 다른 출처로 보고 403이다. SameSite=Lax 쿠키와 함께 막는다.
 - 백엔드가 401이면 BFF가 세션 쿠키를 지운다. authProvider의 `checkError`는 401에서만 로그아웃시키고 403은 화면에 알린다.
