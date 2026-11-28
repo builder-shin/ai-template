@@ -416,7 +416,8 @@ export interface paths {
         };
         get: operations["Users_list"];
         put?: never;
-        post?: never;
+        /** @description 관리자가 사용자를 만든다. 이메일이 인증된 활성 계정이며 인증 메일은 보내지 않는다. */
+        post: operations["Users_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -482,7 +483,7 @@ export interface components {
          * @description 감사 로그에 남기는 행위. 두 백엔드는 이 목록 밖의 값을 쓰지 않는다.
          * @enum {string}
          */
-        AuditLogAction: "session.login_succeeded" | "session.login_failed" | "session.all_revoked" | "user.password_changed" | "user.password_reset" | "user.roles_changed" | "user.deactivated" | "user.reactivated" | "user.deleted" | "role.created" | "role.updated" | "role.deleted" | "post.deleted_by_admin";
+        AuditLogAction: "session.login_succeeded" | "session.login_failed" | "session.all_revoked" | "user.password_changed" | "user.password_reset" | "user.roles_changed" | "user.deactivated" | "user.reactivated" | "user.deleted" | "user.created" | "role.created" | "role.updated" | "role.deleted" | "post.deleted_by_admin";
         /** @description 보안·관리 행위 기록. 백엔드만 쓰고 API로는 읽기만 한다. */
         AuditLogAttributes: {
             action: components["schemas"]["AuditLogAction"];
@@ -1246,6 +1247,33 @@ export interface components {
             links: components["schemas"]["PaginationLinks"];
             meta: components["schemas"]["CollectionMeta"];
             included?: (components["schemas"]["RoleResource"] | components["schemas"]["FileResource"])[];
+        };
+        UserCreateAttributes: {
+            /** Format: email */
+            email: string;
+            password: string;
+            name?: string;
+            /** @description 생략하면 Accept-Language로 정한다. */
+            locale?: components["schemas"]["Locale"];
+        };
+        /** @description 관계를 함께 보내는 생성 요청 문서. */
+        UserCreateDocument: {
+            data: {
+                /** @enum {string} */
+                type: "users";
+                attributes: components["schemas"]["UserCreateAttributes"];
+                relationships?: components["schemas"]["UserCreateRelationships"];
+            };
+        };
+        UserCreateRelationships: {
+            /** @description 생략하면 member 역할, 빈 배열이면 역할 없음. */
+            roles?: {
+                data: {
+                    /** @enum {string} */
+                    type: "roles";
+                    id: string;
+                }[];
+            };
         };
         /** @description 단건 문서. 포함 리소스가 있으면 리소스 파일에서 included를 덧붙인다. */
         UserDocument: {
@@ -5276,6 +5304,139 @@ export interface operations {
             };
             /** @description Client error */
             406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            429: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Service unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+        };
+    };
+    Users_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.api+json": components["schemas"]["UserCreateDocument"];
+            };
+        };
+        responses: {
+            /** @description 201 Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["UserDocument"];
+                };
+            };
+            /** @description The server could not understand the request due to invalid syntax. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Access is unauthorized. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Access is forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description The server cannot find the requested resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description The request conflicts with the current state of the server. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

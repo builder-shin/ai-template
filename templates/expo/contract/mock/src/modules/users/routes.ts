@@ -21,7 +21,7 @@ import { requireMatchingId } from "../../jsonapi/validation.ts";
 import type { MockState } from "../../state.ts";
 import { rolesOfUser } from "../roles/service.ts";
 import { includedFor, requireUser, userResource } from "./documents.ts";
-import { listUsers, updateUser } from "./management.ts";
+import { createUser, listUsers, updateUser } from "./management.ts";
 import type { UserRow } from "./model.ts";
 import { deleteMe, updateMe } from "./profile.ts";
 
@@ -103,6 +103,22 @@ function managementRoutes(api: JsonApiRouter, config: MockConfig, state: MockSta
   api.route("Users_get", { auth: "required" }, ({ path, query }) => {
     const user = requireUser(state.store, path.id);
     return render(userDocument(state, config, user, query.include), { fields: query.fields });
+  });
+
+  api.route("Users_create", { auth: "required" }, ({ c, principal, document }) => {
+    const { attributes, relationships } = document.data;
+    const roles = relationships?.roles;
+    const user = createUser(
+      state,
+      principal,
+      clientOf(c),
+      {
+        ...attributes,
+        ...(roles === undefined ? {} : { roleIds: roles.data.map((identifier) => identifier.id) }),
+      },
+      c.req.header("accept-language"),
+    );
+    return render(userDocument(state, config, user, []), { status: 201 });
   });
 
   api.route("Users_update", { auth: "required" }, ({ c, principal, path, document }) => {

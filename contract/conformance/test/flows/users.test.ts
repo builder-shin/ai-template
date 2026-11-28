@@ -5,10 +5,12 @@ import {
   codes,
   LONE_SURROGATE,
   newUser,
+  PASSWORD,
   problems,
   signIn,
   signInAdmin,
   target,
+  uniqueEmail,
   userWith,
 } from "./support.ts";
 
@@ -141,5 +143,86 @@ describe(`사용자 관리 (${target.name})`, () => {
     });
     expect(grant.response.status).toBe(403);
     expect(codes(grant.error)).toEqual(["permission.denied"]);
+  });
+  it("관리자가 만든 사용자는 바로 로그인하고 member 역할을 가진다", async () => {
+    const manager = await signInAdmin();
+    const email = uniqueEmail();
+    const created = await manager.api.POST("/api/v1/users", {
+      body: {
+        data: { type: "users", attributes: { email, password: PASSWORD, name: "만든 사용자" } },
+      },
+    });
+    expect(created.response.status).toBe(201);
+    const id = created.data?.data.id ?? "";
+    expect(created.data?.data.attributes.status).toBe("active");
+    expect(created.data?.data.attributes.emailVerifiedAt).not.toBeNull();
+    await expect(signIn({ email, password: PASSWORD })).resolves.toBeDefined();
+    const found = await manager.api.GET("/api/v1/users/{id}", {
+      params: { path: { id }, query: { include: "roles" } },
+    });
+    const names = found.data?.included?.flatMap((item) =>
+      item.type === "roles" ? [item.attributes.name] : [],
+    );
+    expect(names).toEqual(["member"]);
+    const logs = await manager.api.GET("/api/v1/audit-logs", {
+      params: { query: { "filter[action]": "user.created", "filter[actor]": manager.userId } },
+    });
+    expect(logs.data?.data.map((log) => log.attributes.targetId)).toContain(id);
+  });
+
+  it("이메일은 정규화하고 대소문자만 다른 이메일은 중복이다", async () => {
+    const manager = await signInAdmin();
+    const local = `foo-${randomUUID()}`;
+    const make = (email: string) =>
+      manager.api.POST("/api/v1/users", {
+        body: { data: { type: "users", attributes: { email, password: PASSWORD } } },
+      });
+    const first = await make(`${local.replace("foo", "Foo")}@Example.com`);
+    expect(first.response.status).toBe(201);
+    expect(first.data?.data.attributes.email).toBe(`${local}@example.com`);
+    const again = await make(`${local.toUpperCase()}@EXAMPLE.COM`);
+    expect(again.response.status).toBe(422);
+    expect(problems(again.error)).toEqual([["validation.already_taken", "/data/attributes/email"]]);
+  });
+
+  it("역할을 지정하면 그 역할만 갖고, 내 권한을 넘는 역할은 주지 못한다", async () => {
+    const manager = await signInAdmin();
+    const none = await manager.api.POST("/api/v1/users", {
+      body: {
+        data: {
+          type: "users",
+          attributes: { email: uniqueEmail(), password: PASSWORD },
+          relationships: { roles: { data: [] } },
+        },
+      },
+    });
+    expect(none.response.status).toBe(201);
+    expect(none.data?.data.relationships.roles.data).toEqual([]);
+    const roles = await manager.api.GET("/api/v1/roles", {
+      params: { query: { "filter[q]": "admin" } },
+    });
+    const adminRole = roles.data?.data.find((role) => role.attributes.name === "admin");
+    const limited = await userWith(["users:manage"]);
+    const body = (roleId: string) => ({
+      data: {
+        type: "users" as const,
+        attributes: { email: uniqueEmail(), password: PASSWORD },
+        relationships: { roles: { data: [{ type: "roles" as const, id: roleId }] } },
+      },
+    });
+    const beyond = await limited.api.POST("/api/v1/users", { body: body(adminRole?.id ?? "") });
+    expect(beyond.response.status).toBe(403);
+    expect(codes(beyond.error)).toEqual(["permission.denied"]);
+    const missing = await manager.api.POST("/api/v1/users", { body: body(randomUUID()) });
+    expect(missing.response.status).toBe(404);
+  });
+
+  it("users:manage가 없으면 사용자를 만들지 못한다", async () => {
+    const reader = await userWith(["users:read"]);
+    const { error, response } = await reader.api.POST("/api/v1/users", {
+      body: { data: { type: "users", attributes: { email: uniqueEmail(), password: PASSWORD } } },
+    });
+    expect(response.status).toBe(403);
+    expect(codes(error)).toEqual(["permission.denied"]);
   });
 });

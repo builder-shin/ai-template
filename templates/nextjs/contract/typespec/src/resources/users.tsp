@@ -105,6 +105,26 @@ model UserUpdateDocument is JsonApi.UpdateDocumentWithRelationships<
   UserUpdateRelationships
 >;
 
+model UserCreateAttributes {
+  @format("email") email: string;
+  @minLength(8) @maxLength(128) password: string;
+  @minLength(1) @maxLength(100) name?: string;
+
+  /** 생략하면 Accept-Language로 정한다. */
+  locale?: Locale;
+}
+
+model UserCreateRelationships {
+  /** 생략하면 member 역할, 빈 배열이면 역할 없음. */
+  roles?: JsonApi.ToMany<"roles">;
+}
+
+model UserCreateDocument is JsonApi.CreateDocumentWithRelationships<
+  "users",
+  UserCreateAttributes,
+  UserCreateRelationships
+>;
+
 alias UserQuery = {
   @query include?: string;
   @query("fields[users]") fieldsUsers?: string;
@@ -164,6 +184,17 @@ interface Users {
     | JsonApi.Ok<UserDocument>
     | AuthErrors
     | NotFound
+    | CommonErrors;
+
+  /** 관리자가 사용자를 만든다. 이메일이 인증된 활성 계정이며 인증 메일은 보내지 않는다. */
+  @post
+  @extension("x-permission", "users:manage")
+  create(...JsonApi.Body<UserCreateDocument>):
+    | JsonApi.Created<UserDocument>
+    | AuthErrors
+    | NotFound
+    | Conflict
+    | BodyErrors
     | CommonErrors;
 
   /** 상태(비활성화)와 역할을 바꾼다. */

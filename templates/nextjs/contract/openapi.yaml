@@ -3506,6 +3506,106 @@ paths:
         - name
         - email
       x-permission: users:read
+    post:
+      operationId: Users_create
+      description: 관리자가 사용자를 만든다. 이메일이 인증된 활성 계정이며 인증 메일은 보내지 않는다.
+      parameters: []
+      responses:
+        '201':
+          description: 201 Created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/UserDocument'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '406':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '413':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '415':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '422':
+          description: Client error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '429':
+          description: Client error
+          headers:
+            Retry-After:
+              required: true
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '500':
+          description: Server error
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+        '503':
+          description: Service unavailable.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: '#/components/schemas/ErrorDocument'
+      tags:
+        - users
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: '#/components/schemas/UserCreateDocument'
+      security:
+        - BearerAuth: []
+      x-permission: users:manage
   /api/v1/users/{id}:
     get:
       operationId: Users_get
@@ -3763,6 +3863,7 @@ components:
         - user.deactivated
         - user.reactivated
         - user.deleted
+        - user.created
         - role.created
         - role.updated
         - role.deleted
@@ -5555,6 +5656,70 @@ components:
               - $ref: '#/components/schemas/RoleResource'
               - $ref: '#/components/schemas/FileResource'
       description: 컬렉션 문서. 페이지 링크와 페이지 메타를 항상 담는다.
+    UserCreateAttributes:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        locale:
+          $ref: '#/components/schemas/Locale'
+          description: 생략하면 Accept-Language로 정한다.
+    UserCreateDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - users
+            attributes:
+              $ref: '#/components/schemas/UserCreateAttributes'
+            relationships:
+              $ref: '#/components/schemas/UserCreateRelationships'
+          required:
+            - type
+            - attributes
+      description: 관계를 함께 보내는 생성 요청 문서.
+    UserCreateRelationships:
+      type: object
+      properties:
+        roles:
+          type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                required:
+                  - type
+                  - id
+                properties:
+                  type:
+                    type: string
+                    enum:
+                      - roles
+                  id:
+                    type: string
+                description: 관계가 가리키는 리소스 식별자.
+          description: 생략하면 member 역할, 빈 배열이면 역할 없음.
     UserDocument:
       type: object
       required:
