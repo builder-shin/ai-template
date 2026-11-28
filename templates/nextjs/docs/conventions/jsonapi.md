@@ -59,7 +59,7 @@
   - 원래 요청의 파라미터를 받은 순서대로 두고, `page[number]`만 빼서 맨 뒤에 붙인다.
   - 예: `GET /api/v1/users?filter[q]=kim&page[size]=10&page[number]=2`의 `next`는 `/api/v1/users?filter%5Bq%5D=kim&page%5Bsize%5D=10&page%5Bnumber%5D=3`이다.
 - 관계로 거르는 필터(`filter[role]`, `filter[author]`, `filter[actor]`)는 관련 리소스의 id(uuid)를 받는다. 형식이 틀리면 400 `jsonapi.invalid_query`다.
-- `filter[id]`는 `users`·`roles`·`posts`·`permissions` 목록에서 쉼표로 나눈 ID 1~100개를 한 번만 받는다. 항목은 uuid(`filter[role]`과 같은 규칙으로 읽는다)이고 permissions만 빈 문자열이 아닌 코드다. 중복은 없애며, 빈 항목·101개 이상·형식이 틀린 항목은 400 `jsonapi.invalid_query`(`source.parameter: "filter[id]"`, detail `Input should be a comma-separated list of 1 to 100 ids`)다. 다른 필터와는 AND이고 결과는 평소처럼 정렬·페이지된다. 없거나 볼 수 없는 ID는 오류 없이 결과에서 빠진다.
+- `filter[id]`는 `users`·`roles`·`posts`·`files`·`permissions` 목록에서 쉼표로 나눈 ID 1~100개를 한 번만 받는다. 항목은 uuid(`filter[role]`과 같은 규칙으로 읽는다)이고 permissions만 빈 문자열이 아닌 코드다. 중복은 없애며, 빈 항목·101개 이상·형식이 틀린 항목은 400 `jsonapi.invalid_query`(`source.parameter: "filter[id]"`, detail `Input should be a comma-separated list of 1 to 100 ids`)다. 다른 필터와는 AND이고 결과는 평소처럼 정렬·페이지된다. 없거나 볼 수 없는 ID는 오류 없이 결과에서 빠진다.
 - 기간 필터(`filter[createdFrom]`, `filter[createdTo]`)는 시작을 포함하고 끝을 포함하지 않는다. 시각은 오프셋이 있는 RFC 3339(`2026-09-27T00:00:00Z`)이고, 오프셋이 없으면 400 `jsonapi.invalid_query`다.
 - `filter[이름]`의 이름은 속성 이름과 같은 camelCase만 받는다. `filter[created_from]`처럼 다른 표기는 모르는 필터(400)다. `filter[`로 시작하지만 `]`로 끝나지 않는 파라미터도 400이다.
 - 계약의 스키마는 필드를 모두 담은 기본 표현이다. `fields[type]`을 요청한 응답은 그 표현에서 요청한 필드만 남긴 투영이다. 적합성 테스트는 이 경우 `assertSparseFieldset`으로 검사한다.

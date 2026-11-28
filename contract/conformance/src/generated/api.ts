@@ -77,7 +77,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description files:read 보유자가 모든 사용자의 파일을 본다. 소유자가 GET /files/{id}로 200을 받는 파일만 들어간다. ready 파일은 행마다 meta.downloadUrl이 있다. */
+        get: operations["Files_list"];
         put?: never;
         /** @description 크기와 MIME, 사용자별 한도(가진 파일 크기의 합)를 검사한 뒤 pending 파일을 만들고 meta.upload에 presigned URL을 담는다. 한도를 넘으면 422 file.quota_exceeded다. */
         post: operations["Files_create"];
@@ -614,6 +615,12 @@ export interface components {
             status: components["schemas"]["FileStatus"];
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description 컬렉션 문서. 페이지 링크와 페이지 메타를 항상 담는다. */
+        FileCollectionDocument: {
+            data: components["schemas"]["FileResource"][];
+            links: components["schemas"]["PaginationLinks"];
+            meta: components["schemas"]["CollectionMeta"];
         };
         FileCreateAttributes: {
             filename: string;
@@ -1764,6 +1771,104 @@ export interface operations {
             };
             /** @description Client error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            429: {
+                headers: {
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Service unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+        };
+    };
+    Files_list: {
+        parameters: {
+            query?: {
+                /** @description 1부터 시작하는 페이지 번호. */
+                "page[number]"?: number;
+                /** @description 페이지 크기. 최대 100. */
+                "page[size]"?: number;
+                sort?: string;
+                "fields[files]"?: string;
+                /** @description 파일 이름의 부분 일치(대소문자 무시). */
+                "filter[q]"?: string;
+                "filter[status]"?: components["schemas"]["FileStatus"];
+                /** @description 소유자 id. */
+                "filter[owner]"?: string;
+                /** @description 쉼표로 나눈 파일 id 1~100개. */
+                "filter[id]"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 200 OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["FileCollectionDocument"];
+                };
+            };
+            /** @description The server could not understand the request due to invalid syntax. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Access is unauthorized. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Access is forbidden. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.api+json": components["schemas"]["ErrorDocument"];
+                };
+            };
+            /** @description Client error */
+            406: {
                 headers: {
                     [name: string]: unknown;
                 };

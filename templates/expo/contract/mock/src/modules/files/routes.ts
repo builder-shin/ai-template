@@ -5,14 +5,22 @@
 
 import type { MockConfig } from "../../config.ts";
 import type { components } from "../../generated/api.ts";
-import { render } from "../../jsonapi/rendering.ts";
+import { enumFilter, idListFilter, textFilter, uuidFilter } from "../../jsonapi/filters.ts";
+import { pagination, render } from "../../jsonapi/rendering.ts";
 import type { JsonApiRouter } from "../../jsonapi/router.ts";
 import { requireMatchingId } from "../../jsonapi/validation.ts";
 import type { MockState } from "../../state.ts";
 import { type CreatedFileResource, createdFileResource, fileResource } from "./documents.ts";
-import { createFile, deleteFile, readableFile, updateFile } from "./service.ts";
+import { createFile, deleteFile, listFiles, readableFile, updateFile } from "./service.ts";
 
 type FileDocument = components["schemas"]["FileDocument"];
+
+const FILE_FILTERS = {
+  q: textFilter,
+  status: enumFilter("FileStatus"),
+  owner: uuidFilter,
+  id: idListFilter("uuid"),
+};
 
 export function fileRoutes(api: JsonApiRouter, config: MockConfig, state: MockState): void {
   api.route("Files_create", { auth: "required" }, ({ principal, document }) => {
@@ -21,6 +29,15 @@ export function fileRoutes(api: JsonApiRouter, config: MockConfig, state: MockSt
       data: createdFileResource(state, config, file, upload),
     };
     return render(body, { status: 201 });
+  });
+
+  api.route("Files_list", { auth: "required", filters: FILE_FILTERS }, ({ c, query }) => {
+    const { rows, total } = listFiles(state, query.filter, query.sort, query.page);
+    const body: components["schemas"]["FileCollectionDocument"] = {
+      data: rows.map((file) => fileResource(state, config, file)),
+      ...pagination(c, query.page, total),
+    };
+    return render(body, { fields: query.fields });
   });
 
   api.route("Files_get", { auth: "optional" }, ({ principal, path, query }) => {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { api, codes, newUser, PNG, problems, target, uploadFile } from "./support.ts";
+import { api, codes, newUser, PNG, problems, target, uploadFile, userWith } from "./support.ts";
 
 describe(`파일 (${target.name})`, () => {
   it("만들면 pending이고, meta.upload에 스토리지로 보낼 PUT 요청이 있다", async () => {
@@ -103,5 +103,56 @@ describe(`파일 (${target.name})`, () => {
       params: { path: { id: randomUUID() } },
     });
     expect(codes(missing.error)).toEqual(["resource.not_found"]);
+  });
+
+  it("files:read가 있으면 모든 사용자의 파일을 찾고 남의 파일을 조회한다", async () => {
+    const [owner, reader] = await Promise.all([newUser(), userWith(["files:read"])]);
+    const file = await uploadFile(owner);
+    const listed = await reader.api.GET("/api/v1/files", {
+      params: { query: { "filter[owner]": owner.userId, "filter[id]": file.id } },
+    });
+    expect(listed.data?.data.map((row) => row.id)).toEqual([file.id]);
+    expect(listed.data?.data[0]?.meta?.downloadUrl).toBeDefined();
+    const path = { params: { path: { id: file.id } } };
+    const got = await reader.api.GET("/api/v1/files/{id}", path);
+    expect(got.response.status).toBe(200);
+    expect(got.data?.data.meta?.downloadUrl).toBeDefined();
+    const patched = await reader.api.PATCH("/api/v1/files/{id}", {
+      ...path,
+      body: { data: { type: "files", id: file.id, attributes: { status: "ready" } } },
+    });
+    expect(patched.response.status).toBe(403);
+    expect(codes(patched.error)).toEqual(["permission.denied"]);
+  });
+
+  it("파일 목록은 filter[status]·filter[q]·sort를 따르고 pending에는 downloadUrl이 없다", async () => {
+    const [owner, reader] = await Promise.all([newUser(), userWith(["files:read"])]);
+    const unique = randomUUID().slice(0, 8);
+    const attributes = { filename: `zeta-${unique}.png`, contentType: "image/png", size: 4 };
+    await owner.api.POST("/api/v1/files", { body: { data: { type: "files", attributes } } });
+    await uploadFile(owner, { filename: `alpha-${unique}.png` });
+    const list = (query: Record<string, string>) =>
+      reader.api.GET("/api/v1/files", {
+        params: { query: { "filter[owner]": owner.userId, ...query } },
+      });
+    const pending = await list({ "filter[status]": "pending" });
+    expect(pending.data?.data.map((row) => row.attributes.filename)).toEqual([
+      `zeta-${unique}.png`,
+    ]);
+    expect(pending.data?.data[0]?.meta?.downloadUrl).toBeUndefined();
+    const sorted = await list({ sort: "filename" });
+    expect(sorted.data?.data.map((row) => row.attributes.filename)).toEqual([
+      `alpha-${unique}.png`,
+      `zeta-${unique}.png`,
+    ]);
+    const found = await list({ "filter[q]": `ZETA-${unique}` });
+    expect(found.data?.data.map((row) => row.attributes.filename)).toEqual([`zeta-${unique}.png`]);
+  });
+
+  it("files:read가 없으면 파일 목록을 보지 못한다", async () => {
+    const user = await newUser();
+    const listed = await user.api.GET("/api/v1/files", {});
+    expect(listed.response.status).toBe(403);
+    expect(codes(listed.error)).toEqual(["permission.denied"]);
   });
 });
