@@ -1,12 +1,14 @@
-"""사용자 관리(/users)의 유스케이스: 목록과 상태·역할 바꾸기.
+"""사용자 관리(/users)의 유스케이스: 목록, 만들기, 상태·역할 바꾸기, 삭제.
 
-- 권한 상승 금지(F2): 자기 자신, 나보다 권한이 큰 사용자의 상태와 역할은 바꾸지 못하고, 내 권한을
-  넘는 역할은 주거나 빼지 못한다. 위반은 403 permission.denied다.
+- 권한 상승 금지(F2): 자기 자신, 나보다 권한이 큰 사용자의 상태와 역할은 바꾸거나 지우지 못하고,
+  내 권한을 넘는 역할은 주거나 빼지 못한다. 위반은 403 permission.denied다.
 """
 
 import uuid
 from collections.abc import Sequence
 
+from pydantic.experimental.missing_sentinel import MISSING
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.modules.users.events as events
@@ -15,14 +17,18 @@ import app.modules.users.service.accounts as accounts
 from app.core.access import Principal
 from app.core.audit import AuditLogAction, AuditLogTargetType, record_audit
 from app.core.clients import Client
+from app.core.db import violates
 from app.core.jsonapi.error_codes import ErrorCode
 from app.core.jsonapi.errors import ApiError
 from app.core.jsonapi.query import Page, SortField
 from app.core.permissions import PermissionRegistry
-from app.modules import roles
+from app.core.storage import Storage
+from app.modules import files, roles
 from app.modules.users.models import User, UserStatus
+from app.modules.users.schemas import UserCreateAttributes
 
 ROLES_POINTER = "/data/relationships/roles/data"
+EMAIL_CONSTRAINT = "uq_users_email"
 
 
 async def list_users(
@@ -160,3 +166,91 @@ async def update_user(
     events.me_updated(session, [user.id], changed)
     await session.commit()
     return user
+
+
+async def create_user(
+    session: AsyncSession,
+    registry: PermissionRegistry,
+    actor: Principal,
+    client: Client,
+    attributes: UserCreateAttributes,
+    role_ids: Sequence[str] | None,
+    accept_language: str | None,
+) -> User:
+    """관리자가 이메일이 인증된 활성 계정을 만든다. 인증 메일은 보내지 않는다.
+
+    role_ids가 None이면 member 역할(권한 상승 검사를 하지 않는다), 빈 목록이면 역할이 없다.
+    locale이 없으면 가입처럼 Accept-Language로 정한다.
+
+    막는 순서
+    1. 없는 역할 404, 내 권한을 넘는 역할 403
+    2. 이미 쓰는 이메일: 422 validation.already_taken
+    """
+    role_names: Sequence[str] = (roles.MEMBER_ROLE,)
+    if role_ids is not None:
+        added, _ = await _role_changes(session, registry, actor, [], role_ids)
+        role_names = [role.name for role in added]
+    locale = (
+        accounts.locale_from(accept_language) if attributes.locale is MISSING else attributes.locale
+    )
+    try:
+        user = await accounts.create_account(
+            session,
+            email=attributes.email,
+            password=attributes.password,
+            name=None if attributes.name is MISSING else attributes.name,
+            locale=locale,
+            verified=True,
+            role_names=role_names,
+        )
+    except IntegrityError as error:
+        if violates(error, EMAIL_CONSTRAINT):
+            detail = "The email address is already registered."
+            pointer = "/data/attributes/email"
+            raise ApiError(
+                422, ErrorCode.VALIDATION_ALREADY_TAKEN, detail, pointer=pointer
+            ) from None
+        raise
+    await record_audit(
+        session,
+        AuditLogAction.USER_CREATED,
+        actor_id=actor.user_id,
+        ip_address=client.ip,
+        target=(AuditLogTargetType.USERS, user.id),
+    )
+    await session.commit()
+    return user
+
+
+async def delete_user(
+    session: AsyncSession,
+    storage: Storage,
+    registry: PermissionRegistry,
+    actor: Principal,
+    client: Client,
+    user_id: uuid.UUID,
+) -> None:
+    """관리자가 사용자를 탈퇴시킨다. DELETE /me와 같이 익명화하고 계정을 닫는다. 행은 남는다.
+
+    막는 순서
+    1. 없는 사용자 404, 탈퇴한 사용자 409
+    2. 자기 자신(본인은 DELETE /me), 나보다 권한이 큰 사용자: 403
+    3. 마지막 활성 admin: 422
+
+    최근 로그인 검사는 없다. 감사 로그 user.deleted의 행위자는 관리자다.
+    """
+    user = await accounts.require_user(session, user_id)
+    if user.status == UserStatus.DELETED:
+        detail = f"User {user_id} has left and cannot be changed."
+        raise ApiError(409, ErrorCode.RESOURCE_CONFLICT, detail)
+    if user.id == actor.user_id:
+        raise _denied("You cannot delete yourself. Leave with DELETE /me.")
+    target_permissions = await roles.effective_permissions(session, registry, user.id)
+    if not roles.within(target_permissions, actor.permissions):
+        raise _denied("You cannot delete a user who has permissions you do not have.")
+    await accounts.protect_last_admin(session, user)
+    keys = await accounts.delete_account(
+        session, user, actor_id=actor.user_id, ip_address=client.ip
+    )
+    await session.commit()
+    await files.delete_objects(storage, keys)

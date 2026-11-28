@@ -9,11 +9,12 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import BeforeValidator, EmailStr, Field, StringConstraints
 from pydantic.experimental.missing_sentinel import MISSING
 
 from app.core.jsonapi.models import (
     CollectionDocument,
+    CreateDocumentWithRelationships,
     Document,
     InlineModel,
     JsonApiModel,
@@ -31,6 +32,16 @@ from app.modules.users.models import Locale, UserStatus
 
 UserType = Literal["users"]
 PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+def _strip(value: object) -> object:
+    return value.strip() if isinstance(value, str) else value
+
+
+# 이메일은 앞뒤 공백을 지운 뒤 형식을 본다. 소문자로 바꾸는 것은 저장할 때(normalize_email)다.
+# 가입(auth)과 관리자의 사용자 만들기가 같은 규칙을 쓴다.
+Email = Annotated[EmailStr, BeforeValidator(_strip)]
+Password = Annotated[str, Field(min_length=8, max_length=128)]
 
 
 class UserAttributes(JsonApiModel):
@@ -128,6 +139,28 @@ class UserUpdateDocument(
     UpdateDocumentWithRelationships[UserType, UserUpdateAttributes, UserUpdateRelationships]
 ):
     """관계를 함께 보내는 수정 요청 문서."""
+
+
+class UserCreateAttributes(JsonApiModel):
+    email: Email
+    password: Password
+    name: Omittable[PersonName] = MISSING
+    locale: Annotated[
+        Omittable[Locale], Field(description="생략하면 Accept-Language로 정한다.")
+    ] = MISSING
+
+
+class UserCreateRelationships(JsonApiModel):
+    roles: Annotated[
+        Omittable[ToMany[Literal["roles"]]],
+        Field(description="생략하면 member 역할, 빈 배열이면 역할 없음."),
+    ] = MISSING
+
+
+class UserCreateDocument(
+    CreateDocumentWithRelationships[UserType, UserCreateAttributes, UserCreateRelationships]
+):
+    """관계를 함께 보내는 생성 요청 문서."""
 
 
 class UserFilter(FilterModel):

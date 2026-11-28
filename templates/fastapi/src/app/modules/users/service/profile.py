@@ -13,13 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.modules.users.events as events
 import app.modules.users.service.accounts as accounts
 from app.core.access import Principal, require_recent_login
-from app.core.audit import AuditLogAction, AuditLogTargetType, record_audit
 from app.core.clients import Client
 from app.core.config import Settings
 from app.core.db import utc_now
 from app.core.storage import Storage
-from app.modules import files, roles
-from app.modules.users.models import Locale, User, UserStatus
+from app.modules import files
+from app.modules.users.models import Locale, User
 
 AVATAR_POINTER = "/data/relationships/avatar/data"
 
@@ -63,31 +62,14 @@ async def update_me(
 async def delete_me(
     session: AsyncSession, storage: Storage, actor: Principal, client: Client, settings: Settings
 ) -> None:
-    """탈퇴(F3): 개인정보를 지우고 계정을 닫는다. 글처럼 남이 보는 콘텐츠는 남는다.
+    """탈퇴(F3): 한 트랜잭션에서 익명화하고 계정을 닫는다(accounts.delete_account).
 
-    한 트랜잭션에서 이메일·이름·비밀번호·아바타를 지우고 상태를 deleted로 바꾸고, 역할을
-    빼고, 다른 리소스가 가리키지 않는 내 파일을 지우고, 계정 닫기 처리(세션 폐기, 남은 토큰
-    삭제)를 부르고, 감사 로그 user.deleted를 남긴다. 파일의 객체는 commit한 뒤에 지운다.
-    RECENT_LOGIN_SECONDS(기본 600초) 안에 로그인한 세션만 탈퇴할 수 있다.
+    파일의 객체는 commit한 뒤에 지운다. RECENT_LOGIN_SECONDS(기본 600초) 안에 로그인한 세션만
+    탈퇴할 수 있다.
     """
     require_recent_login(actor, utc_now(), window=timedelta(seconds=settings.recent_login_seconds))
     user = await accounts.require_user(session, actor.user_id)
     await accounts.protect_last_admin(session, user)
-    user.email = None
-    user.name = None
-    user.password_hash = None
-    user.avatar_id = None
-    user.status = UserStatus.DELETED
-    await session.flush()
-    await roles.clear_roles(session, user.id)
-    keys = await files.remove_unreferenced(session, user.id)
-    await accounts.close_account(session, user.id, accounts.Closure.DELETED)
-    await record_audit(
-        session,
-        AuditLogAction.USER_DELETED,
-        actor_id=user.id,
-        ip_address=client.ip,
-        target=(AuditLogTargetType.USERS, user.id),
-    )
+    keys = await accounts.delete_account(session, user, actor_id=user.id, ip_address=client.ip)
     await session.commit()
     await files.delete_objects(storage, keys)
