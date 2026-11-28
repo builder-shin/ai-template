@@ -104,7 +104,10 @@ describe("authProvider", () => {
 
   it("checkAuth는 세션이 없으면 거절하고 로그아웃은 세션을 지운다", async () => {
     const anonymous = setup(() => failure(401, "auth.unauthenticated")).provider;
-    await expect(anonymous.checkAuth({})).rejects.toThrow("errors.auth.unauthenticated");
+    await expect(anonymous.checkAuth({})).rejects.toMatchObject({
+      message: "errors.auth.unauthenticated",
+      status: 401,
+    });
     expect(await anonymous.canAccess!({ resource: "posts", action: "list" })).toBe(false);
 
     const { provider, fetch } = setup((method) =>
@@ -115,6 +118,37 @@ describe("authProvider", () => {
     expect(fetch.mock.calls[1]![1]?.method).toBe("DELETE");
     await provider.getIdentity!();
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("checkAuth는 권한을 잃으면(403) 거절해 ra가 로그아웃시킨다", async () => {
+    const { provider } = setup(() => failure(403, "permission.denied"));
+    await expect(provider.checkAuth({})).rejects.toMatchObject({
+      message: "errors.permission.denied",
+      status: 403,
+    });
+  });
+
+  it.each([
+    ["503", () => failure(503, "service.unavailable")],
+    [
+      "네트워크 오류",
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ],
+  ])("checkAuth는 %s이면 거절하지 않아 로그아웃하지 않는다", async (_name, outage) => {
+    let down = true;
+    const { provider, fetch } = setup((method) => {
+      if (method !== "GET") throw new Error(`unexpected ${method}`);
+      return down ? outage() : json(200, admin);
+    });
+    // ra-core useCheckAuth는 거절할 때만 logout()을 부른다.
+    await expect(provider.checkAuth({})).resolves.toBeUndefined();
+    expect(await provider.canAccess!({ resource: "posts", action: "list" })).toBe(false);
+    down = false;
+    await provider.checkAuth({});
+    expect(await provider.canAccess!({ resource: "posts", action: "list" })).toBe(true);
+    expect(fetch.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
   });
 
   it("로그아웃은 DELETE가 네트워크 오류여도 사용자를 지우고 성공한다", async () => {

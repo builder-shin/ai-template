@@ -37,7 +37,10 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
   function load(): Promise<AdminIdentity> {
     const pending = session("GET").then(async (response) => {
       if (!response.ok)
-        throw new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`);
+        throw Object.assign(
+          new Error(`errors.${(await errorCode(response)) ?? "auth.unauthenticated"}`),
+          { status: response.status },
+        );
       return (await response.json()) as AdminIdentity;
     });
     identity = pending;
@@ -70,7 +73,11 @@ export function createAuthProvider(options: AuthProviderOptions): AuthProvider {
     },
     async checkAuth() {
       // 화면을 옮길 때마다 다시 읽어 권한 변경을 반영한다(D10).
-      await load();
+      // ra는 거절하면 logout()으로 쿠키까지 지운다. 세션 없음·권한 상실(401·403)만 거절하고
+      // 5xx·네트워크 오류는 통과시켜 다음 데이터 요청의 503 알림에 맡긴다.
+      await load().catch((error: { status?: number }) => {
+        if (error.status === 401 || error.status === 403) throw error;
+      });
     },
     async checkError(error: { status?: number }) {
       if (error?.status !== 401) return;
