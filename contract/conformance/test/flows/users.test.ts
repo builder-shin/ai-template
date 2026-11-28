@@ -251,7 +251,7 @@ describe(`사용자 삭제 (${target.name})`, () => {
     session.api.DELETE("/api/v1/users/{id}", { params: { path: { id } } });
 
   it("관리자가 사용자를 지우면 익명화되고 세션과 아바타가 사라진다", async () => {
-    const [manager, user, other] = await Promise.all([signInAdmin(), newUser(), newUser()]);
+    const [manager, user] = await Promise.all([signInAdmin(), newUser()]);
     const file = await uploadFile(user);
     const set = await user.api.PATCH("/api/v1/me", {
       body: {
@@ -263,14 +263,16 @@ describe(`사용자 삭제 (${target.name})`, () => {
       },
     });
     expect(set.response.status).toBe(200);
+    const readFile = () =>
+      manager.api.GET("/api/v1/files/{id}", { params: { path: { id: file.id } } });
+    expect((await readFile()).response.status).toBe(200);
     expect((await remove(manager, user.userId)).response.status).toBe(204);
     expect((await user.api.GET("/api/v1/me")).response.status).toBe(401);
     const one = await manager.api.GET("/api/v1/users/{id}", {
       params: { path: { id: user.userId } },
     });
     expect(one.data?.data.attributes).toMatchObject({ status: "deleted", email: null, name: null });
-    const avatar = await other.api.GET("/api/v1/files/{id}", { params: { path: { id: file.id } } });
-    expect(avatar.response.status).toBe(404);
+    expect((await readFile()).response.status).toBe(404);
     await expect(signIn({ email: user.email, password: PASSWORD })).rejects.toThrow();
     const logs = await manager.api.GET("/api/v1/audit-logs", {
       params: {

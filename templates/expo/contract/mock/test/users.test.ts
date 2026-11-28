@@ -23,6 +23,7 @@ import {
   userWith,
 } from "./accounts.ts";
 import { codesOf, errorsOf, realtimeLog, testApp } from "./support.ts";
+import { uploadFile } from "./uploads.ts";
 
 type App = ReturnType<typeof testApp>["app"];
 
@@ -525,7 +526,14 @@ describe("사용자 삭제", () => {
     const { app, state } = testApp();
     const manager = await userWith(app, state, [...MANAGER]);
     const target = await newUser(app, state);
+    const file = await uploadFile(app, target);
+    const relationships = { avatar: { data: { type: "files", id: file.id } } };
+    const document = { data: { type: "users", id: target.userId, relationships } };
+    const token = target.accessToken;
+    expect((await send(app, "PATCH", "/api/v1/me", { document, token })).status).toBe(200);
+    expect(state.store.files.has(file.id)).toBe(true);
     expect((await remove(app, manager, target.userId)).status).toBe(204);
+    expect(state.store.files.has(file.id)).toBe(false);
     const row = state.store.users.get(target.userId);
     expect([row?.status, row?.email, row?.name, row?.passwordHash]).toEqual([
       "deleted",
@@ -534,8 +542,7 @@ describe("사용자 삭제", () => {
       null,
     ]);
     expect(state.store.userRoles.get(target.userId)?.size ?? 0).toBe(0);
-    const me = await send(app, "GET", "/api/v1/me", { token: target.accessToken });
-    expect(me.status).toBe(401);
+    expect((await send(app, "GET", "/api/v1/me", { token })).status).toBe(401);
     const logs = state.store.auditLogs.filter((log) => log.action === "user.deleted");
     expect(logs.map((log) => [log.actorId, log.targetId])).toEqual([
       [manager.userId, target.userId],
