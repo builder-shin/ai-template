@@ -60,7 +60,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
   - MUI에만 의미가 있는 값: `*Classes`, MUI 테마 객체·문맥, `sx` 문맥, styled 루트·접두사·스타일, Drawer 폭 상수, MUI 테스트 도구, MUI 스크롤 래퍼
 - 값 export만 센다. 타입은 런타임에 없어 검사하지 않는다. ra-ui-materialui가 `ra-core`에서 다시 내보내는 이름은 `export * from "ra-core"`가 낸다.
 - `pendingNames`는 아직 없는 이름이다. 이름을 내는 Task가 자기 줄을 지운다. 테스트는 두 방향을 본다: 목록 이름은 `pendingNames`가 아니면 진입점에 있어야 하고, `pendingNames`의 이름은 진입점에 없어야 한다.
-- `components`의 이름마다 `"<Name> 문서 예제`로 시작하는 제목의 테스트가 `src/admin/**/*.test.tsx`에 있어야 한다. 아직 없는 이름은 `pendingExamples`에 둔다.
+- `components`의 이름마다 `"<Name> 문서 예제`로 시작하는 제목의 테스트가 `src/admin/**/*.test.tsx`에 있어야 한다. `pendingNames`에 남은 컴포넌트는 아직 내지 않았으므로 이 검사에서 빠진다. 내기만 하고 예제가 없는 이름은 `pendingExamples`에 둔다. 테스트는 `pendingExamples`의 이름에 아직 예제가 없는 것도 확인한다.
 
 목록을 다시 뽑는 절차(원본은 저장하지 않고 출력만 본다):
 
@@ -142,6 +142,14 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | SaveButton            | `variant`·`color`가 없고 `primary` 고정이다. 꺼짐은 `aria-disabled`다                                                                                                                                                                   |
 | DeleteButton          | `DeleteWithUndoButton`·`DeleteWithConfirmButton`을 하나로 합쳤고 두 이름은 내지 않는다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 쿼리 무효화(getList·getMany·getManyReference)를 유지한다 |
 | ListButton            | `scrollToTop`은 받지만 쓰지 않는다                                                                                                                                                                                                      |
+
+### 문서 예제(M2 Task 2)
+
+- 문서 예제 테스트는 MUI 요소(`Box`·`Typography`·`Stack`·`Card`·`Grid`·`IconButton`·`Drawer`·`MenuItem`, MUI 아이콘)를 기본 HTML 요소나 Astryx로 바꾸고, 아직 없는 부품은 빼고 옮긴다. 바꾼 내용은 각 테스트의 주석에 있다.
+
+| 부품      | 다른 점                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------- |
+| TextInput | `disabled`는 native `disabled` 대신 Astryx의 `aria-disabled="true"`와 `readonly`로 그린다 |
 
 ## 테스트
 

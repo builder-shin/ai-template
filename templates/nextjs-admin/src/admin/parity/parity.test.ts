@@ -219,65 +219,8 @@ const pendingNames: string[] = [
   "showFieldTypes",
 ];
 
-// 문서 예제 테스트가 아직 없는 컴포넌트다. Task 2가 지운다(D4).
-const pendingExamples: string[] = [
-  "Admin",
-  "AppBar",
-  "Authenticated",
-  "BulkDeleteButton",
-  "CanAccess",
-  "Confirm",
-  "Create",
-  "CreateButton",
-  "CustomRoutes",
-  "DataTable",
-  "DateField",
-  "DeleteButton",
-  "Edit",
-  "EditButton",
-  "Empty",
-  "FilterButton",
-  "FilterForm",
-  "FilterLiveForm",
-  "Form",
-  "FormDataConsumer",
-  "Labeled",
-  "Layout",
-  "List",
-  "ListBase",
-  "ListButton",
-  "LocalesMenuButton",
-  "Login",
-  "LoginForm",
-  "Logout",
-  "Menu",
-  "Notification",
-  "Pagination",
-  "RecordRepresentation",
-  "RecordsIterator",
-  "ReferenceField",
-  "Resource",
-  "SaveButton",
-  "SearchInput",
-  "SelectField",
-  "SelectInput",
-  "Show",
-  "ShowButton",
-  "Sidebar",
-  "SimpleForm",
-  "SimpleShowLayout",
-  "TextField",
-  "TextInput",
-  "Title",
-  "TitlePortal",
-  "ToggleThemeButton",
-  "Toolbar",
-  "Translate",
-  "UserMenu",
-  "WithListContext",
-  "WithPermissions",
-  "WithRecord",
-];
+// 문서 예제 테스트가 아직 없는 컴포넌트다(D4). 예제를 더하면서 이름을 지운다.
+const pendingExamples: string[] = [];
 
 const entry = admin as Record<string, unknown>;
 const listed = [...list.components, ...list.hooks, ...list.exports];
@@ -286,12 +229,14 @@ const testSources = readdirSync(adminDir, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".test.tsx"))
   .map((file) => readFileSync(join(adminDir, file), "utf8"));
 
-const exampleTargets = (pending: string[]) =>
-  list.components.filter((name) => !pendingNames.includes(name) && !pending.includes(name));
-const missingExamples = (pending: string[]) =>
-  exampleTargets(pending).filter(
-    (name) => !testSources.some((source) => source.includes(`"${name} 문서 예제`)),
-  );
+const hasExample = (name: string, sources: string[]) =>
+  sources.some((source) => source.includes(`"${name} 문서 예제`));
+const missingExamples = (names: string[], sources = testSources) =>
+  names.filter((name) => !hasExample(name, sources));
+// pendingNames에 남은 컴포넌트는 아직 내지 않아 검사하지 않는다.
+const exampleTargets = list.components.filter(
+  (name) => !pendingNames.includes(name) && !pendingExamples.includes(name),
+);
 
 describe("react-admin 5.15.7 1:1 목록", () => {
   it("1:1 목록의 이름은 pendingNames를 빼고 모두 @/admin에서 나온다", () => {
@@ -322,22 +267,40 @@ describe("react-admin 5.15.7 1:1 목록", () => {
     }
   });
 
-  it("문서 색인 컴포넌트는 문서 예제 테스트가 있다", () => {
-    // 모든 컴포넌트는 pendingNames·pendingExamples·검사 대상 가운데 정확히 한 곳에 있다.
-    const pendingComponents = list.components.filter((name) => pendingNames.includes(name));
+  it("목록 개수는 react-admin 5.15.7 원본에서 뽑은 수와 같다", () => {
+    expect([
+      list.components.length,
+      list.hooks.length,
+      list.exports.length,
+      Object.keys(list.excluded).length,
+    ]).toEqual([130, 60, 135, 98]);
+  });
+
+  it("컴포넌트는 pendingNames·pendingExamples·예제 검사 대상으로 겹치지 않게 나뉜다", () => {
+    expect(new Set(pendingExamples).size).toBe(pendingExamples.length);
     for (const name of pendingExamples) {
       expect(list.components, name).toContain(name);
       expect(pendingNames, name).not.toContain(name);
     }
-    expect(exampleTargets(pendingExamples)).toHaveLength(
-      list.components.length - pendingComponents.length - pendingExamples.length,
+    const pendingComponents = list.components.filter((name) => pendingNames.includes(name));
+    expect(exampleTargets.length + pendingComponents.length + pendingExamples.length).toBe(
+      list.components.length,
     );
-    expect(missingExamples(pendingExamples)).toEqual([]);
   });
 
-  it("대조: pendingExamples에서 이름 하나를 빼면 문서 예제 검사가 실패한다", () => {
-    const [removed, ...rest] = pendingExamples;
-    expect(removed).toBeDefined();
-    expect(missingExamples(rest)).toEqual([removed]);
+  it("문서 색인 컴포넌트는 문서 예제 테스트가 있다", () => {
+    expect(testSources.length).toBeGreaterThan(0);
+    expect(exampleTargets.length).toBeGreaterThan(0);
+    expect(missingExamples(exampleTargets)).toEqual([]);
+  });
+
+  it("pendingExamples의 이름은 아직 문서 예제 테스트가 없다", () => {
+    expect(missingExamples(pendingExamples)).toEqual(pendingExamples);
+  });
+
+  it("대조: 예제가 없는 이름은 찾지 못하고, 정확한 제목만 찾는다", () => {
+    expect(missingExamples(["__ParityControl__"])).toEqual(["__ParityControl__"]);
+    expect(missingExamples(["X"], ['it("X 문서 예제: 보인다")'])).toEqual([]);
+    expect(missingExamples(["X"], ['it("XY 문서 예제: 보인다")'])).toEqual(["X"]);
   });
 });

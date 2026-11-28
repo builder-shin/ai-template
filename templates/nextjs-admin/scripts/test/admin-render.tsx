@@ -1,13 +1,16 @@
 import { render } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
+  Admin,
   AdminContext,
   memoryStore,
   testDataProvider,
   TestMemoryRouter,
+  type AdminProps,
   type AuthProvider,
   type DataProvider,
   type I18nProvider,
+  type RaRecord,
 } from "@/admin";
 import { createI18nProvider } from "@/providers/i18n";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
@@ -40,6 +43,80 @@ export function renderAdmin(ui: ReactElement, options: RenderAdminOptions = {}) 
       >
         {ui}
       </AdminContext>
+    </TestMemoryRouter>,
+  );
+}
+
+const matches = (record: RaRecord, filter: Record<string, unknown>) =>
+  Object.entries(filter).every(([key, value]) =>
+    key === "q"
+      ? Object.values(record).some((field) => String(field).includes(String(value)))
+      : String(record[key]).includes(String(value)),
+  );
+
+/** 문서 예제용 메모리 dataProvider. 필터는 부분 일치(q는 모든 필드), 정렬과 쪽 나누기를 한다. */
+export function memoryDataProvider(db: Record<string, RaRecord[]>): DataProvider {
+  const rows = (resource: string) => (db[resource] ??= []);
+  const find = (resource: string, id: unknown) =>
+    rows(resource).find((r) => String(r.id) === String(id)); // URL의 id는 문자열이다
+  return testDataProvider({
+    getList: async (resource, { filter = {}, sort, pagination = { page: 1, perPage: 10 } }) => {
+      const data = rows(resource).filter((r) => matches(r, filter));
+      if (sort?.field) {
+        const sign = sort.order === "DESC" ? -1 : 1;
+        data.sort((a, b) => (a[sort.field] > b[sort.field] ? sign : -sign));
+      }
+      const { page, perPage } = pagination;
+      return {
+        data: data.slice((page - 1) * perPage, page * perPage),
+        total: data.length,
+      } as never;
+    },
+    getOne: async (resource, { id }) => ({ data: find(resource, id) }) as never,
+    getMany: async (resource, { ids }) =>
+      ({ data: ids.map((id) => find(resource, id)).filter(Boolean) }) as never,
+    update: async (resource, { id, data }) => {
+      const record = find(resource, id)!;
+      Object.assign(record, data);
+      return { data: record } as never;
+    },
+    create: async (resource, { data }) => {
+      const record = { ...data, id: rows(resource).length + 1 };
+      rows(resource).push(record);
+      return { data: record } as never;
+    },
+    delete: async (resource, { id }) => {
+      const record = find(resource, id)!;
+      db[resource] = rows(resource).filter((r) => r !== record);
+      return { data: record } as never;
+    },
+    deleteMany: async (resource, { ids }) => {
+      db[resource] = rows(resource).filter((r) => !ids.includes(r.id));
+      return { data: ids } as never;
+    },
+  });
+}
+
+export interface RenderAppOptions extends Partial<AdminProps> {
+  path?: string;
+}
+
+/** 문서 예제의 <Admin>을 메모리 라우터·store로 그린다. theme은 testTheme이다. */
+export function renderAdminApp(
+  children: ReactNode,
+  { path = "/", ...props }: RenderAppOptions = {},
+) {
+  return render(
+    <TestMemoryRouter initialEntries={[path]}>
+      <Admin
+        dataProvider={testDataProvider()}
+        i18nProvider={createI18nProvider()}
+        store={memoryStore()}
+        theme={testTheme}
+        {...props}
+      >
+        {children}
+      </Admin>
     </TestMemoryRouter>,
   );
 }
