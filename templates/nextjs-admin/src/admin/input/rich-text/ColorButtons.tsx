@@ -5,12 +5,30 @@ import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useTranslate } from "ra-core";
 import { Square } from "lucide-react";
-import { useRef, useState, type RefObject } from "react";
+import {
+  createElement,
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+  type SVGProps,
+} from "react";
 import { palette, paletteHues, paletteShades } from "./palette";
 import { useTiptapEditor } from "./useTiptapEditor";
 import { astryxSize, type RichTextButtonProps } from "./size";
 
 type ColorType = "font" | "background";
+
+// 견본 그림은 색마다 한 번 만들어 Icon에 넘긴다. 다시 그려도 같은 컴포넌트라 SVG가 바뀌지 않는다.
+const swatches = new Map<string, (props: SVGProps<SVGSVGElement>) => ReactElement>();
+function swatch(color: string) {
+  let icon = swatches.get(color);
+  if (!icon) {
+    icon = (props) => createElement(Square, { ...props, fill: color });
+    swatches.set(color, icon);
+  }
+  return icon;
+}
 
 export type ColorButtonsProps = RichTextButtonProps;
 
@@ -73,7 +91,7 @@ export const ColorButtons = ({ size }: ColorButtonsProps) => {
                       key={hue}
                       label={`${translate(`ra.tiptap.palette.${hue}`, { _: hue })} ${shade}`}
                       // 견본 안은 저장할 색 그대로 칠하고, 테두리는 글자색이라 밝은 색(회색·노랑 100)도 보인다.
-                      icon={<Square size="1em" fill={color} aria-hidden />}
+                      icon={<Icon icon={swatch(color)} />}
                       variant="ghost"
                       size="sm"
                       onClick={() => select(color)}
