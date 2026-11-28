@@ -1,5 +1,5 @@
 import type { ResourceProps } from "@/admin";
-import { defineResource } from "@/providers/resource";
+import { defineResource, type ResourceDeclaration } from "@/providers/resource";
 import { posts, postsDeclaration } from "./posts";
 import { users, usersDeclaration } from "./users";
 
@@ -13,7 +13,28 @@ const filesDeclaration = defineResource({
   writable: [],
   access: {},
 });
-const files: ResourceProps = { name: "files", recordRepresentation: "filename" };
 
-export const declarations = [postsDeclaration, usersDeclaration, filesDeclaration];
-export { files, posts, users };
+// 사용자 역할의 참조 전용 roles다. 화면과 src/resources/roles는 Task 22가 더한다.
+const rolesDeclaration = defineResource({
+  name: "roles",
+  sort: ["name", "createdAt"],
+  filters: { q: "q", id: "id" },
+  writable: [],
+  access: { list: ["roles:read"], show: ["roles:read"] },
+});
+
+/** dataProvider·authProvider가 읽는 선언. 새 리소스는 여기와 resources에 하나씩 더한다(D10). */
+export const declarations: ResourceDeclaration[] = [
+  postsDeclaration,
+  usersDeclaration,
+  rolesDeclaration,
+  filesDeclaration,
+];
+
+/** admin-app.tsx가 차례로 <Resource>로 그린다. 메뉴 순서다. */
+export const resources: ResourceProps[] = [
+  posts,
+  users,
+  { name: "roles", recordRepresentation: "name" },
+  { name: "files", recordRepresentation: "filename" },
+];

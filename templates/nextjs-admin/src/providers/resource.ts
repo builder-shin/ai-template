@@ -15,6 +15,10 @@ export interface ResourceDeclaration {
   >;
   /** 생성·수정에 보내는 속성과 펼친 관계 키 */
   readonly writable: readonly string[];
+  /** 생성(POST)에만 보내는 키. 계약의 생성·수정 속성이 다를 때 쓴다(D9) */
+  readonly createOnly?: readonly string[];
+  /** 수정(PATCH)에만 보내는 키(D9) */
+  readonly updateOnly?: readonly string[];
   readonly access: Readonly<Partial<Record<AccessAction, readonly PermissionCode[]>>>;
 }
 

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { Resource } from "@/admin";
 import { createDataProvider } from "@/providers/data";
 import { createI18nProvider, renderAdminApp, toastTexts } from "../../../scripts/test/admin-render";
-import { declarations, files, posts } from "..";
+import { declarations, resources } from "..";
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn((file: Blob) => `blob:${(file as File).name}`);
@@ -74,10 +74,7 @@ it("수정 저장에서 업로드가 실패하면 폼 값과 고른 파일이 �
     fetch: fetch as typeof globalThis.fetch,
   });
   const { container } = renderAdminApp(
-    <>
-      <Resource {...posts} />
-      <Resource {...files} />
-    </>,
+    resources.map((resource) => <Resource key={resource.name} {...resource} />),
     { dataProvider, i18nProvider, path: "/posts/p1" },
   );
   const t = i18nProvider.translate;

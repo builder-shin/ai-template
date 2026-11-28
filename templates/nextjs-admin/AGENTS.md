@@ -4,20 +4,20 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 
 ## 명령
 
-| 명령                             | 하는 일                                                            |
-| -------------------------------- | ------------------------------------------------------------------ |
-| `pnpm setup`                     | 고정 설치·환경 키 보충·독립 git hook·Chromium 준비                 |
-| `pnpm dev`                       | 단독 admin(3001)·목(4011), 백엔드 모드는 admin만 실행              |
-| `pnpm check`                     | 포맷·린트·타입·단위·통합·생성물·i18n·계약·하네스                   |
-| `pnpm check --fast -- <파일...>` | Stop hook의 빠른 검사                                              |
-| `pnpm fix`                       | 포맷·자동 수정 가능한 린트                                         |
-| `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                      |
-| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글·실시간 Chromium E2E 12개     |
-| `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                              |
-| `pnpm skills:sync`               | 공식 skill 사본 복원                                               |
-| `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                       |
-| `pnpm build`, `pnpm start`       | 운영 빌드·서버(3001)                                               |
-| `pnpm exec astryx <명령>`        | Astryx 컴포넌트·hook·문서·테마 조회. 컴포넌트를 쓰기 전에 확인한다 |
+| 명령                             | 하는 일                                                               |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `pnpm setup`                     | 고정 설치·환경 키 보충·독립 git hook·Chromium 준비                    |
+| `pnpm dev`                       | 단독 admin(3001)·목(4011), 백엔드 모드는 admin만 실행                 |
+| `pnpm check`                     | 포맷·린트·타입·단위·통합·생성물·i18n·계약·하네스                      |
+| `pnpm check --fast -- <파일...>` | Stop hook의 빠른 검사                                                 |
+| `pnpm fix`                       | 포맷·자동 수정 가능한 린트                                            |
+| `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                         |
+| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글·실시간·사용자 Chromium E2E 15개 |
+| `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                                 |
+| `pnpm skills:sync`               | 공식 skill 사본 복원                                                  |
+| `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                          |
+| `pnpm build`, `pnpm start`       | 운영 빌드·서버(3001)                                                  |
+| `pnpm exec astryx <명령>`        | Astryx 컴포넌트·hook·문서·테마 조회. 컴포넌트를 쓰기 전에 확인한다    |
 
 `test:e2e`의 기본 대상은 목이다. [E2E 규칙](e2e/AGENTS.md)을 따른다.
 
@@ -27,7 +27,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 | ---------------------- | ----------------------------------------------------------------------------------------- |
 | `src/admin/`           | 화면층. react-admin 5.15.7과 같은 이름·props의 Astryx 부품. 화면은 `@/admin`만 가져온다   |
 | `src/providers/`       | ra-core의 dataProvider(JSON:API)·authProvider·i18nProvider와 리소스 선언 `defineResource` |
-| `src/resources/`       | 리소스 선언과 화면. 글 골든 `posts/`, 참조 전용 `users/`. `index.ts`에 등록한다           |
+| `src/resources/`       | 리소스 선언과 화면. 글 골든 `posts/`, 사용자 관리 `users/`. `index.ts`에 등록한다         |
 | `src/bff/`             | 서버 전용 BFF. 허용 경로 `routes.ts`, 세션·출처·로케일·오류                               |
 | `src/app/`             | Next 루트 레이아웃, `/bff/*` route, 관리 화면 진입점 `admin-app.tsx`, `globals.css`       |
 | `src/proxy.ts`         | 만료 60초 전 세션 갱신                                                                    |
@@ -47,7 +47,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 - 화면(`src/resources/**`)은 `@/admin`만 가져온다. ra-core·Astryx를 직접 가져오지 않는다. 조립은 `src/app/admin-app.tsx`가 한다.
 - `src/admin/**`·`src/resources/**`의 원시 `<div>`·`<span>`·`<section>`, `style`, 가져온 CSS, 하드코딩한 색·px는 린트가 막는다. 원시 `<section>`의 예외는 `RichTextField`의 `section.ra-rich-text`(D7)와 숨긴 탭 패널 `src/admin/core/TabPanel.tsx`(G17) 둘이다. Astryx 컴포넌트 props와 토큰으로 짠다. 화면 코드는 CSS를 가져오지 않는다. Astryx 기본 CSS는 `src/app/globals.css`, 테마·글꼴 CSS는 `src/astryx-themes.ts`가 불러온다.
 - 브라우저가 부를 BFF 경로는 `src/bff/routes.ts`의 `proxyRoutes`에 계약 경로와 메서드를 더해 연다. 허용 목록 밖은 404·405다.
-- 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언하고 `src/resources/index.ts`에 등록한다. 화면은 `src/app/admin-app.tsx`의 `<Resource>`로 붙인다.
+- 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언하고 `src/resources/index.ts`의 `declarations`와 `resources`에 하나씩 더한다. `src/app/admin-app.tsx`가 `resources`를 차례로 `<Resource>`로 붙인다.
 - ra-core·react-admin 문서의 예제는 import만 `@/admin`으로 바꿔 쓴다. react-admin과 다른 점은 [아키텍처](docs/architecture.md#mui와-다른-점)에 있다.
 - `src/lib/api`, `src/lib/session`에는 `import "server-only"`를 둔다. 제품 코드는 테스트 지원을 가져오지 않는다.
 - 로딩은 스피너·스켈레톤만 쓴다. 로딩 문구는 쓰지 않는다.

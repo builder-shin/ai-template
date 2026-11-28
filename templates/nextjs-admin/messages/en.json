@@ -1,7 +1,15 @@
 {
-  "app": { "title": "Admin" },
-  "auth": { "noAdminAccess": "This account does not have admin access." },
-  "ra": { "auth": { "username": "Email" } },
+  "app": {
+    "title": "Admin"
+  },
+  "auth": {
+    "noAdminAccess": "This account does not have admin access."
+  },
+  "ra": {
+    "auth": {
+      "username": "Email"
+    }
+  },
   "resources": {
     "posts": {
       "name": "Post |||| Posts",
@@ -14,12 +22,40 @@
         "coverImageId": "Cover image",
         "publishedAt": "Published"
       },
-      "status": { "draft": "Draft", "published": "Published" }
+      "status": {
+        "draft": "Draft",
+        "published": "Published"
+      }
     },
     "users": {
       "name": "User |||| Users",
-      "fields": { "createdAt": "Joined", "name": "Name", "email": "Email", "status": "Status" }
+      "fields": {
+        "email": "Email",
+        "password": "Password",
+        "name": "Name",
+        "locale": "Language",
+        "status": "Status",
+        "role": "Role",
+        "roleIds": "Roles",
+        "emailVerifiedAt": "Email verified",
+        "createdAt": "Joined",
+        "updatedAt": "Updated"
+      },
+      "status": {
+        "active": "Active",
+        "deactivated": "Deactivated",
+        "deleted": "Deleted"
+      }
     },
-    "files": { "name": "File |||| Files" }
+    "roles": {
+      "name": "Role |||| Roles",
+      "fields": {
+        "name": "Name",
+        "createdAt": "Created"
+      }
+    },
+    "files": {
+      "name": "File |||| Files"
+    }
   }
 }

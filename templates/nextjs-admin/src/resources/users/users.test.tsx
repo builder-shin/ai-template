@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Resource } from "@/admin";
+import { createAuthProvider } from "@/providers/auth";
+import { createDataProvider } from "@/providers/data";
+import type { PermissionCode } from "@/providers/identity";
+import { createI18nProvider, renderAdminApp, toastTexts } from "../../../scripts/test/admin-render";
+import { declarations, resources } from "..";
+
+beforeEach(() => {
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/vnd.api+json" },
+  });
+const role = { type: "roles", id: "r1", attributes: { name: "admin" } };
+const lastAdmin = {
+  type: "users",
+  id: "u2",
+  attributes: {
+    email: "last@example.com",
+    name: "마지막 관리자",
+    locale: "ko",
+    status: "active",
+    emailVerifiedAt: "2026-11-01T00:00:00Z",
+    createdAt: "2026-11-01T00:00:00Z",
+    updatedAt: "2026-11-01T00:00:00Z",
+  },
+  relationships: { roles: { data: [{ type: "roles", id: "r1" }] } },
+};
+
+function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Response {
+  const route = `${init.method ?? "GET"} ${url.pathname}`;
+  switch (route) {
+    case "GET /bff/session":
+      return Response.json({
+        id: "u1",
+        email: "me@example.com",
+        name: "나",
+        locale: "ko",
+        permissions,
+      });
+    case "GET /bff/api/users":
+      return json(200, { data: [lastAdmin], meta: { page: { total: 1 } } });
+    case "GET /bff/api/users/u2":
+      return json(200, { data: lastAdmin });
+    case "GET /bff/api/roles":
+      return json(200, { data: [role], meta: { page: { total: 1 } } });
+    case "DELETE /bff/api/users/u2":
+      return json(422, {
+        errors: [{ status: "422", code: "role.last_admin_protected", title: "Last admin" }],
+      });
+    case "POST /bff/api/users":
+      return json(201, { data: { ...lastAdmin, id: "u3" } });
+    case "GET /bff/api/users/u3":
+      return json(200, { data: { ...lastAdmin, id: "u3" } });
+    default:
+      return json(404, { errors: [{ status: "404", code: "resource.not_found", title: "x" }] });
+  }
+}
+
+function setup(path: string, permissions: PermissionCode[]) {
+  const i18nProvider = createI18nProvider();
+  const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(respond(new URL(String(input), "http://admin.test"), init ?? {}, permissions)),
+  );
+  const options = { declarations, locale: () => "ko", fetch: fetch as typeof globalThis.fetch };
+  renderAdminApp(
+    resources.map((resource) => <Resource key={resource.name} {...resource} />),
+    {
+      dataProvider: createDataProvider({ ...options, translate: i18nProvider.translate }),
+      authProvider: createAuthProvider(options),
+      i18nProvider,
+      path,
+    },
+  );
+  const sent = () =>
+    fetch.mock.calls.map(([input, init]) => ({
+      method: init?.method ?? "GET",
+      url: String(input),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    }));
+  return { t: i18nProvider.translate, sent, user: userEvent.setup() };
+}
+
+const manager: PermissionCode[] = ["admin:access", "users:read", "users:manage", "roles:read"];
+
+it("users:read만 있으면 목록·상세만 보이고 편집·삭제·생성 버튼이 없다", async () => {
+  const { t, user } = setup("/users", ["admin:access", "users:read"]);
+  const row = (await screen.findByText("마지막 관리자")).closest("tr")!;
+  expect(within(row).getByText("last@example.com")).toBeTruthy();
+  expect(within(row).getByText(t("resources.users.status.active"))).toBeTruthy();
+  expect(await within(row).findByText("admin")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: t("ra.action.create") })).toBeNull();
+
+  await user.click(row);
+  const main = await screen.findByRole("main");
+  await waitFor(() => expect(within(main).getAllByText("last@example.com").length).toBe(1));
+  expect(await within(main).findByText("admin")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: t("ra.action.edit") })).toBeNull();
+  expect(screen.queryByRole("button", { name: t("ra.action.delete") })).toBeNull();
+  expect(screen.queryByRole("link", { name: t("ra.action.create") })).toBeNull();
+});
+
+it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남는다", async () => {
+  const { t, sent, user } = setup("/users/u2", manager);
+  await user.click(await screen.findByRole("button", { name: t("ra.action.delete") }));
+  await user.click(
+    await screen.findByRole("button", { name: t("ra.action.confirm"), hidden: true }),
+  );
+
+  await waitFor(() =>
+    expect(toastTexts(t("errors.role.last_admin_protected")).length).toBeGreaterThan(0),
+  );
+  expect(sent().filter((call) => call.method === "DELETE")).toHaveLength(1);
+  await user.click(screen.getByRole("link", { name: t("resources.users.name", 2) }));
+  expect(await screen.findByText("마지막 관리자")).toBeTruthy();
+});
+
+it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀번호를 URL에 싣지 않는다", async () => {
+  const { t, sent, user } = setup("/users/create", manager);
+  const password = "new-user-password"; // betterleaks:allow 사유: 단위 테스트 값
+  await user.type(
+    await screen.findByRole("textbox", {
+      name: new RegExp(`^${t("resources.users.fields.email")}`),
+    }),
+    "new@example.com",
+  );
+  await user.type(
+    screen.getByLabelText(new RegExp(`^${t("resources.users.fields.password")}`), {
+      selector: "input",
+    }),
+    password,
+  );
+  await user.click(screen.getByRole("button", { name: t("ra.action.save") }));
+
+  await waitFor(() => expect(sent().some((call) => call.method === "POST")).toBe(true));
+  const post = sent().find((call) => call.method === "POST")!;
+  expect(post.body).toEqual({
+    data: { type: "users", attributes: { email: "new@example.com", password } },
+  });
+  expect(sent().some((call) => call.url.includes(password))).toBe(false);
+});

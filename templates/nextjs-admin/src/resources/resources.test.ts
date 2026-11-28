@@ -55,13 +55,20 @@ describe("리소스 선언", () => {
       const relations = Object.entries(declaration.relationships ?? {}).map(
         ([relation, { many }]) => [relationKey(relation, many === true), relation] as const,
       );
-      for (const operation of [
-        contract.paths[`/api/v1/${name}`]?.post,
-        contract.paths[`/api/v1/${name}/{id}`]?.patch,
-      ]) {
-        if (declaration.writable.length === 0) break;
+      // D9: POST는 writable+createOnly, PATCH는 writable+updateOnly를 받는다.
+      for (const [operation, keys] of [
+        [
+          contract.paths[`/api/v1/${name}`]?.post,
+          [...declaration.writable, ...(declaration.createOnly ?? [])],
+        ],
+        [
+          contract.paths[`/api/v1/${name}/{id}`]?.patch,
+          [...declaration.writable, ...(declaration.updateOnly ?? [])],
+        ],
+      ] as const) {
+        if (keys.length === 0) continue;
         const { attributes, relationships } = writeKeys(operation);
-        for (const key of declaration.writable) {
+        for (const key of keys) {
           const relation = relations.find(([recordKey]) => recordKey === key)?.[1];
           if (relation) expect(relationships, key).toContain(relation);
           else expect(attributes, key).toContain(key);
@@ -73,9 +80,13 @@ describe("리소스 선언", () => {
   it("리소스 이름과 선언한 필드의 라벨이 ko·en에 모두 있다", () => {
     for (const declaration of declarations) {
       const keys = new Set(
-        [...declaration.writable, ...declaration.sort, ...Object.keys(declaration.filters)].filter(
-          (key) => key !== "q" && key !== "id",
-        ),
+        [
+          ...declaration.writable,
+          ...(declaration.createOnly ?? []),
+          ...(declaration.updateOnly ?? []),
+          ...declaration.sort,
+          ...Object.keys(declaration.filters),
+        ].filter((key) => key !== "q" && key !== "id"),
       );
       for (const catalog of [ko, en]) {
         expect(lookup(catalog, `resources.${declaration.name}.name`)).toEqual(expect.any(String));

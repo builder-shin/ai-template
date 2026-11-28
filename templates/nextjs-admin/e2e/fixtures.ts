@@ -78,6 +78,14 @@ export async function admin(
   const { origin, options } = accountOptions(request);
   return (await fixtures()).partialAdminFixture(origin, locale, permissions, options);
 }
+/** 화면 밖에서 그 계정으로 API 세션을 받는다. 실패하면 던진다. */
+export async function apiLogin(
+  request: APIRequestContext,
+  account: { email: string; password: string },
+) {
+  const { origin } = accountOptions(request);
+  return (await fixtures()).seedFixture(origin, account);
+}
 export async function login(page: Page, account: { email: string; password: string }) {
   const t = await translator();
   await page.goto("/login");

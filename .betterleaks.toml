@@ -42,6 +42,14 @@ regexTarget = "line"
 regexes = ['''^\s*"password": "Password",?\s*$''']
 
 [[allowlists]]
+description = "admin users 화면의 공개 비밀번호 필드 레이블 한 줄"
+condition = "AND"
+targetRules = ["generic-password"]
+paths = ['''^templates/nextjs-admin/messages/en\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"password": "Password",?\s*$''']
+
+[[allowlists]]
 description = "Expo 인증 화면의 공개 비밀번호 탐색 레이블 네 줄"
 condition = "AND"
 targetRules = ["generic-password"]

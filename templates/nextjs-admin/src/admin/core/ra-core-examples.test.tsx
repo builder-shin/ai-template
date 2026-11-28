@@ -132,7 +132,7 @@ it("CanAccess 문서 예제: 권한이 있으면 역할 입력을 그린다", as
   renderUserEdit(true);
 
   expect(await screen.findByDisplayValue("Lovelace")).toBeTruthy();
-  expect(await screen.findByRole("combobox", { name: /Role/ })).toBeTruthy();
+  expect(await screen.findByRole("combobox", { name: /역할/ })).toBeTruthy();
 });
 
 it("CanAccess 문서 예제: 권한이 없는 역할 입력은 그리지 않는다", async () => {
@@ -143,7 +143,7 @@ it("CanAccess 문서 예제: 권한이 없는 역할 입력은 그리지 않는�
     expect(canAccess).toHaveBeenCalledWith(expect.objectContaining({ resource: "users.role" })),
   );
   // 허용 경우가 같은 시점에 입력을 그리므로, 여기서 없으면 거절 때문이다.
-  expect(screen.queryByRole("combobox", { name: /Role/ })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: /역할/ })).toBeNull();
 });
 
 it("CustomRoutes 문서 예제: /settings 경로가 레이아웃 안에 Settings를 그린다", async () => {

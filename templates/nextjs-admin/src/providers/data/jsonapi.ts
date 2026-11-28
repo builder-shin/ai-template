@@ -64,7 +64,12 @@ export function toDocument(
   );
   const attributes: Record<string, unknown> = {};
   const relationships: NonNullable<JsonApiDocument["data"]["relationships"]> = {};
-  for (const key of declaration.writable) {
+  // id가 없으면 생성 문서다. 생성·수정 전용 키를 나눠 계약 밖 속성(PATCH의 password 등)을 보내지 않는다(D9).
+  const keys = [
+    ...declaration.writable,
+    ...((id === undefined ? declaration.createOnly : declaration.updateOnly) ?? []),
+  ];
+  for (const key of keys) {
     const value = data[key];
     if (value === undefined) continue;
     if (previousData && jsonEqual(value, previousData[key])) continue;

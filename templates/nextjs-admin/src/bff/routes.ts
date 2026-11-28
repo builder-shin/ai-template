@@ -10,8 +10,9 @@ export const proxyRoutes = {
   "/posts": ["GET", "POST"],
   "/posts/{id}": ["GET", "PATCH", "DELETE"],
   "/realtime-tickets": ["POST"],
-  "/users": ["GET"],
-  "/users/{id}": ["GET"],
+  "/roles": ["GET"],
+  "/users": ["GET", "POST"],
+  "/users/{id}": ["GET", "PATCH", "DELETE"],
 } as const satisfies { readonly [P in keyof ApiPaths]?: readonly Method[] };
 
 const segmentPattern = /^[A-Za-z0-9][A-Za-z0-9._:~-]*$/;

@@ -6,7 +6,7 @@ import { createAuthProvider } from "@/providers/auth";
 import { createDataProvider } from "@/providers/data";
 import { createI18nProvider } from "@/providers/i18n";
 import { connectRealtime } from "@/providers/realtime";
-import { declarations, files, posts, users } from "@/resources";
+import { declarations, resources } from "@/resources";
 import { QueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
@@ -61,9 +61,9 @@ export default function AdminApp({ realtimeUrl }: { realtimeUrl: string }) {
           // ra-core의 운영 모드 사용량 전송(외부 이미지 요청)을 끈다.
           disableTelemetry
         >
-          <Resource {...posts} />
-          <Resource {...users} />
-          <Resource {...files} />
+          {resources.map((resource) => (
+            <Resource key={resource.name} {...resource} />
+          ))}
         </Admin>
       </BrowserRouter>
     </RealtimeUrlContext>

@@ -16,7 +16,9 @@ const users = defineResource({
   sort: [],
   filters: {},
   relationships: { roles: { type: "roles", many: true } },
-  writable: [],
+  writable: ["roleIds"],
+  createOnly: ["email", "password", "name", "locale"],
+  updateOnly: ["status"],
   access: {},
 });
 
@@ -239,6 +241,81 @@ describe("dataProvider", () => {
       ["DELETE", "/bff/api/posts/p1", undefined],
       ["DELETE", "/bff/api/posts/p2", undefined],
     ]);
+  });
+
+  it("create는 writable과 createOnly만, update는 writable과 updateOnly만 보낸다", async () => {
+    const { provider, fetch } = setup((_url, init) =>
+      json(init.method === "POST" ? 201 : 200, {
+        data: { id: "u1", type: "users", attributes: { email: "a@example.com" } },
+      }),
+    );
+    const password = "new-user-password"; // betterleaks:allow 사유: 단위 테스트 값
+    const all = {
+      email: "a@example.com",
+      password,
+      name: "A",
+      locale: "en",
+      status: "deactivated",
+      roleIds: ["r1"],
+      createdAt: "x",
+    };
+    const created = await provider.create("users", { data: all });
+    await provider.update("users", {
+      id: "u1",
+      data: { id: "u1", ...all },
+      previousData: { id: "u1", status: "active", roleIds: [] },
+    });
+    await provider.updateMany("users", { ids: ["u1"], data: all });
+
+    const roles = { roles: { data: [{ type: "roles", id: "r1" }] } };
+    const patch = {
+      data: {
+        type: "users",
+        id: "u1",
+        attributes: { status: "deactivated" },
+        relationships: roles,
+      },
+    };
+    expect(
+      fetch.mock.calls.map(([input, init]) => [
+        init?.method,
+        String(input),
+        JSON.parse(String(init?.body)),
+      ]),
+    ).toEqual([
+      [
+        "POST",
+        "/bff/api/users",
+        {
+          data: {
+            type: "users",
+            attributes: { email: "a@example.com", password, name: "A", locale: "en" },
+            relationships: roles,
+          },
+        },
+      ],
+      ["PATCH", "/bff/api/users/u1", patch],
+      ["PATCH", "/bff/api/users/u1", patch],
+    ]);
+    // 비밀번호는 본문으로만 가고 URL·돌려준 레코드에 남지 않는다.
+    expect(fetch.mock.calls.some(([input]) => String(input).includes(password))).toBe(false);
+    expect(JSON.stringify(created)).not.toContain(password);
+  });
+
+  it("역할을 고르지 않으면 relationships.roles를 보내지 않는다", async () => {
+    // 계약: 생략하면 member 역할, 빈 배열이면 역할 없음이다.
+    const { provider, fetch } = setup(() =>
+      json(201, { data: { id: "u1", type: "users", attributes: {} } }),
+    );
+    await provider.create("users", {
+      data: { email: "a@example.com", password: "new-user-password" }, // betterleaks:allow 사유: 단위 테스트 값
+    });
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body))).toEqual({
+      data: {
+        type: "users",
+        attributes: { email: "a@example.com", password: "new-user-password" }, // betterleaks:allow 사유: 단위 테스트 값
+      },
+    });
   });
 
   it("updateMany·deleteMany는 한 건씩 차례로 부르고 첫 실패에서 멈춘다", async () => {

@@ -169,7 +169,7 @@ it("PasswordInput 문서 예제: 비밀번호는 가린 채 다른 입력과 함
   const create = vi.spyOn(dataProvider, "create");
 
   await user.type(await screen.findByRole("textbox", { name: /이름/ }), "Ann");
-  const password = screen.getByLabelText(/Password/, { selector: "input" });
+  const password = screen.getByLabelText(/비밀번호/, { selector: "input" });
   expect(password.getAttribute("type")).toBe("password");
   await user.type(password, "pw");
   await user.click(screen.getByRole("button", { name: "저장" }));

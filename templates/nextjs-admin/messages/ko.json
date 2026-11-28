@@ -1,7 +1,15 @@
 {
-  "app": { "title": "관리" },
-  "auth": { "noAdminAccess": "관리 권한이 없는 계정입니다." },
-  "ra": { "auth": { "username": "이메일" } },
+  "app": {
+    "title": "관리"
+  },
+  "auth": {
+    "noAdminAccess": "관리 권한이 없는 계정입니다."
+  },
+  "ra": {
+    "auth": {
+      "username": "이메일"
+    }
+  },
   "resources": {
     "posts": {
       "name": "글",
@@ -14,12 +22,40 @@
         "coverImageId": "커버 이미지",
         "publishedAt": "발행일"
       },
-      "status": { "draft": "초안", "published": "발행됨" }
+      "status": {
+        "draft": "초안",
+        "published": "발행됨"
+      }
     },
     "users": {
       "name": "사용자",
-      "fields": { "createdAt": "가입일", "name": "이름", "email": "이메일", "status": "상태" }
+      "fields": {
+        "email": "이메일",
+        "password": "비밀번호",
+        "name": "이름",
+        "locale": "언어",
+        "status": "상태",
+        "role": "역할",
+        "roleIds": "역할",
+        "emailVerifiedAt": "이메일 인증일",
+        "createdAt": "가입일",
+        "updatedAt": "수정일"
+      },
+      "status": {
+        "active": "활성",
+        "deactivated": "비활성",
+        "deleted": "탈퇴"
+      }
     },
-    "files": { "name": "파일" }
+    "roles": {
+      "name": "역할",
+      "fields": {
+        "name": "이름",
+        "createdAt": "만든 날"
+      }
+    },
+    "files": {
+      "name": "파일"
+    }
   }
 }
