@@ -239,6 +239,8 @@ it("조회는 없는 사용자를 404로 응답한다", async () => {
 const password = "admin-created-password"; // betterleaks:allow 사유: 단위 시험의 가짜 비밀번호다
 const fileId = "01900000-0000-7000-8000-000000000006";
 const missingId = "01900000-0000-7000-8000-000000000099";
+const looseId = "01900000-0000-7000-8000-000000000007";
+const coverId = "01900000-0000-7000-8000-000000000008";
 const creation = (attributes: object, roleIds?: string[]) => ({
   type: "users" as const,
   attributes: { email: "new@example.test", password, ...attributes },
@@ -311,12 +313,19 @@ it("create rejects an unknown role with 404 at its pointer before escalation", a
     });
   expect(f.state).toEqual(before);
 });
-it("delete anonymizes the user, revokes sessions, detaches the avatar and audits", async () => {
+it("delete anonymizes the user, revokes sessions, removes unreferenced files and audits", async () => {
   const { f, service } = setup();
   const target = f.state.users.find((u) => u.id === otherId);
   if (!target) throw new Error("대상 사용자가 없다");
   Object.assign(target, { avatarFileId: fileId, passwordHash: "fixture-hash" });
-  f.state.files.push({ id: fileId, ownerId: otherId, detachedAt: null });
+  // 아바타와 어디에도 붙지 않은 파일은 지우고 글 표지는 남긴다. 다른 사용자의 파일은 그대로다.
+  f.state.files.push(
+    { id: fileId, key: "avatar", ownerId: otherId, detachedAt: null },
+    { id: looseId, key: "loose", ownerId: otherId, detachedAt: null },
+    { id: coverId, key: "cover", ownerId: otherId, detachedAt: null },
+    { id: missingId, key: "mine", ownerId: uid, detachedAt: null },
+  );
+  f.state.posts.push({ id: "post", coverImageId: coverId });
   await expect(service.delete(admin, otherId)).resolves.toBeUndefined();
   expect(f.state.users.find((u) => u.id === otherId)).toMatchObject({
     status: "deleted",
@@ -330,7 +339,11 @@ it("delete anonymizes the user, revokes sessions, detaches the avatar and audits
     "account_deleted",
     "account_deleted",
   ]);
-  expect(f.state.files[0]?.detachedAt).toBeInstanceOf(Date);
+  expect(f.state.files).toMatchObject([
+    { id: coverId, key: "cover", ownerId: otherId, detachedAt: null },
+    { id: missingId, key: "mine", ownerId: uid, detachedAt: null },
+  ]);
+  expect(f.removedObjects.sort()).toEqual(["avatar", "loose"]);
   expect(f.state.audits).toMatchObject([
     { action: "user.deleted", actorUserId: uid, targetType: "users", targetId: otherId },
   ]);

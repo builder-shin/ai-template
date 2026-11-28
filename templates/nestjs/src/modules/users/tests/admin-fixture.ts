@@ -115,6 +115,7 @@ export function adminFixture() {
     })),
     audits: [] as Row[],
     files: [] as Row[],
+    posts: [] as Row[],
     oauth: [] as Row[],
     tokens: [] as Row[],
     refresh: [] as Row[],
@@ -132,6 +133,7 @@ export function adminFixture() {
     | "sessions"
     | "audits"
     | "files"
+    | "posts"
     | "oauth"
     | "tokens"
     | "refresh";
@@ -250,6 +252,7 @@ export function adminFixture() {
     session: delegate("sessions"),
     auditLog: delegate("audits"),
     file: delegate("files"),
+    post: delegate("posts"),
     oAuthAccount: delegate("oauth"),
     verificationToken: delegate("tokens"),
     refreshToken: delegate("refresh"),
@@ -312,8 +315,20 @@ export function adminFixture() {
   const includes = new IncludeRegistry();
   includes.register("roles", (tx, ids) => roles.load(tx, ids));
   includes.register("users", (tx, ids) => users.load(tx, ids));
-  // 탈퇴는 아바타 detach만 파일 서비스에 맡긴다. 스토리지는 commit 뒤 정리에서만 쓴다.
-  const files = new FilesService(unit, new FilesRepository(), {} as never, {} as Settings);
+  // 탈퇴는 소유 파일 detach만 파일 서비스에 맡긴다. 스토리지는 commit 뒤 객체 삭제에서만 쓴다.
+  const removedObjects: unknown[] = [];
+  const storage = {
+    send: (command: { input: { Key?: string } }) => {
+      removedObjects.push(command.input.Key);
+      return Promise.resolve({});
+    },
+  };
+  const files = new FilesService(
+    unit,
+    new FilesRepository(),
+    { internal: storage, public: storage } as never,
+    {} as Settings,
+  );
   const auth = new AuthRepository();
   const me = new MeService(unit, users, roles, files, sessions, {} as Settings, includes);
   const service = () =>
@@ -329,6 +344,7 @@ export function adminFixture() {
     service,
     trace,
     events,
+    removedObjects,
     get state() {
       return state;
     },

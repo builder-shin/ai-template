@@ -32,13 +32,16 @@ it("익명화는 이메일과 이름과 비밀번호와 소셜 연결과 역할�
   expect(f.state.tokens).toEqual([]);
   expect(f.state.refresh).toEqual([]);
 });
-it("탈퇴는 아바타를 분리하고 만료 세션까지 account_deleted로 폐기한다", async () => {
+it("탈퇴는 참조 없는 소유 파일을 지우고 만료 세션까지 account_deleted로 폐기한다", async () => {
   const f = setup();
   required(f.state.users[0]).avatarFileId = fileId;
   required(f.state.sessions[1]).expiresAt = now;
+  // 아바타와 어디에도 붙지 않은 파일 모두 commit 뒤 행과 객체가 지워진다.
+  f.state.files.push({ ...required(f.state.files[0]), id: "loose", key: "loose" });
   await f.service.delete(principal);
   expect(f.state.users[0]).toMatchObject({ name: null, status: "deleted", avatarFileId: null });
-  expect(f.state.files[0]?.detachedAt).toEqual(now);
+  expect(f.state.files).toEqual([]);
+  expect(f.removedObjects).toEqual(["avatar", "loose"]);
   expect(f.state.sessions.map((s) => s.revokedReason)).toEqual([
     "account_deleted",
     "account_deleted",

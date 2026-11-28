@@ -186,24 +186,29 @@ it("admin POST /users creates a verified member who signs in at once and audits 
     { action: "user.created", actorUserId: f.user.id, targetType: "users", targetId: doc.data.id },
   ]);
 });
-it("admin DELETE /users/{id} anonymizes the user, ends sessions and hides the avatar", async () => {
+it("admin DELETE /users/{id} anonymizes the user, ends sessions and removes unreferenced files", async () => {
   const f = await adminFixture(),
     member = await f.addUser("member");
-  const file = await f.unit.run(async (tx) => {
-    const file = await tx.file.create({
-      data: {
-        ownerId: member.user.id,
-        key: "admin-delete-avatar-" + member.user.id,
-        filename: "avatar.png",
-        contentType: "image/png",
-        size: 1n,
-        status: "ready",
-      },
-    });
-    await tx.user.update({ where: { id: member.user.id }, data: { avatarFileId: file.id } });
-    return file;
-  });
+  const created = (key: string) =>
+    f.unit.run((tx) =>
+      tx.file.create({
+        data: {
+          ownerId: member.user.id,
+          key: `admin-delete-${key}-${member.user.id}`,
+          filename: key + ".png",
+          contentType: "image/png",
+          size: 1n,
+          status: "ready",
+        },
+      }),
+    );
+  const file = await created("avatar"),
+    loose = await created("loose");
+  await f.unit.run((tx) =>
+    tx.user.update({ where: { id: member.user.id }, data: { avatarFileId: file.id } }),
+  );
   expect((await f.get("files/" + file.id)).status).toBe(200);
+  expect((await f.get("files/" + loose.id)).status).toBe(200);
   const remove = (id: string) =>
     f.http.delete("/api/v1/users/" + id).set("Authorization", "Bearer " + f.token);
   const removed = await remove(member.user.id);
@@ -223,6 +228,8 @@ it("admin DELETE /users/{id} anonymizes the user, ends sessions and hides the av
     roles: [],
   });
   expect((await f.get("files/" + file.id)).status).toBe(404);
+  expect((await f.get("files/" + loose.id)).status).toBe(404);
+  expect(await f.unit.run((tx) => tx.file.count({ where: { ownerId: member.user.id } }))).toBe(0);
   const audits = await f.unit.run((tx) =>
     tx.auditLog.findMany({ where: { action: "user.deleted" } }),
   );

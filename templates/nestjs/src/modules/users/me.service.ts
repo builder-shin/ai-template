@@ -102,7 +102,7 @@ export class MeService {
     });
   }
   /**
-   * 탈퇴의 공통 단계(DELETE /me, 관리자 DELETE /users/{id}): 세션 폐기, 아바타 detach, 익명화, 감사 로그
+   * 탈퇴의 공통 단계(DELETE /me, 관리자 DELETE /users/{id}): 세션 폐기, 소유 파일 detach, 익명화, 감사 로그
    * user.deleted. 부른 쪽이 사용자 행을 잠그고 막는 검사를 모두 마친 뒤 그 잠근 행으로 부른다.
    */
   async deleteAccount(
@@ -113,7 +113,14 @@ export class MeService {
     at = new Date(),
   ): Promise<void> {
     await this.sessions.revokeForAccountDeletion(tx, afterCommit, user.id, at);
-    if (user.avatarFileId) await this.files.detach(tx, [user.avatarFileId]);
+    // 목·FastAPI처럼 소유한 파일을 모두 분리한다. commit 뒤 참조 없는 것은 지우고 표지 등은 되살린다.
+    const owned = await tx.file.findMany({ where: { ownerId: user.id }, select: { id: true } });
+    if (owned.length)
+      await this.files.detach(
+        tx,
+        owned.map((file) => file.id),
+        afterCommit,
+      );
     await anonymizeUser(tx, user.id);
     await recordAudit(tx, {
       action: "user.deleted",
