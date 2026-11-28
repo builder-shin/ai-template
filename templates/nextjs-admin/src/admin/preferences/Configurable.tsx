@@ -1,7 +1,5 @@
-import { Card } from "@astryxdesign/core/Card";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { HStack, StackItem } from "@astryxdesign/core/Stack";
 import { PreferenceKeyContextProvider, usePreferencesEditor, useTranslate } from "ra-core";
 import { cloneElement, useEffect, useRef, type ReactElement } from "react";
 
@@ -20,7 +18,7 @@ export const ConfigurableClasses = {
 };
 
 /**
- * 편집 모드에서 자식을 색 있는 Card로 감싸고 편집 버튼을 붙인다. 누르면 검사기에 editor를 그린다.
+ * 편집 모드에서 자식 앞에 편집 버튼을 붙인다. 누르면 검사기에 editor를 그린다.
  * 자식과 editor는 `preferences.<preferenceKey>` 문맥으로 usePreference를 쓴다.
  */
 export function Configurable({
@@ -69,34 +67,28 @@ export function Configurable({
     setPreferenceKey?.(prefixedPreferenceKey);
   };
 
-  // 편집 모드를 바꿔도 자식이 다시 마운트되지 않게 감싸는 모양은 늘 같고 props만 바꾼다(react-admin Root와 같다).
+  // 감싸는 요소를 두지 않는다. 편집 버튼은 자식 앞의 형제이고 자식은 늘 같은 자리라
+  // 편집 모드를 바꿔도 다시 마운트되지 않으며, 편집 모드 밖의 배치(제목 말줄임 등)가 그대로다.
   return (
     <PreferenceKeyContextProvider value={prefixedPreferenceKey}>
-      <Card
-        variant={isEnabled ? (isEditorOpen ? "orange" : "yellow") : "transparent"}
-        padding={isEnabled ? 0.5 : 0}
-        className={[
-          ConfigurableClasses.root,
-          isEnabled ? ConfigurableClasses.editMode : "",
-          isEnabled && isEditorOpen ? ConfigurableClasses.editorActive : "",
-          className ?? "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        <HStack gap={1} vAlign="start">
-          <StackItem size="fill">{children}</StackItem>
-          {isEnabled ? (
-            <IconButton
-              label={translate(openButtonLabel, { _: openButtonLabel })}
-              icon={<Icon icon="ra:configure" />}
-              variant="ghost"
-              size="sm"
-              onClick={handleOpenEditor}
-            />
-          ) : null}
-        </HStack>
-      </Card>
+      {isEnabled ? (
+        <IconButton
+          label={translate(openButtonLabel, { _: openButtonLabel })}
+          icon={<Icon icon="ra:configure" />}
+          variant={isEditorOpen ? "primary" : "secondary"}
+          size="sm"
+          className={[
+            ConfigurableClasses.root,
+            ConfigurableClasses.editMode,
+            isEditorOpen ? ConfigurableClasses.editorActive : "",
+            className ?? "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          onClick={handleOpenEditor}
+        />
+      ) : null}
+      {children}
     </PreferenceKeyContextProvider>
   );
 }

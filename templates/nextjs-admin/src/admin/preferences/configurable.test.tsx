@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Text } from "@astryxdesign/core/Text";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -24,11 +24,15 @@ import {
   SimpleForm,
   SimpleFormConfigurable,
   TextInput,
+  Title,
   TitlePortal,
   type LayoutProps,
 } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const drawer = () => screen.getByRole("dialog", { name: "검사기", hidden: true });
 const toggleMode = (user: ReturnType<typeof userEvent.setup>) =>
@@ -163,4 +167,36 @@ it("편집 화면에서 바꾼 제목은 posts.edit.title에 남아 다른 레�
   await user.click(screen.getByRole("link", { name: "둘째 글로" }));
   await screen.findByDisplayValue("둘째 글");
   await waitFor(() => expect(title()).toBe("글 고치기"));
+});
+
+it("편집 모드 밖의 제목은 앱 바 h6의 인라인 내용이라 말줄임과 잘림 툴팁이 그대로다", async () => {
+  // jsdom에는 배치가 없어 h6가 넘친 것처럼 잰다(Astryx useTruncation은 scrollWidth > offsetWidth를 본다).
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(200);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+  renderAdminApp(<Resource name="posts" list={() => <Title title="아주 긴 글 목록 제목" />} />, {
+    layout: MyLayout,
+    path: "/posts",
+  });
+  const user = userEvent.setup();
+  await waitFor(() => expect(title()).toBe("아주 긴 글 목록 제목"));
+  const heading = document.getElementById("react-admin-title")!;
+  expect(heading.tagName).toBe("H6");
+  // 감싸는 블록이 없어 h6의 한 줄 말줄임이 제목 글자에 걸린다.
+  expect(heading.querySelector("div")).toBeNull();
+  expect(heading.children).toHaveLength(1);
+  expect(heading.firstElementChild?.tagName).toBe("SPAN");
+
+  await user.hover(heading);
+  expect(
+    (await screen.findAllByText("아주 긴 글 목록 제목")).some((el) =>
+      el.closest('[role="tooltip"]'),
+    ),
+  ).toBe(true);
+
+  // 편집 모드에서는 제목 앞에 편집 버튼이 붙고, 끄면 다시 제목만 남는다.
+  await toggleMode(user);
+  expect(await within(heading).findByRole("button", { name: "사용자 지정" })).toBeTruthy();
+  expect(heading.querySelector("div")).toBeNull();
+  await toggleMode(user);
+  await waitFor(() => expect(heading.children).toHaveLength(1));
 });
