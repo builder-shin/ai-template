@@ -68,9 +68,18 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     const result = { ...data };
     for (const [name, { type, many }] of Object.entries(declaration.relationships ?? {})) {
       const key = relationKey(name, many === true);
-      const file: unknown = result[key]?.rawFile;
-      if (type === "files" && file instanceof File)
-        result[key] = await uploadFile(file, { fetch: send, locale });
+      if (type !== "files") continue;
+      const value = result[key];
+      if (many) {
+        // shortcut: D8은 to-one만 올린다. 여러 파일 관계가 생기면 항목마다 uploadFile을 부른다.
+        if (Array.isArray(value) && value.some((item) => item?.rawFile instanceof File))
+          throw new Error(
+            `${declaration.name}.${name}: 여러 파일 관계의 업로드는 지원하지 않는다(D8)`,
+          );
+        continue;
+      }
+      if (value?.rawFile instanceof File)
+        result[key] = await uploadFile(value.rawFile, { fetch: send, locale, translate });
     }
     return result;
   }

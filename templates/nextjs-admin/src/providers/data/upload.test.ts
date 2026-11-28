@@ -1,5 +1,6 @@
 import { HttpError } from "ra-core";
 import { describe, expect, it, vi } from "vitest";
+import { createI18nProvider } from "../i18n";
 import { defineResource } from "../resource";
 import { createDataProvider } from ".";
 import { uploadFile } from "./upload";
@@ -88,7 +89,11 @@ describe("uploadFile", () => {
     const file = png();
 
     await expect(
-      uploadFile(file, { fetch: fetch as typeof globalThis.fetch, locale: () => "en" }),
+      uploadFile(file, {
+        fetch: fetch as typeof globalThis.fetch,
+        locale: () => "en",
+        translate: (key) => key,
+      }),
     ).resolves.toBe("f1");
 
     expect(calls()).toEqual(["POST /bff/api/files", `PUT ${storage}`, "PATCH /bff/api/files/f1"]);
@@ -128,7 +133,8 @@ describe("uploadFile", () => {
       .catch((reason: unknown) => reason);
 
     expect(error).toBeInstanceOf(HttpError);
-    expect(error).toMatchObject({ message: "ra.notification.http_error", status: 403 });
+    // 스토리지의 401·403은 세션과 무관하다. checkError가 로그아웃하지 않도록 상태 0으로 둔다.
+    expect(error).toMatchObject({ message: "ra.notification.http_error", status: 0 });
     expect(calls()).toEqual(["POST /bff/api/files", `PUT ${storage}`]);
     expect(calls()).not.toContain("PATCH /bff/api/posts/p1");
 
@@ -169,6 +175,67 @@ describe("uploadFile", () => {
     // ra-core는 body.errors를 폼 필드 오류로 읽으므로 JSON:API 배열을 싣지 않는다.
     expect((error as HttpError).body?.errors).toBeUndefined();
     expect(calls()).not.toContain("POST /bff/api/posts");
+  });
+
+  it("계약 오류의 meta.params를 채워 번역하고 스토리지 401도 상태 0이다", async () => {
+    const i18n = createI18nProvider();
+    const tooLarge = setup((url) =>
+      url.pathname === "/bff/api/files"
+        ? json(422, {
+            errors: [
+              {
+                status: "422",
+                code: "file.too_large",
+                title: "Too large",
+                source: { pointer: "/data/attributes/size" },
+                meta: { params: { max: 1048576 } },
+              },
+            ],
+          })
+        : saved(),
+    );
+    const error = (await uploadFile(png(), {
+      fetch: tooLarge.fetch as typeof globalThis.fetch,
+      locale: () => "ko",
+      translate: i18n.translate,
+    }).catch((reason: unknown) => reason)) as HttpError;
+    expect(error.status).toBe(422);
+    expect(error.message).toContain("1048576");
+    expect(error.message).not.toContain("%{max}");
+    expect(error.body).toBeNull();
+
+    const unauthorized = setup(
+      uploads({ put: () => new Response(null, { status: 401 }) }, () => saved()),
+    );
+    await expect(
+      uploadFile(png(), {
+        fetch: unauthorized.fetch as typeof globalThis.fetch,
+        locale: () => "ko",
+        translate: (key) => key,
+      }),
+    ).rejects.toMatchObject({ status: 0 });
+  });
+
+  it("여러 파일 관계의 새 파일은 조용히 보내지 않고 오류를 던진다", async () => {
+    const gallery = defineResource({
+      name: "galleries",
+      sort: [],
+      filters: {},
+      relationships: { images: { type: "files", many: true } },
+      writable: ["imageIds"],
+      access: {},
+    });
+    const fetch = vi.fn(() => Promise.resolve(saved(201)));
+    const provider = createDataProvider({
+      declarations: [gallery],
+      translate: (key) => key,
+      locale: () => "ko",
+      fetch: fetch as typeof globalThis.fetch,
+    });
+    await expect(
+      provider.create("galleries", { data: { imageIds: ["f0", { rawFile: png() }] } }),
+    ).rejects.toThrow("galleries.images");
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("문자열 id는 다시 올리지 않고 null은 관계를 끊는다", async () => {

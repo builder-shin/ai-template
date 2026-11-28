@@ -97,6 +97,8 @@ export function FileInput(props: FileInputProps) {
   return (
     <VStack gap={1} className={containerClassName}>
       <AstryxFileInput
+        // react-admin과 같이 options를 먼저 펼쳐 값·onChange 연결은 덮이지 않는다.
+        {...options}
         {...parts}
         id={input.id}
         mode="dropzone"
@@ -114,7 +116,6 @@ export function FileInput(props: FileInputProps) {
         placeholder={placeholder ?? translate(multiple ? labelMultiple : labelSingle)}
         {...(accept ? { accept: acceptText(accept)! } : {})}
         {...(maxSize === undefined ? {} : { maxSize })}
-        {...options}
       />
       {children ? (
         <HStack gap={2} wrap="wrap" className="previews">

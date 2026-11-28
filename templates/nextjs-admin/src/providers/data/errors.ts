@@ -11,7 +11,7 @@ export function toHttpError(
   status: number,
   body: unknown,
   translate: TranslateFunction,
-  declaration: ResourceDeclaration,
+  declaration: Pick<ResourceDeclaration, "relationships">,
 ): HttpError {
   const errors = (body as { errors?: unknown } | null)?.errors;
   const list = Array.isArray(errors) ? errors.filter(isErrorObject) : [];

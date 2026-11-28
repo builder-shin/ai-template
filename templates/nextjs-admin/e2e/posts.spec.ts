@@ -190,6 +190,8 @@ test("삭제는 실행 취소하면 남고, 알림이 끝나면 API에서 사라
   await remove.click();
   await expect(page).toHaveURL("/posts");
   await expect(undo).toBeVisible();
+  // 토스트는 포인터가 올라 있으면 닫히지 않는다. 삭제 버튼 자리에 토스트가 겹칠 수 있어 포인터를 치운다.
+  await page.mouse.move(0, 0);
   await expect(undo).toHaveCount(0, { timeout: 10_000 });
   await expect.poll(() => status(owner, record.id)).toBe(404);
 });
