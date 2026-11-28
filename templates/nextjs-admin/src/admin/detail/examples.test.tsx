@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // 상세·폼·버튼 부품의 react-admin 5.15.7 문서 첫 Usage 예제다(D4).
-// 아직 없는 부품(RichTextInput·DateInput·NumberInput)은 뺐다.
+// 아직 없는 부품(RichTextInput, Task 11)은 뺐다.
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,6 +13,7 @@ import {
   CreateButton,
   DataTable,
   DateField,
+  DateInput,
   DeleteButton,
   Edit,
   EditButton,
@@ -20,6 +21,7 @@ import {
   List,
   ListButton,
   NumberField,
+  NumberInput,
   ReferenceManyField,
   required,
   Resource,
@@ -129,6 +131,7 @@ it("Create 문서 예제: 필수 제목과 요약을 넣어 저장하면 create�
       <SimpleForm>
         <TextInput source="title" validate={[required()]} />
         <TextInput source="teaser" multiline={true} label="Short description" />
+        <DateInput label="Publication date" source="published_at" defaultValue={new Date()} />
       </SimpleForm>
     </Create>
   );
@@ -142,7 +145,9 @@ it("Create 문서 예제: 필수 제목과 요약을 넣어 저장하면 create�
   expect(await screen.findByText("posts edit")).toBeTruthy();
   expect(create).toHaveBeenCalledWith(
     "posts",
-    expect.objectContaining({ data: { title: "New", teaser: "Short" } }),
+    expect.objectContaining({
+      data: { title: "New", teaser: "Short", published_at: expect.any(Date) },
+    }),
   );
 });
 
@@ -190,6 +195,7 @@ it("Edit 문서 예제: 레코드 값을 폼에 채우고 id 입력은 끈다", 
         <TextInput disabled label="Id" source="id" />
         <TextInput source="title" validate={required()} />
         <TextInput multiline source="teaser" validate={required()} />
+        <DateInput label="Publication date" source="published_at" />
         <ReferenceManyField label="Comments" reference="comments" target="post_id">
           <DataTable>
             <DataTable.Col source="body" />
@@ -206,6 +212,7 @@ it("Edit 문서 예제: 레코드 값을 폼에 채우고 id 입력은 끈다", 
 
   expect(await screen.findByDisplayValue("Hello")).toBeTruthy();
   expect(screen.getByDisplayValue("First teaser")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: /Publication date/ })).toBeTruthy();
   // Astryx TextInput은 native disabled 대신 aria-disabled와 readonly를 단다.
   expect(screen.getByRole("textbox", { name: "Id" }).getAttribute("aria-disabled")).toBe("true");
   expect(await screen.findByText("Nice post")).toBeTruthy();
@@ -337,12 +344,14 @@ it("SimpleForm 문서 예제: 입력 아래에 저장 툴바를 둔다", async (
     <Create>
       <SimpleForm>
         <TextInput source="title" />
+        <NumberInput source="nb_views" />
       </SimpleForm>
     </Create>
   );
   renderResource("posts", { create: PostCreate }, "/posts/create");
 
   expect(await screen.findByRole("textbox", { name: /제목/ })).toBeTruthy();
+  expect(screen.getByRole("spinbutton", { name: /Nb views/ })).toBeTruthy();
   expect(screen.getByRole("toolbar").textContent).toContain("저장");
 });
 
@@ -375,6 +384,7 @@ it("Toolbar 문서 예제: label을 바꾼 SaveButton만 두고 중첩 source로
     <Create>
       <SimpleForm toolbar={<MyToolbar />}>
         <TextInput source="author.name" />
+        <DateInput source="created_at" />
         <TextInput source="body" />
       </SimpleForm>
     </Create>
@@ -387,6 +397,8 @@ it("Toolbar 문서 예제: label을 바꾼 SaveButton만 두고 중첩 source로
   const create = vi.spyOn(dataProvider, "create");
 
   await user.type(await screen.findByRole("textbox", { name: /Author/ }), "Bob");
+  await user.type(screen.getByRole("combobox", { name: /Created at/ }), "2026-01-15");
+  await user.tab();
   await user.type(screen.getByRole("textbox", { name: /Body/ }), "Hi");
   expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -394,7 +406,9 @@ it("Toolbar 문서 예제: label을 바꾼 SaveButton만 두고 중첩 source로
   await waitFor(() =>
     expect(create).toHaveBeenCalledWith(
       "comments",
-      expect.objectContaining({ data: { author: { name: "Bob" }, body: "Hi" } }),
+      expect.objectContaining({
+        data: { author: { name: "Bob" }, created_at: "2026-01-15", body: "Hi" },
+      }),
     ),
   );
 });

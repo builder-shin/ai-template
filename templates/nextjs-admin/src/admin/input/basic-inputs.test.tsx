@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
+import {
+  CheckboxGroupInput,
+  DateInput,
+  DateTimeInput,
+  Form,
+  NullableBooleanInput,
+  NumberInput,
+  PasswordInput,
+  RadioButtonGroupInput,
+  required,
+  ResourceContextProvider,
+  SelectArrayInput,
+  SelectInput,
+  TextArrayInput,
+  type I18nProvider,
+} from "..";
+
+afterEach(cleanup);
+
+const messages: Record<string, string> = {
+  "resources.posts.fields.status": "상태",
+  "resources.posts.fields.category": "분류",
+  "resources.posts.category.tech": "기술",
+  "resources.posts.category.life": "생활",
+};
+
+function i18n(): I18nProvider {
+  const base = createI18nProvider();
+  return { ...base, translate: (key, options) => messages[key] ?? base.translate(key, options) };
+}
+
+/** record로 채운 폼을 그리고, 저장 버튼을 누르면 제출한 값을 돌려준다. */
+function renderForm(children: React.ReactNode, record: Record<string, unknown> = {}) {
+  const onSubmit = vi.fn();
+  renderAdmin(
+    <ResourceContextProvider value="posts">
+      <Form record={record} onSubmit={onSubmit}>
+        {children}
+        <button type="submit">save</button>
+      </Form>
+    </ResourceContextProvider>,
+    { i18nProvider: i18n() },
+  );
+  const user = userEvent.setup();
+  const submit = async () => {
+    await user.click(screen.getByRole("button", { name: "save" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    return onSubmit.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+  };
+  return { user, submit };
+}
+
+const twoChoices = [
+  { id: 1, name: "One" },
+  { id: 2, name: "Two" },
+];
+
+it("비운 NumberInput·DateInput·DateTimeInput은 null을 낸다", async () => {
+  const { user, submit } = renderForm(
+    <>
+      <NumberInput source="views" />
+      <DateInput source="published" />
+      <DateTimeInput source="starts" />
+    </>,
+    { views: 3, published: "2026-01-02", starts: "2026-01-02T10:30" },
+  );
+
+  for (const name of ["Views 지우기", "Published 지우기", "Starts 지우기"])
+    await user.click(screen.getByRole("button", { name, hidden: true }));
+
+  expect(await submit()).toMatchObject({ views: null, published: null, starts: null });
+});
+
+it("NullableBooleanInput은 세 상태를 null·false·true로 낸다", async () => {
+  const { user, submit } = renderForm(<NullableBooleanInput source="commentable" />, {
+    commentable: true,
+  });
+  const pick = async (index: number) => {
+    await user.click(screen.getByRole("combobox", { name: /Commentable/ }));
+    const options = await screen.findAllByRole("option", { hidden: true });
+    await user.click(options[index]!);
+    return (await submit()).commentable;
+  };
+
+  expect(await submit()).toMatchObject({ commentable: true });
+  // 선택지 순서는 ra.boolean.null(한국어는 빈칸)·false·true다.
+  expect(await pick(1)).toBe(false);
+  expect(await pick(2)).toBe(true);
+  expect(await pick(0)).toBeNull();
+});
+
+it("PasswordInput은 전환 버튼으로 값을 보이고 숨긴다", async () => {
+  const { user } = renderForm(<PasswordInput source="password" />, { password: "secret" }); // betterleaks:allow
+  const input = screen.getByDisplayValue("secret");
+
+  expect(input.getAttribute("type")).toBe("password");
+  await user.click(screen.getByRole("button", { name: "비밀번호 보이기" }));
+  expect(input.getAttribute("type")).toBe("text");
+  await user.click(screen.getByRole("button", { name: "비밀번호 숨기기" }));
+  expect(input.getAttribute("type")).toBe("password");
+});
+
+it("DateTimeInput은 ISO 값을 지역 시각으로 보이고 고친 값을 지역 문자열로 낸다", async () => {
+  const iso = "2026-01-02T00:00:00Z";
+  const local = new Date(iso);
+  const { user, submit } = renderForm(<DateTimeInput source="starts" />, { starts: iso });
+  const time = screen.getByRole("textbox", { name: "Starts 시간" });
+  const hours = local.getHours();
+  // 테스트 기계의 시간대를 따라 지역 시각으로 보인다(ko-KR "오전 9:00" 꼴).
+  expect((time as HTMLInputElement).value).toContain(`${hours % 12 || 12}:00`);
+
+  await user.clear(time);
+  await user.type(time, "14:15");
+  await user.tab();
+
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const day = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}`;
+  expect((await submit()).starts).toBe(`${day}T14:15`);
+});
+
+it("CheckboxGroupInput·SelectArrayInput은 숫자 id를 원래 형으로 되돌린다", async () => {
+  const { user, submit } = renderForm(
+    <>
+      <CheckboxGroupInput source="roles" choices={twoChoices} />
+      <SelectArrayInput source="tags" choices={twoChoices} />
+    </>,
+    { roles: [1], tags: [] },
+  );
+
+  await user.click(screen.getByRole("checkbox", { name: "Two" }));
+  await user.click(screen.getByRole("combobox", { name: /Tags/ }));
+  await user.click(await screen.findByRole("option", { name: "One", hidden: true }));
+
+  expect(await submit()).toMatchObject({ roles: [1, 2], tags: [1] });
+});
+
+it("TextArrayInput은 입력한 글자를 토큰으로 더하고 지운다", async () => {
+  const { user, submit } = renderForm(<TextArrayInput source="to" />, { to: ["ann@example.com"] });
+  const input = screen.getByRole("combobox", { name: /To/ });
+
+  await user.type(input, "bob@example.com");
+  await user.click(await screen.findByRole("option", { name: "bob@example.com", hidden: true }));
+  expect(await submit()).toMatchObject({ to: ["ann@example.com", "bob@example.com"] });
+
+  await user.click(screen.getByRole("button", { name: "ann@example.com 제거", hidden: true }));
+  expect(await submit()).toMatchObject({ to: ["bob@example.com"] });
+});
+
+it("RadioButtonGroupInput은 선택지를 번역하고 필수 오류를 보인다", async () => {
+  const { user, submit } = renderForm(
+    <RadioButtonGroupInput
+      source="category"
+      validate={required()}
+      choices={[
+        { id: "tech", name: "resources.posts.category.tech" },
+        { id: "life", name: "resources.posts.category.life" },
+      ]}
+    />,
+  );
+
+  expect(screen.getByRole("radiogroup", { name: /분류/ })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "save" }));
+  expect(await screen.findByText("필수 항목")).toBeTruthy();
+
+  await user.click(screen.getByRole("radio", { name: "생활" }));
+  expect(await submit()).toMatchObject({ category: "life" });
+});
+
+it("SelectInput은 숨은 라벨의 접근 이름도 번역한다", () => {
+  renderForm(
+    <SelectInput source="status" label={false} choices={[{ id: "draft", name: "Draft" }]} />,
+  );
+  // 전에는 원본 이름 "status"였다(D23).
+  expect(screen.getByRole("combobox", { name: /상태/ })).toBeTruthy();
+});

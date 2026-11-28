@@ -15,6 +15,7 @@ import {
   Copy,
   Download,
   Eye,
+  EyeOff,
   File,
   Filter,
   Languages,
@@ -68,6 +69,8 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   file: File,
   true: Check,
   false: X,
+  visibility: Eye,
+  visibilityOff: EyeOff,
 };
 
 // neutral 테마의 lucide 아이콘과 같은 props다.

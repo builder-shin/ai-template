@@ -5,12 +5,11 @@ import {
   useGetRecordRepresentation,
   useInput,
   useTranslate,
-  useTranslateLabel,
   type ChoicesProps,
 } from "ra-core";
 import { useEffect } from "react";
 import type { CommonInputProps } from "./TextInput";
-import { useInputStatus } from "./useInputStatus";
+import { useInputParts } from "./useInputParts";
 
 export type SelectInputProps = Omit<CommonInputProps, "source"> &
   ChoicesProps & {
@@ -23,15 +22,12 @@ export type SelectInputProps = Omit<CommonInputProps, "source"> &
 export function SelectInput(props: SelectInputProps) {
   const {
     choices: choicesProp,
-    className,
     disableValue = "disabled",
     emptyText = "",
     emptyValue = "",
-    helperText,
     isFetching: isFetchingProp,
     isLoading: isLoadingProp,
     isPending: isPendingProp,
-    label,
     optionText,
     optionValue,
     resource: resourceProp,
@@ -40,7 +36,6 @@ export function SelectInput(props: SelectInputProps) {
     ...rest
   } = props;
   const translate = useTranslate();
-  const translateLabel = useTranslateLabel();
   useEffect(() => {
     if (emptyValue == null)
       throw new Error(
@@ -79,8 +74,9 @@ export function SelectInput(props: SelectInputProps) {
     translateChoice: translateChoice ?? !isFromReference,
   });
   // 선택지 props도 함께 넘긴다. useInput은 모르는 값을 무시한다(react-admin과 같다).
-  const { field, fieldState, formState, isRequired } = useInput({ ...props, resource, source });
-  const status = useInputStatus({ ...fieldState, isSubmitted: formState.isSubmitted });
+  const input = useInput({ ...props, resource, source });
+  const { field, isRequired } = input;
+  const parts = useInputParts({ ...props, source }, input);
 
   const choices = fetchError ? [] : (allChoices ?? []);
   const options = choices.map((choice) => {
@@ -99,32 +95,19 @@ export function SelectInput(props: SelectInputProps) {
     const choice = choices.find((item) => String(getChoiceValue(item)) === value);
     field.onChange(choice ? getChoiceValue(choice) : value);
   };
-  const text = translateLabel({
-    label,
-    source,
-    ...(resourceProp ? { resource: resourceProp } : {}),
-  });
-  const description =
-    typeof helperText === "string" && helperText.length > 0
-      ? translate(helperText, { _: helperText })
-      : undefined;
   const errorStatus = fetchError
     ? { type: "error" as const, message: translate(fetchError.message, { _: fetchError.message }) }
-    : status;
+    : parts.status;
   const common = {
-    label: typeof text === "string" ? text : source,
-    isLabelHidden: typeof text !== "string",
+    ...parts,
     options,
     onBlur: () => field.onBlur(),
     htmlName: field.name,
-    isRequired,
     isLoading: isPending,
     isReadOnly: rest.readOnly ?? false,
     isDisabled: rest.disabled ?? false,
-    containerClassName: ["ra-input", `ra-input-${source}`, className].filter(Boolean).join(" "),
     // 빈 placeholder면 값 없는 Selector의 너비가 0이 된다. 그때는 Astryx 기본 문구("선택…")를 쓴다.
     ...(emptyText ? { placeholder: translate(emptyText, { _: emptyText }) } : {}),
-    ...(description ? { description } : {}),
     ...(errorStatus ? { status: errorStatus } : {}),
   };
   return isRequired ? (

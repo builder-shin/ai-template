@@ -215,6 +215,29 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | TranslatableFields           | MUI AppBar·Tabs 대신 Astryx `TabList role="tablist"`와 `Tab`이다. 내부 `TranslatableFieldsTabs`의 `TabsProps`가 없다                                                       |
 | TranslatableFieldsTabContent | Astryx 스택의 `display`가 `hidden` 속성을 덮어서, 고르지 않은 로케일의 패널은 숨기는 대신 그리지 않는다                                                                    |
 
+### 기본 입력(M2 Task 7)
+
+- 공통: 라벨·도움말·오류·필수·`ra-input ra-input-<source>` class는 `useInputParts`가 만든다. `helperText`는 문자열만 Astryx `description`으로 번역해 보인다. `label={false}`면 라벨을 숨기고 접근 이름은 `placeholder`나 번역한 source 라벨이다(SelectInput도 같다, D23).
+- Astryx `Switch`·`RadioList`·`CheckboxList`는 `isRequired`면 native `required`를 달아 브라우저 검증이 ra 검증 문구를 가로챈다. 그래서 BooleanInput·RadioButtonGroupInput·CheckboxGroupInput은 필수 표시를 하지 않는다. 검증은 ra-core가 그대로 한다.
+- 선택지 입력(Radio·Checkbox·SelectArray)은 Astryx에 문자열 값을 넘기고 원래 값(숫자 id 등)으로 되돌린다. 생성 지원(`create`·`onCreate`)은 Task 8에서 더한다.
+
+| 부품                  | 다른 점                                                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BooleanInput          | MUI FormGroup·Switch 대신 Astryx `Switch`다. `row`가 없고 `options`는 Astryx `SwitchProps`다                                                                                            |
+| NullableBooleanInput  | MUI select TextField 대신 Astryx `Selector`다. 빈 선택지 `ra.boolean.null`의 한국어는 빈칸이다                                                                                          |
+| NumberInput           | Astryx `NumberInput`은 숫자를 blur·Enter에서 확정한다. 비울 수 있도록 `hasClear`를 켜고 지우면 `null`이다. `step="any"`는 Astryx 기본 1이다. `format`의 결과는 숫자로 읽는다            |
+| PasswordInput         | Astryx TextInput에는 끝 장식 자리가 없어 보이기 전환 `IconButton`(`ra:visibility`·`ra:visibilityOff`)을 입력 옆 `HStack`에 둔다                                                         |
+| DateInput             | MUI `type="date"` 대신 Astryx `DateInput`(달력·입력)이다. 값과 `format`은 react-admin과 같고(지역 날짜 `YYYY-MM-DD`), 지우기 버튼이 있다. 보이는 글자는 Astryx 로케일 형식이다          |
+| DateTimeInput         | Astryx `DateTimeInput`의 날짜·시간 두 칸이다. 값은 react-admin과 같이 시간대 없는 지역 `YYYY-MM-DDTHH:mm`이다. 계약의 ISO는 화면에서 `parse`로 바꾼다(D13)                              |
+| TimeInput             | Astryx `TimeInput`이다. 보이는 값은 `HH:mm`이고 기본 `parse`는 react-admin과 같이 오늘 날짜의 그 시각 `Date`다. ko는 12시간제로 보인다                                                  |
+| RadioButtonGroupInput | Astryx `RadioList`이고 `row`(기본 true)면 `orientation="horizontal"`이다. react-admin은 고른 값을 문자열로 내지만 여기서는 원래 선택지 값이다. 대기 중에는 `Labeled`+`LinearProgress`다 |
+| CheckboxGroupInput    | Astryx `CheckboxList`다. `row`·`labelPlacement`가 없고 `options`는 Astryx `CheckboxListProps`다                                                                                         |
+| SelectArrayInput      | MUI multiple Select·Chip 대신 Astryx `MultiSelector triggerDisplay="badges"`다. `optionText` 요소는 그리지 않는다                                                                       |
+| TextArrayInput        | MUI freeSolo Autocomplete 대신 Astryx `Tokenizer`다. 입력한 글자를 선택지 하나로 제안하고 고르면 토큰이 된다. blur로 확정하는 `autoSelect`는 없다                                       |
+| InputHelperText       | 오류는 `FieldStatus`, 글자는 `Text type="supporting"`이다. 빈 helperText는 폭 없는 공백 대신 아무것도 그리지 않는다                                                                     |
+| LoadingInput          | 꺼진 입력과 스피너 대신 라벨과 `timeout`(기본 1000ms) 뒤의 입력 칸 높이 `Skeleton`이다. `fullWidth`·`margin`·`size`·`variant`가 없다                                                    |
+| ResettableTextField   | Astryx TextInput의 `hasClear`다. 값이 있을 때만 보이고 `clearAlwaysVisible`이 없다. `onChange`는 이벤트가 아니라 문자열을 받는다                                                        |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
