@@ -1,0 +1,142 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { admin, expect, login, test, translator } from "./fixtures";
+
+type Owner = Awaited<ReturnType<typeof admin>>["owner"];
+
+async function post(owner: Owner, title: string, status: "draft" | "published" = "draft") {
+  const result = await owner.client.POST("/posts", {
+    body: { data: { type: "posts", attributes: { title, body: "골든 본문", status } } },
+  });
+  expect(result.response.status).toBe(201);
+  return result.data!.data;
+}
+
+async function status(owner: Owner, id: string) {
+  return owner.client
+    .GET("/posts/{id}", { params: { path: { id } } })
+    .then(({ response }) => response.status)
+    .catch((error: { status: number }) => error.status);
+}
+
+const rows = (page: Page, prefix: string) => page.getByRole("row").filter({ hasText: prefix });
+
+test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
+  const prefix = `목록-${randomUUID()}`;
+  for (let index = 0; index <= 10; index++)
+    await post(
+      owner,
+      `${prefix}-${String(index).padStart(2, "0")}`,
+      index === 5 ? "published" : "draft",
+    );
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+
+  await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
+  await expect(rows(page, prefix)).toHaveCount(10);
+  await page.getByRole("button", { name: "다음 페이지로 이동" }).click();
+  await expect(rows(page, prefix)).toHaveCount(1);
+
+  const sorted = page.waitForRequest(
+    (item) => item.url().includes("filter%5Bq%5D") && item.url().includes("sort=title"),
+  );
+  const title = page.getByRole("button", { name: t("resources.posts.fields.title"), exact: true });
+  await title.click();
+  await sorted;
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-00`);
+  await title.click();
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-10`);
+
+  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: t("resources.posts.fields.status"), exact: true })
+    .click();
+  await page.getByRole("combobox", { name: t("resources.posts.fields.status") }).click();
+  await page
+    .getByRole("option", { name: t("resources.posts.status.published"), exact: true })
+    .click();
+  await expect(rows(page, prefix)).toHaveCount(1);
+  await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
+});
+
+test("글을 만들면 편집 화면으로 가고 목록에 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request);
+  const title = `생성-${randomUUID()}`;
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.getByRole("link", { name: t("ra.action.create"), exact: true }).click();
+  await expect(page).toHaveURL("/posts/create");
+  await page.getByRole("textbox", { name: t("resources.posts.fields.title") }).fill(title);
+  await page.getByRole("textbox", { name: t("resources.posts.fields.body") }).fill("새 본문");
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("textbox", { name: t("resources.posts.fields.title") })).toHaveValue(
+    title,
+  );
+  await page.getByRole("link", { name: t("resources.posts.name"), exact: true }).click();
+  await expect(rows(page, title)).toContainText(t("resources.posts.status.draft"));
+});
+
+test("글을 고치면 목록에 바뀐 제목이 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
+  const record = await post(owner, `수정-${randomUUID()}`);
+  const title = `고침-${randomUUID()}`;
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}`);
+  const input = page.getByRole("textbox", { name: t("resources.posts.fields.title") });
+  await expect(input).toHaveValue(record.attributes.title);
+  await input.fill(title);
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL("/posts");
+  await expect(rows(page, title)).toHaveCount(1);
+  await expect(rows(page, record.attributes.title)).toHaveCount(0);
+});
+
+test("상세 화면은 작성자 이름과 상태 이름을 보여 준다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner, userId } = await admin(request);
+  const name = `작성자-${randomUUID()}`;
+  await owner.client.PATCH("/me", {
+    body: { data: { type: "users", id: userId, attributes: { name } } },
+  });
+  const record = await post(owner, `상세-${randomUUID()}`, "published");
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}/show`);
+  const main = page.getByRole("main");
+  await expect(main.getByText(record.attributes.title, { exact: true })).toBeVisible();
+  await expect(main.getByText(name, { exact: true })).toBeVisible();
+  await expect(
+    main.getByText(t("resources.posts.status.published"), { exact: true }),
+  ).toBeVisible();
+});
+
+test("삭제는 실행 취소하면 남고, 알림이 끝나면 API에서 사라진다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
+  const record = await post(owner, `삭제-${randomUUID()}`);
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}`);
+  const remove = page.getByRole("button", { name: t("ra.action.delete"), exact: true });
+  const undo = page.getByRole("button", { name: t("ra.action.undo"), exact: true });
+
+  await remove.click();
+  await expect(page).toHaveURL("/posts");
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(rows(page, record.attributes.title)).toHaveCount(1);
+  expect(await status(owner, record.id)).toBe(200);
+
+  await page.goto(`/posts/${record.id}`);
+  await remove.click();
+  await expect(page).toHaveURL("/posts");
+  await expect(undo).toBeVisible();
+  await expect(undo).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(() => status(owner, record.id)).toBe(404);
+});

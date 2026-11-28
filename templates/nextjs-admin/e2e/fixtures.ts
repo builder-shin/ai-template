@@ -10,7 +10,7 @@ export { test, expect };
 export const sessionCookieName = appSessionCookieName("production");
 
 /** Node의 테스트 worker에서만 server-only 표식을 비운다. 앱 빌드는 경계를 유지한다. */
-async function fixtures() {
+async function withTestHooks<T>(load: () => Promise<T>) {
   const hook = registerHooks({
     resolve(specifier, context, next) {
       if (specifier === "server-only")
@@ -26,10 +26,19 @@ async function fixtures() {
     },
   });
   try {
-    return await import("../scripts/test/admin-fixture");
+    return await load();
   } finally {
     hook.deregister();
   }
+}
+const fixtures = () => withTestHooks(() => import("../scripts/test/admin-fixture"));
+
+/** 화면 문구는 앱의 i18nProvider 카탈로그에서 읽는다(기본 ko). */
+export async function translator(locale: "ko" | "en" = "ko") {
+  const { createI18nProvider } = await withTestHooks(() => import("../src/providers/i18n"));
+  const provider = createI18nProvider();
+  await provider.changeLocale(locale);
+  return provider.translate;
 }
 
 function accountOptions(request: APIRequestContext) {
@@ -59,10 +68,22 @@ export async function member(request: APIRequestContext, locale: "ko" | "en" = "
 export async function admin(
   request: APIRequestContext,
   locale: "ko" | "en" = "ko",
-  permissions: readonly PermissionCode[] = ["admin:access", "posts:manage", "users:read"],
+  permissions: readonly PermissionCode[] = [
+    "admin:access",
+    "posts:create",
+    "posts:manage",
+    "users:read",
+  ],
 ) {
   const { origin, options } = accountOptions(request);
   return (await fixtures()).partialAdminFixture(origin, locale, permissions, options);
+}
+export async function login(page: Page, account: { email: string; password: string }) {
+  const t = await translator();
+  await page.goto("/login");
+  await page.getByRole("textbox", { name: t("ra.auth.username") }).fill(account.email);
+  await page.getByRole("textbox", { name: t("ra.auth.password") }).fill(account.password);
+  await page.getByRole("button", { name: t("ra.auth.sign_in"), exact: true }).click();
 }
 export function realtime(page: Page) {
   let connected = false;

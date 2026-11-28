@@ -3,7 +3,7 @@
 - 기본은 실제 목이며 외부 FastAPI에도 같은 18개를 실행한다. headless Chromium을 쓴다. 역할·접근 가능한 이름으로 요소를 찾는다.
 - admin은 운영 빌드·포트 3101, 목은 4111이다. `test:e2e`가 시작한 서버만 종료한다. 기존 서버는 재사용하지 않는다.
 - API Origin은 대상 환경의 API_BASE_URL에서 읽는다. `API_BASE_URL`: `<Origin>/api/v1` 형식이어야 한다. 가입과 메일 인증은 API로 준비하고 대상 어댑터의 mailLink(email, "verification")로 링크를 읽는다. 목은 테스트 메일 통로, FastAPI는 Mailpit을 쓴다. FastAPI의 FRONTEND_URL은 admin E2E Origin(http://localhost:3101)이어야 한다. 일반 회원은 관리 로그인에서 거절되며 쿠키·새 세션이 남지 않아야 한다.
-- 일부 권한 관리자는 시드 관리자가 API로 역할을 만들어 부여한다. `admin()`의 기본 권한은 `admin:access`·`posts:manage`·`users:read`이며 인자로 바꿀 수 있다. 권한 회수 검사는 로그인한 실제 연결을 확인하고 `me.updated` 뒤 `/forbidden`을 확인한다.
+- 일부 권한 관리자는 시드 관리자가 API로 역할을 만들어 부여한다. `admin()`의 기본 권한은 `admin:access`·`posts:create`·`posts:manage`·`users:read`이며 인자로 바꿀 수 있다. 권한 회수 검사는 로그인한 실제 연결을 확인하고 `me.updated` 뒤 `/forbidden`을 확인한다.
 - 새 계정과 브라우저 컨텍스트를 시나리오마다 쓴다. 시드 관리자는 API 역할 준비만 맡으며 브라우저에 로그인하지 않는다. 목은 기본 시드 계정, FastAPI는 필수 E2E_SEED_ADMIN_EMAIL·E2E_SEED_ADMIN_PASSWORD를 쓴다. 값이 없거나 비면 기동 전에 변수 이름만 알리고 실패한다.
 - 로그아웃 클릭 뒤 현재 언어의 로그인 URL 도착을 확인하고 다음 로그인이나 이동을 시작한다.
 - 감사 로그는 시드의 API 역할 생성 뒤 role.created와 오늘의 시작·종료 날짜로 거르고 상세의 역할 이름 메타데이터를 확인한다. 오늘은 CI 호스트 시간대와 무관하게 E2E의 Asia/Seoul로 계산한다. 감사 로그만 읽는 계정은 행위자 필터의 비활성과 대상 상세 링크 없는 id를 확인하며 403 안내 문구는 통합 테스트가 검사한다.

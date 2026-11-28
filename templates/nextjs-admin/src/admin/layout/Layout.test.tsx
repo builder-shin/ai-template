@@ -43,8 +43,8 @@ function setup(store: Store = memoryStore()) {
 it("메뉴는 canAccess가 허용한 리소스만 보여 주고 사용자 메뉴에서 로그아웃한다", async () => {
   const { authProvider, user } = setup();
 
-  expect(await screen.findByRole("link", { name: "Posts" })).toBeTruthy();
-  await waitFor(() => expect(screen.queryByRole("link", { name: "Users" })).toBeNull());
+  expect(await screen.findByRole("link", { name: "글" })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("link", { name: "사용자" })).toBeNull());
 
   await user.click(await screen.findByRole("button", { name: "프로필" }));
   await user.click(await screen.findByRole("menuitem", { name: "로그아웃" }));

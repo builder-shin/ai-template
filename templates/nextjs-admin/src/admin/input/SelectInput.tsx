@@ -121,8 +121,9 @@ export function SelectInput(props: SelectInputProps) {
     isLoading: isPending,
     isReadOnly: rest.readOnly ?? false,
     isDisabled: rest.disabled ?? false,
-    placeholder: emptyText ? translate(emptyText, { _: emptyText }) : "",
     containerClassName: ["ra-input", `ra-input-${source}`, className].filter(Boolean).join(" "),
+    // 빈 placeholder면 값 없는 Selector의 너비가 0이 된다. 그때는 Astryx 기본 문구("선택…")를 쓴다.
+    ...(emptyText ? { placeholder: translate(emptyText, { _: emptyText }) } : {}),
     ...(description ? { description } : {}),
     ...(errorStatus ? { status: errorStatus } : {}),
   };
