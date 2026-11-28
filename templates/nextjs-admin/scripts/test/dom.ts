@@ -116,9 +116,12 @@ if (typeof window !== "undefined") {
 // Astryx 필드 상태·토스트는 같은 문구를 body의 공유 알림 영역에 다음 프레임에 옮겨 적고 2초 뒤 지운다.
 // 그 사이 *ByText는 같은 문구를 둘 찾아 기본 대기(1초)를 넘길 때까지 재시도했다(부하 때 시험이 실패).
 // 화면에 보이는 문구만 찾도록 알림 영역을 기본으로 건너뛴다. 알림 자체는 role(alert·status)로 찾는다.
+// 열린 대화 상자 안에서는 dialog 안의 모달 알림 영역에 옮겨 적는다.
 if (typeof window !== "undefined") {
   const { configure } = await import("@testing-library/react");
-  configure({ defaultIgnore: "script, style, [data-astryx-live-region]" });
+  configure({
+    defaultIgnore: "script, style, [data-astryx-live-region], [data-astryx-modal-live-region]",
+  });
 }
 
 export {};

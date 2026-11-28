@@ -37,15 +37,19 @@ it("계산 스타일의 사용자 정의 속성은 선언이 없으면 깊은 �
   }
 });
 
-it("*ByText는 Astryx 공유 알림 영역에 옮겨 적은 같은 문구를 건너뛴다", () => {
-  const field = document.body.appendChild(document.createElement("p"));
-  const region = document.body.appendChild(document.createElement("div"));
-  region.setAttribute("data-astryx-live-region", "assertive");
-  try {
-    field.textContent = region.textContent = "필수 항목";
-    expect(screen.getByText("필수 항목")).toBe(field);
-  } finally {
-    field.remove();
-    region.remove();
-  }
-});
+// 대화 상자 안에서는 Astryx가 dialog 안의 모달 알림 영역에 옮겨 적는다.
+it.each(["data-astryx-live-region", "data-astryx-modal-live-region"])(
+  "*ByText는 Astryx 알림 영역(%s)에 옮겨 적은 같은 문구를 건너뛴다",
+  (attribute) => {
+    const field = document.body.appendChild(document.createElement("p"));
+    const region = document.body.appendChild(document.createElement("div"));
+    region.setAttribute(attribute, "assertive");
+    try {
+      field.textContent = region.textContent = "필수 항목";
+      expect(screen.getByText("필수 항목")).toBe(field);
+    } finally {
+      field.remove();
+      region.remove();
+    }
+  },
+);
