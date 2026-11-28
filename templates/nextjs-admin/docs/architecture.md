@@ -178,8 +178,14 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 값 필드(M2 Task 5)
 
-- `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 `dangerouslySetInnerHTML`을 className에 `"ra-rich-text"`를 둔 `<section>` 밖에서 막는다(D7의 유일한 예외).
-- DOMPurify 기본값 위에 세 가지를 더 막는다. `<style>` 요소는 사용자 `purifyOptions.FORBID_TAGS`와 합쳐 늘 막는다. `url(`·`image(`·`image-set(`이나 CSS 이스케이프(`\`)가 든 `style` 속성은 버린다. 다른 `style`(정렬·색)은 둔다. DOM이 없어 DOMPurify가 원문을 돌려줄 환경(서버 렌더)에서는 아무것도 그리지 않는다.
+- `RichTextField`는 `dompurify`(3.5.0)로 거른 HTML만 `section.ra-rich-text`의 `dangerouslySetInnerHTML`로 그린다. 린트는 원시 HTML 주입(`dangerouslySetInnerHTML` 속성·객체 키·대입, `innerHTML`·`outerHTML`, `insertAdjacentHTML`·`createContextualFragment`·`document.write`)을 화면 코드 전체에서 막는다. 예외는 파일 `src/admin/field/RichTextField.tsx` 하나다(D7).
+- 저장된 HTML은 신뢰하지 않으므로 DOMPurify 기본값과 react-admin보다 더 막는다. 사용자 `purifyOptions`는 그 위에 합치고, `FORBID_TAGS`는 기본 목록에 더해진다.
+  - 요소: `style`(화면 전체 CSS), `form`·`input`·`button`·`select`·`textarea`·`option`·`fieldset`(화면을 덮는 가짜 로그인 폼). 안의 글자는 남는다.
+  - `style` 속성: `url(`·`image(`·`image-set(`, CSS 이스케이프(`\`)·주석(`/*`)이 들면 속성째 버린다. 외부 이미지는 `img`로 허용하므로 CSS로 숨긴 요청·스크립트 URL을 막는 것이다.
+  - `style` 선언: `position`·`z-index`·`inset`(`inset-*` 포함)·`top`·`right`·`bottom`·`left`를 지운다. 정렬·색 같은 선언은 브라우저 CSS 파서가 다시 쓴 형태(`color: red;`)로 남고, 남는 선언이 없으면 속성을 버린다.
+  - 이 style 훅은 `sanitize` 한 번 동안만 DOMPurify 기본 인스턴스에 달고 바로 뗀다. 다른 코드의 DOMPurify 사용과 섞이지 않고 `removeAllHooks()`에도 풀리지 않는다.
+  - 다른 코드가 `DOMPurify.setConfig()`를 부르면 DOMPurify가 호출별 설정을 무시하므로 위 `FORBID_TAGS`도 풀린다. 앱에서 `setConfig()`를 쓰지 않는다.
+  - DOM이 없어 DOMPurify가 원문을 돌려줄 환경(서버 렌더)에서는 아무것도 그리지 않는다. admin은 `ssr: false`다.
 - `EmailField`·`UrlField`·`FileField`는 react-admin처럼 라우터를 거치지 않는 `<a>`다(Astryx `Link as="a"`). `UrlField`·`FileField`는 ra-core `getSafeUrl`로 스크립트 URL을 막는다. 막힌 링크는 href가 없어 Astryx가 링크 모양 버튼으로 그린다.
 
 | 부품           | 다른 점                                                                                                                                               |

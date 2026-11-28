@@ -29,5 +29,5 @@ export default defineConfig(
     },
   },
   appArchitectureConfig(import.meta.dirname),
-  designConfig(),
+  ...designConfig(),
 );

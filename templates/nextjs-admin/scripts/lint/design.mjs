@@ -4,37 +4,60 @@ const PX = "\\b\\d+(\\.\\d+)?px\\b";
 const colorMsg = "색을 직접 쓰지 않는다. Astryx 토큰·컴포넌트 속성으로 지정한다.";
 const pxMsg = "px 값을 직접 쓰지 않는다. Astryx 간격·크기 토큰으로 지정한다.";
 
-/** 화면 코드의 디자인 안티목표를 막는다(§9.4, D11). @returns {import("eslint").Linter.Config} */
+const htmlMsg =
+  "HTML 문자열을 DOM에 넣지 않는다. 저장된 HTML은 DOMPurify를 거치는 <RichTextField>로 보인다.";
+
+// 원시 HTML 주입. JSX 속성·객체 스프레드·createElement props·직접 대입·DOM API를 모두 본다.
+const htmlSyntax = [
+  "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  "Property[key.name='dangerouslySetInnerHTML']",
+  "Property[key.value='dangerouslySetInnerHTML']",
+  "MemberExpression[property.name=/^(dangerouslySetInnerHTML|innerHTML|outerHTML)$/]",
+  "MemberExpression[property.value=/^(dangerouslySetInnerHTML|innerHTML|outerHTML)$/]",
+  "CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment|write|writeln)$/]",
+].map((selector) => ({ selector, message: htmlMsg }));
+
+const designSyntax = [
+  {
+    selector: "JSXOpeningElement[name.name=/^(div|span)$/]",
+    message: "원시 <div>/<span> 대신 Astryx 레이아웃·텍스트 컴포넌트를 쓴다.",
+  },
+  {
+    selector: "JSXAttribute[name.name='style']",
+    message: "style 속성 대신 Astryx 컴포넌트 속성과 토큰을 쓴다.",
+  },
+  { selector: `Literal[value=/${COLOR}/]`, message: colorMsg },
+  { selector: `Literal[value=/${PX}/]`, message: pxMsg },
+  { selector: `TemplateElement[value.raw=/${COLOR}/]`, message: colorMsg },
+  { selector: `TemplateElement[value.raw=/${PX}/]`, message: pxMsg },
+];
+
+/** HTML 주입을 허용하는 유일한 파일(D7). DOMPurify로 거른 값만 넣는다. */
+export const richTextFile = "src/admin/field/RichTextField.tsx";
+
+/** 화면 코드의 디자인 안티목표를 막는다(§9.4, D11). @returns {import("eslint").Linter.Config[]} */
 export function designConfig() {
-  return {
-    files: ["src/admin/**/*.{ts,tsx}", "src/resources/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXOpeningElement[name.name=/^(div|span)$/]",
-          message: "원시 <div>/<span> 대신 Astryx 레이아웃·텍스트 컴포넌트를 쓴다.",
-        },
-        {
-          selector: "JSXAttribute[name.name='style']",
-          message: "style 속성 대신 Astryx 컴포넌트 속성과 토큰을 쓴다.",
-        },
-        {
-          // D7의 유일한 예외: className에 "ra-rich-text"를 둔 <section>(RichTextField)만 HTML을 넣는다.
-          selector:
-            "JSXOpeningElement:not([name.name='section']:has(JSXAttribute[name.name='className'] Literal[value='ra-rich-text'])) > JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: "HTML은 DOMPurify를 거쳐 section.ra-rich-text(RichTextField)로만 그린다.",
-        },
-        { selector: `Literal[value=/${COLOR}/]`, message: colorMsg },
-        { selector: `Literal[value=/${PX}/]`, message: pxMsg },
-        { selector: `TemplateElement[value.raw=/${COLOR}/]`, message: colorMsg },
-        { selector: `TemplateElement[value.raw=/${PX}/]`, message: pxMsg },
-      ],
-      "no-restricted-imports": [
-        "error",
-        { patterns: [{ group: ["*.css"], message: "CSS는 src/app/globals.css에서만 가져온다." }] },
-      ],
+  const files = ["src/admin/**/*.{ts,tsx}", "src/resources/**/*.{ts,tsx}"];
+  const ignores = ["**/*.test.{ts,tsx}"];
+  return [
+    {
+      files,
+      ignores,
+      rules: {
+        "no-restricted-syntax": ["error", ...designSyntax, ...htmlSyntax],
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [{ group: ["*.css"], message: "CSS는 src/app/globals.css에서만 가져온다." }],
+          },
+        ],
+      },
     },
-  };
+    // 같은 규칙에서 HTML 주입 항목만 뺀다.
+    {
+      files: [richTextFile],
+      ignores,
+      rules: { "no-restricted-syntax": ["error", ...designSyntax] },
+    },
+  ];
 }

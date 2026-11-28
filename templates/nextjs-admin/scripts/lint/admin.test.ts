@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, realpathSync, rmSync } from "nod
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { appArchitectureConfig } from "./app.mjs";
-import { designConfig } from "./design.mjs";
+import { designConfig, richTextFile } from "./design.mjs";
 
 let root: string;
 beforeAll(() => {
@@ -52,7 +52,7 @@ async function lint(path: string, code: string) {
     overrideConfig: [
       { files: ["**/*.{ts,tsx}"], languageOptions: { parser: tseslint.parser } },
       appArchitectureConfig(root),
-      designConfig(),
+      ...designConfig(),
     ],
   });
   return (await eslint.lintText(code, { filePath: join(root, path) })).flatMap((file) =>
@@ -74,22 +74,32 @@ describe("디자인 안티목표", () => {
     expect(await lint("src/admin/x.tsx", code)).toHaveLength(1);
   });
 
-  it.each([
+  const htmlBypasses = [
     "export const a = <p dangerouslySetInnerHTML={{ __html: h }} />;",
-    "export const a = <section dangerouslySetInnerHTML={{ __html: h }} />;",
-    'export const a = <section className="other" dangerouslySetInnerHTML={{ __html: h }} />;',
-    'export const a = <section title="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
-    'export const a = <A className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
-    'export const a = <section dangerouslySetInnerHTML={{ __html: h }}><p className="ra-rich-text" /></section>;',
-  ])("HTML 주입은 section.ra-rich-text 밖에서 막는다: %s", async (code) => {
-    expect(await lint("src/admin/x.tsx", code)).toEqual(["no-restricted-syntax"]);
+    'export const a = <section className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
+    'export const a = <section className={c ? "ra-rich-text" : "x"} dangerouslySetInnerHTML={{ __html: h }} />;',
+    "export const a = <p {...{ dangerouslySetInnerHTML: { __html: h } }} />;",
+    "const x = { dangerouslySetInnerHTML: { __html: h } }; export const a = <p {...x} />;",
+    'const x = { "dangerouslySetInnerHTML": { __html: h } }; export const a = <p {...x} />;',
+    'export const a = createElement("p", { dangerouslySetInnerHTML: { __html: h } });',
+    "export const a = (p: any) => { p.dangerouslySetInnerHTML = { __html: h }; };",
+    'export const a = (p: any) => { p["dangerouslySetInnerHTML"] = { __html: h }; };',
+    "export const a = (e: Element) => { e.innerHTML = h; };",
+    "export const a = (e: Element) => { e.outerHTML = h; };",
+    'export const a = (e: Element) => e.insertAdjacentHTML("beforeend", h);',
+    "export const a = (d: Document) => d.write(h);",
+    "export const a = (r: Range) => r.createContextualFragment(h);",
+  ];
+
+  it.each(htmlBypasses)("HTML 주입은 RichTextField.tsx 밖에서 막는다: %s", async (code) => {
+    expect(await lint("src/admin/field/Other.tsx", code)).toEqual(["no-restricted-syntax"]);
+    expect(await lint("src/resources/posts/x.tsx", code)).toEqual(["no-restricted-syntax"]);
   });
 
-  it.each([
-    'export const a = <section className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',
-    'export const a = <section className={["ra-rich-text", c].join(" ")} dangerouslySetInnerHTML={{ __html: h }} />;',
-  ])("section.ra-rich-text의 HTML 주입은 허용한다: %s", async (code) => {
-    expect(await lint("src/admin/x.tsx", code)).toEqual([]);
+  it("RichTextField.tsx만 HTML 주입을 허용하고 나머지 디자인 규칙은 그대로다", async () => {
+    for (const code of htmlBypasses) expect(await lint(richTextFile, code), code).toEqual([]);
+    expect(await lint(richTextFile, "export const a = <div />;")).toEqual(["no-restricted-syntax"]);
+    expect(await lint(richTextFile, 'import "../x.css";')).toEqual(["no-restricted-imports"]);
   });
 
   it("리소스 화면도 막는다", async () => {
