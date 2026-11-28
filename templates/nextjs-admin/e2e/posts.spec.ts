@@ -68,7 +68,7 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
 
   await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
   await page
-    .getByRole("menuitem", { name: t("resources.posts.fields.status"), exact: true })
+    .getByRole("menuitemcheckbox", { name: t("resources.posts.fields.status"), exact: true })
     .click();
   await page.getByRole("combobox", { name: t("resources.posts.fields.status") }).click();
   await page

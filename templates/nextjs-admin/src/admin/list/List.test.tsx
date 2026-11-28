@@ -103,8 +103,12 @@ it("FilterButton으로 숨은 필터를 보이게 하고 다시 숨긴다", asyn
   await user.click(await screen.findByRole("button", { name: "필터 추가" }));
   const item = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
   expect(item.getAttribute("aria-checked")).toBe("false");
+  const trigger = screen.getByRole("button", { name: "필터 추가" });
+  expect(trigger.getAttribute("aria-expanded")).toBe("true");
   await user.click(item);
   expect(await screen.findByRole("textbox", { name: "제목" })).toBeTruthy();
+  // hasCloseOnSelect: 고르면 메뉴가 닫힌다(체크 항목의 Astryx 기본은 열어 둔다).
+  await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
   await user.click(screen.getByRole("button", { name: "필터 추가" }));
   const checked = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
   expect(checked.getAttribute("aria-checked")).toBe("true");
