@@ -20,6 +20,7 @@ const toolbar = (
   </Toolbar>
 );
 
+// gen:resource: 고칠 곳 — 입력을 선언의 writable·updateOnly 키로, 저장·삭제 방식을 계약에 맞춘다
 export function PostEdit() {
   return (
     // 업로드 실패에도 폼 값과 고른 파일이 남도록 저장 응답을 기다린다(Review Focus 2).

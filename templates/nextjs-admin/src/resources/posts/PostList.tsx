@@ -10,6 +10,7 @@ import {
 } from "@/admin";
 import { statusChoices } from "./choices";
 
+// gen:resource: 고칠 곳 — 필터와 목록 열을 계약 속성·선언의 filters·sort로 바꾼다
 const filters = [
   <SearchInput key="q" source="q" alwaysOn />,
   <SelectInput key="status" source="status" choices={statusChoices} />,

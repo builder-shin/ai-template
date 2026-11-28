@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs";
+import { parse } from "yaml";
+import { describe, expect, it } from "vitest";
+import { postsDeclaration } from "../../src/resources/posts/resource";
+import { usersDeclaration } from "../../src/resources/users/resource";
+import { declarationFromContract, type OpenApi } from "./contract";
+import { GenerateError } from "./names";
+
+const contract = parse(
+  readFileSync(new URL("../../contract/openapi.yaml", import.meta.url), "utf8"),
+) as OpenApi;
+
+describe("계약에서 리소스 선언 만들기", () => {
+  it("posts 계약에서 M1 선언과 같은 정렬·필터·쓰기 필드를 만든다", () => {
+    const posts = declarationFromContract(contract, "posts");
+    expect(posts.sort).toEqual(postsDeclaration.sort);
+    expect(posts.filters).toEqual(postsDeclaration.filters);
+    expect(posts.relationships).toEqual(postsDeclaration.relationships);
+    expect(posts.writable).toEqual(postsDeclaration.writable);
+    expect(posts.filters).toMatchObject({ authorId: "author" });
+    expect(posts.writable).toContain("coverImageId");
+    expect(posts.createOnly).toEqual([]);
+    expect(posts.updateOnly).toEqual([]);
+    expect(posts.routes).toEqual({
+      "/posts": ["GET", "POST"],
+      "/posts/{id}": ["GET", "PATCH", "DELETE"],
+    });
+  });
+
+  it("users 계약에서 createOnly·updateOnly를 나눈다", () => {
+    const users = declarationFromContract(contract, "users");
+    expect(users.writable).toEqual(usersDeclaration.writable);
+    expect(users.createOnly).toEqual(usersDeclaration.createOnly);
+    expect(users.updateOnly).toEqual(usersDeclaration.updateOnly);
+    expect(users.relationships).toEqual(usersDeclaration.relationships);
+  });
+
+  it("x-permission으로 access를 만든다", () => {
+    expect(declarationFromContract(contract, "users").access).toEqual(usersDeclaration.access);
+    const posts = declarationFromContract(contract, "posts");
+    // GET 목록에 x-permission이 없으면 공개 읽기다. 쓰기 동작에 없으면 키를 넣지 않는다(G14).
+    expect(posts.access).toEqual({
+      list: postsDeclaration.access.list,
+      show: postsDeclaration.access.show,
+      export: postsDeclaration.access.export,
+      create: postsDeclaration.access.create,
+    });
+    expect(posts.review).toEqual([
+      expect.stringMatching(/^edit: x-permission이 없다\(PATCH \/api\/v1\/posts\/\{id\}\)/),
+      expect.stringMatching(/^delete: x-permission이 없다\(DELETE \/api\/v1\/posts\/\{id\}\)/),
+    ]);
+  });
+
+  it("BFF가 맡는 경로는 열지 않는다: sessions는 POST 없이 GET과 DELETE만 연다", () => {
+    const sessions = declarationFromContract(contract, "sessions");
+    expect(sessions.routes).toEqual({ "/sessions": ["GET"], "/sessions/{id}": ["DELETE"] });
+    expect(sessions.sort).toEqual(["createdAt", "lastUsedAt"]);
+    expect(sessions.relationships).toEqual({ user: { type: "users" } });
+    expect(sessions.writable).toEqual([]);
+    expect(sessions.createOnly).toEqual([]);
+    expect(Object.keys(sessions.access)).toEqual(["list", "show", "export"]);
+    expect(sessions.review.map((item) => item.split(":")[0])).toEqual([
+      "show",
+      "create",
+      "edit",
+      "delete",
+    ]);
+  });
+
+  it.each(["comments", "me"])("브라우저가 부를 GET 목록이 없으면 거절한다 (%s)", (name) => {
+    expect(() => declarationFromContract(contract, name)).toThrow(GenerateError);
+    expect(() => declarationFromContract(contract, name)).toThrow(`GET /api/v1/${name}`);
+  });
+});

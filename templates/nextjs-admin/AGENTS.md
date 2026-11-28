@@ -14,6 +14,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 | `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                                             |
 | `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글·실시간·사용자·역할·감사 로그·파일 Chromium E2E 19개 |
 | `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                                                     |
+| `pnpm gen:resource <이름>`       | 계약에서 리소스 선언을 만들고 골든 posts 화면·등록·문구를 복사한다                        |
 | `pnpm skills:sync`               | 공식 skill 사본 복원                                                                      |
 | `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                                              |
 | `pnpm build`, `pnpm start`       | 운영 빌드·서버(3001)                                                                      |
@@ -37,7 +38,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 | `contract/`            | 독립 TypeSpec·목·OpenAPI                                                                                                                                     |
 | `scripts/`             | 하네스·생성·린트·테스트 실행기                                                                                                                               |
 | `e2e/`                 | 브라우저 흐름                                                                                                                                                |
-| `.claude/`, `docs/`    | hook·공식 skill·버전 문서·[아키텍처](docs/architecture.md)·레시피                                                                                            |
+| `.claude/`, `docs/`    | hook·공식·작업 skill·버전 문서·[아키텍처](docs/architecture.md)·레시피                                                                                       |
 
 ## 규칙
 
@@ -47,6 +48,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 - 화면(`src/resources/**`)은 `@/admin`만 가져온다. ra-core·Astryx를 직접 가져오지 않는다. 조립은 `src/app/admin-app.tsx`가 한다.
 - `src/admin/**`·`src/resources/**`의 원시 `<div>`·`<span>`·`<section>`, `style`, 가져온 CSS, 하드코딩한 색·px는 린트가 막는다. 원시 `<section>`의 예외는 `RichTextField`의 `section.ra-rich-text`(D7)와 숨긴 탭 패널 `src/admin/core/TabPanel.tsx`(G17) 둘이다. Astryx 컴포넌트 props와 토큰으로 짠다. 화면 코드는 CSS를 가져오지 않는다. Astryx 기본 CSS는 `src/app/globals.css`, 테마·글꼴 CSS는 `src/astryx-themes.ts`가 불러온다.
 - 브라우저가 부를 BFF 경로는 `src/bff/routes.ts`의 `proxyRoutes`에 계약 경로와 메서드를 더해 연다. 허용 목록 밖은 404·405다.
+- 새 리소스는 [리소스 추가](docs/recipes/add-resource.md)대로 계약을 먼저 넓히고 `pnpm gen:resource`로 만든다. 화면층 부품은 [부품 추가](docs/recipes/add-component.md)대로 react-admin과 1:1로 더한다.
 - 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언하고 `src/resources/index.ts`의 `declarations`와 `resources`에 하나씩 더한다. `src/app/admin-app.tsx`가 `resources`를 차례로 `<Resource>`로 붙인다.
 - ra-core·react-admin 문서의 예제는 import만 `@/admin`으로 바꿔 쓴다. react-admin과 다른 점은 [아키텍처](docs/architecture.md#mui와-다른-점)에 있다.
 - `src/lib/api`, `src/lib/session`에는 `import "server-only"`를 둔다. 제품 코드는 테스트 지원을 가져오지 않는다.

@@ -9,6 +9,7 @@ import {
 } from "@/admin";
 import { statusChoices } from "./choices";
 
+// gen:resource: 고칠 곳 — 보이는 필드를 계약 속성과 관계로 바꾼다
 export function PostShow() {
   return (
     <Show>
