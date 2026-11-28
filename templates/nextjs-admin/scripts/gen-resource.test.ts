@@ -110,16 +110,19 @@ describe("계약 기반 리소스 생성", () => {
     // 메시지만 있어도 거절하고 화면을 만들지 않는다.
     const catalog = JSON.parse(before[0]!);
     catalog.resources.sessions = { name: "이미 등록" };
-    writeFileSync(join(project, "messages/ko.json"), JSON.stringify(catalog, null, 2) + "\n");
-    const message = run("sessions", "--singular", "session");
-    expect(message.status).toBe(1);
-    expect(message.stderr).toContain("resources.sessions");
-    expect(existsSync(join(project, "src/resources/sessions"))).toBe(false);
-    writeFileSync(join(project, "messages/ko.json"), before[0]!);
+    try {
+      writeFileSync(join(project, "messages/ko.json"), JSON.stringify(catalog, null, 2) + "\n");
+      const message = run("sessions", "--singular", "session");
+      expect(message.status).toBe(1);
+      expect(message.stderr).toContain("resources.sessions");
+      expect(existsSync(join(project, "src/resources/sessions"))).toBe(false);
+    } finally {
+      writeFileSync(join(project, "messages/ko.json"), before[0]!);
+    }
     expect(snapshot()).toEqual(before);
   });
 
-  it("sessions를 만들면 선언·화면·등록·문구가 생기고 사본의 tsc·eslint·vitest src/resources가 통과한다", () => {
+  it("sessions를 만들면 선언·화면·등록·문구가 생기고 사본의 tsc·eslint·vitest src/resources가 통과한다", async () => {
     const result = run("sessions", "--singular", "session");
     expect(result.status, result.stdout + result.stderr).toBe(0);
     expect(result.stdout).toContain("고칠 곳");
@@ -146,7 +149,16 @@ describe("계약 기반 리소스 생성", () => {
     // BFF가 맡는 POST /sessions(로그인)는 브라우저 프록시에 열지 않는다(G13).
     const routes = file("src/bff/routes.ts");
     expect(routes).toContain('"/sessions": ["GET"],');
-    expect(routes).toContain('"/sessions/{id}": ["DELETE"],');
+    expect(routes).not.toContain('"/sessions/{id}"');
+    const { matchProxyRoute } = await import(
+      pathToFileURL(join(project, "src/bff/routes.ts")).href
+    );
+    expect(matchProxyRoute(["sessions"], "GET")).toEqual({ ok: true, path: "/sessions" });
+    for (const [segments, method] of [
+      [["sessions"], "POST"],
+      [["sessions", "current"], "DELETE"],
+    ] as const)
+      expect(matchProxyRoute(segments, method)).toEqual({ ok: false, status: 404 });
     for (const locale of ["ko", "en"]) {
       const catalog = JSON.parse(file(`messages/${locale}.json`));
       expect(catalog.resources.sessions.name).toEqual(expect.any(String));

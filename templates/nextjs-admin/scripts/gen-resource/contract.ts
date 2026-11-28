@@ -36,7 +36,6 @@ const bffOwned = [
   "POST /email-verification-requests",
   "POST /email-verifications",
 ];
-const methods: Method[] = ["GET", "POST", "PATCH", "DELETE"];
 
 export function declarationFromContract(contract: OpenApi, name: string) {
   const resolve = (schema: Schema | undefined): Schema =>
@@ -116,14 +115,34 @@ export function declarationFromContract(contract: OpenApi, name: string) {
     else if (method === "GET") access[action] = [];
     else if (target)
       review.push(
-        `${action}: x-permission이 없다(${where}). 권한 코드를 정한다. 키가 없으면 canAccess가 거부한다.`,
+        `${action}: x-permission이 없다(${where}). 권한 코드를 정하고 src/bff/routes.ts에 ${method}를 연다. 키가 없으면 canAccess가 거부한다.`,
       );
   }
 
+  // access 키가 있는 동작만 연다(G14). {id}가 BFF의 구체 경로(/sessions/current)에 걸리면 열지 않는다(G13).
   const routes: Record<string, Method[]> = {};
-  for (const path of [collection, item]) {
-    const open = methods.filter((method) => operation(path, method));
-    if (open.length) routes[path] = open;
+  for (const [path, method, actions] of [
+    [collection, "GET", ["list", "export"]],
+    [item, "GET", ["show"]],
+    [collection, "POST", ["create"]],
+    [item, "PATCH", ["edit"]],
+    [item, "DELETE", ["delete"]],
+  ] as const) {
+    if (!operation(path, method) || !actions.some((action) => access[action])) continue;
+    const shadowed = bffOwned.find((owned) => {
+      const [ownedMethod, ownedPath = ""] = owned.split(" ");
+      return (
+        path === item &&
+        (ownedMethod === "*" || ownedMethod === method) &&
+        ownedPath.startsWith(`${collection}/`) &&
+        ownedPath.split("/").length === 3
+      );
+    });
+    if (shadowed)
+      review.push(
+        `${actions[0]}: ${method} /api/v1${path}는 BFF가 맡는 ${shadowed}에도 걸려 열지 않는다. src/bff/routes.ts의 bffOwnedRoutes가 막는지 확인하고 연다.`,
+      );
+    else (routes[path] ??= []).push(method);
   }
   return {
     sort: list["x-jsonapi-sort"] ?? [],

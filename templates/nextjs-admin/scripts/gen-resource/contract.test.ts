@@ -21,10 +21,8 @@ describe("계약에서 리소스 선언 만들기", () => {
     expect(posts.writable).toContain("coverImageId");
     expect(posts.createOnly).toEqual([]);
     expect(posts.updateOnly).toEqual([]);
-    expect(posts.routes).toEqual({
-      "/posts": ["GET", "POST"],
-      "/posts/{id}": ["GET", "PATCH", "DELETE"],
-    });
+    // access 키가 없는 PATCH·DELETE는 프록시에도 열지 않는다(G14).
+    expect(posts.routes).toEqual({ "/posts": ["GET", "POST"], "/posts/{id}": ["GET"] });
   });
 
   it("users 계약에서 createOnly·updateOnly를 나눈다", () => {
@@ -51,9 +49,9 @@ describe("계약에서 리소스 선언 만들기", () => {
     ]);
   });
 
-  it("BFF가 맡는 경로는 열지 않는다: sessions는 POST 없이 GET과 DELETE만 연다", () => {
+  it("BFF가 맡는 경로는 열지 않는다: sessions는 POST 없이 GET 목록만 연다", () => {
     const sessions = declarationFromContract(contract, "sessions");
-    expect(sessions.routes).toEqual({ "/sessions": ["GET"], "/sessions/{id}": ["DELETE"] });
+    expect(sessions.routes).toEqual({ "/sessions": ["GET"] });
     expect(sessions.sort).toEqual(["createdAt", "lastUsedAt"]);
     expect(sessions.relationships).toEqual({ user: { type: "users" } });
     expect(sessions.writable).toEqual([]);
@@ -65,6 +63,17 @@ describe("계약에서 리소스 선언 만들기", () => {
       "edit",
       "delete",
     ]);
+  });
+
+  it("{id} 경로가 BFF가 맡는 구체 경로에 걸리면 열지 않고 review에 올린다", () => {
+    const granted = structuredClone(contract);
+    granted.paths["/api/v1/sessions/{id}"]!.delete!["x-permission"] = "users:manage";
+    const sessions = declarationFromContract(granted, "sessions");
+    expect(sessions.access.delete).toEqual(["users:manage"]);
+    expect(sessions.routes).toEqual({ "/sessions": ["GET"] });
+    expect(sessions.review).toContainEqual(
+      expect.stringMatching(/^delete: .*DELETE \/api\/v1\/sessions\/\{id\}.*\/sessions\/current/),
+    );
   });
 
   it.each(["comments", "me"])("브라우저가 부를 GET 목록이 없으면 거절한다 (%s)", (name) => {

@@ -20,11 +20,16 @@ export const proxyRoutes = {
   "/users/{id}": ["GET", "PATCH", "DELETE"],
 } as const satisfies { readonly [P in keyof ApiPaths]?: readonly Method[] };
 
+/** BFF가 직접 부르는 백엔드 경로(src/bff/session.ts, src/lib/session). 브라우저 프록시로 넘기지 않는다(G13). */
+export const bffOwnedRoutes = ["POST /sessions", "GET /me", "DELETE /sessions/current"] as const;
+const bffOwnedPaths = new Set(bffOwnedRoutes.map((route) => route.split(" ")[1]));
+
 const segmentPattern = /^[A-Za-z0-9][A-Za-z0-9._:~-]*$/;
 
 export function matchProxyRoute(
   segments: readonly string[],
   method: string,
+  routes: { readonly [path: string]: readonly string[] } = proxyRoutes,
 ):
   | { ok: true; path: string }
   | { ok: false; status: 404 }
@@ -32,12 +37,19 @@ export function matchProxyRoute(
   // 점 구간·디코딩된 슬래시·%·빈 구간은 백엔드에서 다른 경로가 될 수 있어 막는다.
   if (!segments.every((segment) => segmentPattern.test(segment) && !segment.includes("..")))
     return { ok: false, status: 404 };
-  for (const [route, methods] of Object.entries(proxyRoutes)) {
+  const path = `/${segments.join("/")}`;
+  for (const [route, methods] of Object.entries(routes)) {
     const parts = route.slice(1).split("/");
     const matches =
       parts.length === segments.length &&
       parts.every((part, index) => part.startsWith("{") || part === segments[index]);
     if (!matches) continue;
+    // {id}로 걸린 BFF 경로(sessions/current)는 모든 메서드를, 그 밖은 BFF가 부르는 메서드를 막는다.
+    if (
+      (bffOwnedPaths.has(path) && route !== path) ||
+      (bffOwnedRoutes as readonly string[]).includes(`${method} ${path}`)
+    )
+      return { ok: false, status: 404 };
     if (!(methods as readonly string[]).includes(method))
       return { ok: false, status: 405, allow: methods.join(", ") };
     return { ok: true, path: `/${segments.map(encodeURIComponent).join("/")}` };

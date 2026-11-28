@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { parse } from "yaml";
 import { expect, it } from "vitest";
-import { matchProxyRoute, proxyRoutes } from "./routes";
+import { bffOwnedRoutes, matchProxyRoute, proxyRoutes } from "./routes";
 
 it("계약 경로와 메서드만 통과시킨다", () => {
   expect(matchProxyRoute(["posts"], "GET")).toEqual({ ok: true, path: "/posts" });
@@ -93,4 +93,40 @@ it("realtime-tickets는 POST만 열린다", () => {
       status: 405,
       allow: "POST",
     });
+});
+
+it("BFF가 직접 부르는 백엔드 경로가 bffOwnedRoutes와 같다", () => {
+  // /bff/session의 세션 처리(src/bff/session.ts)와 세션 갱신·사용자 조회(src/lib/session)의 호출을 모은다.
+  const sources = [
+    "src/bff/session.ts",
+    ...readdirSync("src/lib/session")
+      .filter((file) => file.endsWith(".ts") && !file.includes(".test."))
+      .map((file) => `src/lib/session/${file}`),
+  ].map((path) => readFileSync(path, "utf8"));
+  const called = sources.flatMap((source) =>
+    [...source.matchAll(/\.(GET|POST|PATCH|DELETE)\("(\/[^"]*)"/g)].map(
+      ([, method, path]) => `${method} ${path}`,
+    ),
+  );
+  expect(new Set(called)).toEqual(new Set(bffOwnedRoutes));
+});
+
+it("BFF가 맡는 경로는 {id} 경로에 걸려도 넘기지 않고 404다", () => {
+  const routes = {
+    "/me": ["GET"],
+    "/sessions": ["GET", "POST"],
+    "/sessions/{id}": ["GET", "DELETE"],
+  } as const;
+  for (const method of ["GET", "DELETE"])
+    expect(matchProxyRoute(["sessions", "current"], method, routes)).toEqual({
+      ok: false,
+      status: 404,
+    });
+  expect(matchProxyRoute(["sessions", "s1"], "DELETE", routes)).toEqual({
+    ok: true,
+    path: "/sessions/s1",
+  });
+  expect(matchProxyRoute(["sessions"], "POST", routes)).toEqual({ ok: false, status: 404 });
+  expect(matchProxyRoute(["sessions"], "GET", routes)).toEqual({ ok: true, path: "/sessions" });
+  expect(matchProxyRoute(["me"], "GET", routes)).toEqual({ ok: false, status: 404 });
 });
