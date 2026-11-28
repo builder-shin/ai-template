@@ -13,6 +13,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { TabPanel } from "../core/TabPanel";
 import { Tab, type TabProps } from "./Tab";
 import {
   TabbedShowLayoutTabs,
@@ -87,7 +88,15 @@ export function TabbedShowLayout(props: TabbedShowLayoutProps) {
           <>
             {headers}
             <VStack className="RaTabbedShowLayout-content" paddingBlock={1} paddingInline={2}>
-              {tabsOfLayout[tabValue] ? content(tabsOfLayout[tabValue]) : null}
+              {tabsOfLayout[tabValue] ? (
+                <TabPanel
+                  id={`show-tabpanel-${tabValue}`}
+                  labelledBy={`show-tabheader-${tabValue}`}
+                  selected
+                >
+                  {content(tabsOfLayout[tabValue])}
+                </TabPanel>
+              ) : null}
             </VStack>
           </>
         )}

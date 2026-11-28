@@ -19,6 +19,7 @@ import {
   getTabbedFormTabFullPath,
   type TabbedFormTabsProps,
 } from "./TabbedFormTabs";
+import { TabbedFormSyncContext } from "./tabbedFormSync";
 import { Toolbar } from "./Toolbar";
 
 export interface TabbedFormViewProps {
@@ -69,29 +70,30 @@ export function TabbedFormView(props: TabbedFormViewProps) {
     );
 
   return (
-    <VStack className={["tabbed-form", className].filter(Boolean).join(" ")} gap={2}>
-      {syncWithLocation ? (
-        <Routes>
-          <Route path="/*" element={renderTabHeaders()} />
-        </Routes>
-      ) : (
-        renderTabHeaders()
-      )}
-      {Children.map(children, (tab, index) => {
-        if (!isValidElement(tab)) return null;
-        const tabPath = getTabbedFormTabFullPath(tab as ReactElement<{ path?: string }>, index);
-        const hidden = syncWithLocation
-          ? !matchPath(`${splatPathBase}/${tabPath}`, location.pathname)
-          : tabValue !== index;
-        return cloneElement(tab as ReactElement<Record<string, unknown>>, {
-          intent: "content",
-          resource,
-          hidden,
-          syncWithLocation,
-          value: syncWithLocation ? tabPath : index,
-        });
-      })}
-      {toolbar !== false ? toolbar : null}
-    </VStack>
+    <TabbedFormSyncContext value={syncWithLocation}>
+      <VStack className={["tabbed-form", className].filter(Boolean).join(" ")} gap={2}>
+        {syncWithLocation ? (
+          <Routes>
+            <Route path="/*" element={renderTabHeaders()} />
+          </Routes>
+        ) : (
+          renderTabHeaders()
+        )}
+        {Children.map(children, (tab, index) => {
+          if (!isValidElement(tab)) return null;
+          const tabPath = getTabbedFormTabFullPath(tab as ReactElement<{ path?: string }>, index);
+          const hidden = syncWithLocation
+            ? !matchPath(`${splatPathBase}/${tabPath}`, location.pathname)
+            : tabValue !== index;
+          return cloneElement(tab as ReactElement<Record<string, unknown>>, {
+            intent: "content",
+            resource,
+            hidden,
+            value: syncWithLocation ? tabPath : index,
+          });
+        })}
+        {toolbar !== false ? toolbar : null}
+      </VStack>
+    </TabbedFormSyncContext>
   );
 }

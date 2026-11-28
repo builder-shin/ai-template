@@ -52,7 +52,10 @@ export function Tab({
         value={String(value ?? "")}
         label={tabLabel(translate(label, { _: label }), count)}
         className={["show-tab", className].filter(Boolean).join(" ")}
-        {...(syncWithLocation ? { href } : {})}
+        // 위치와 맞추지 않으면 머리가 role="tablist"라 Astryx Tab이 여는 패널을 알아야 한다.
+        {...(syncWithLocation
+          ? { href }
+          : { id: `show-tabheader-${value}`, panelId: `show-tabpanel-${value}` })}
         {...(icon ? { icon } : {})}
         {...(count != null && !isPrimitive ? { endContent: count } : {})}
       />

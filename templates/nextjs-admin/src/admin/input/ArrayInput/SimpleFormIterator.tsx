@@ -107,11 +107,17 @@ export function SimpleFormIterator(props: SimpleFormIteratorProps) {
         </VStack>
         {!disabled && !(disableAdd && (disableClear || disableRemove)) && (
           <HStack gap={0} className="RaSimpleFormIterator-buttons">
-            {!disableAdd && addButton}
-            <SimpleFormIteratorClearButton
-              disableClear={disableClear}
-              disableRemove={disableRemove}
-            />
+            {!disableAdd && (
+              <HStack gap={0} className="RaSimpleFormIterator-add">
+                {addButton}
+              </HStack>
+            )}
+            <HStack gap={0} className="RaSimpleFormIterator-clear">
+              <SimpleFormIteratorClearButton
+                disableClear={disableClear}
+                disableRemove={disableRemove}
+              />
+            </HStack>
           </HStack>
         )}
       </VStack>

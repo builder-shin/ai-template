@@ -296,6 +296,12 @@ it("LoadingInput은 꺼진 입력 칸을 바로 그리고 timeout 뒤에 진행 
   await waitFor(() => expect(input.getAttribute("aria-busy")).toBe("true"));
 });
 
+it("LoadingInput 요소 라벨은 보이고 꺼진 칸의 접근 이름이 된다", () => {
+  renderAdmin(<LoadingInput label={<strong>Tags</strong>} />);
+  expect(screen.getByText("Tags").tagName).toBe("STRONG");
+  expect(screen.getByRole("textbox", { name: "Tags" }).getAttribute("aria-disabled")).toBe("true");
+});
+
 it("PasswordInput className은 입력과 전환 버튼을 담은 바깥 요소에 붙는다", () => {
   renderForm(<PasswordInput source="password" className="custom" />);
   const root = document.querySelector(".custom");

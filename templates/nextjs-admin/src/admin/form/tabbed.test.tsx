@@ -197,6 +197,33 @@ it("syncWithLocation={false} TabbedShowLayout은 고른 탭만 그리고 URL은 
   await user.click(body);
   expect(await screen.findByText("Body text")).toBeTruthy();
   expect(body.getAttribute("aria-selected")).toBe("true");
+  // Astryx Tab이 tablist 안에서 여는 패널을 안다(없으면 개발 경고를 낸다).
+  const panel = document.getElementById(body.getAttribute("aria-controls") ?? "");
+  expect(panel?.getAttribute("role")).toBe("tabpanel");
+  expect(within(panel!).getByText("Body text")).toBeTruthy();
   expect(screen.queryByText("Hello")).toBeNull();
   expect(where()).toBe("/posts/1/show");
+});
+
+it("TabbedFormView는 react-admin처럼 콘텐츠 탭에 syncWithLocation을 넘기지 않는다", async () => {
+  const seen: Record<string, unknown>[] = [];
+  const Custom = (props: Record<string, unknown>) => {
+    if (props.intent === "content") seen.push(props);
+    return <TabbedForm.Tab label="custom" {...props} />;
+  };
+  const PostEditCustom = () => (
+    <Edit mutationMode="pessimistic">
+      <TabbedForm>
+        <Custom>
+          <TextInput source="title" />
+        </Custom>
+      </TabbedForm>
+    </Edit>
+  );
+  renderPosts({ edit: PostEditCustom }, "/posts/1");
+  await screen.findByDisplayValue("Hello");
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.every((props) => !("syncWithLocation" in props))).toBe(true);
+  // 위치 맞춤은 문맥으로 알아 패널은 그대로 region이다.
+  expect(screen.getAllByRole("region", { hidden: true }).length).toBeGreaterThan(0);
 });

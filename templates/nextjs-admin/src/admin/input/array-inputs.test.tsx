@@ -125,7 +125,17 @@ it("SimpleFormIterator는 react-admin의 RaSimpleFormIterator-* class를 달고 
   renderForm(items({ inline: true, fullWidth: true, getItemLabel: (index) => `#${index + 1}` }), {
     items: [{ name: "a" }],
   });
-  for (const name of ["list", "line", "index", "form", "inline", "action", "buttons"])
+  for (const name of [
+    "list",
+    "line",
+    "index",
+    "form",
+    "inline",
+    "action",
+    "buttons",
+    "add",
+    "clear",
+  ])
     expect(document.querySelector(`.RaSimpleFormIterator-${name}`), name).toBeTruthy();
   expect(document.querySelector(".fullwidth .RaSimpleFormIterator-list")).toBeTruthy();
   // react-admin과 같이 React.memo로 감싼다(긴 배열에서 바뀌지 않은 항목을 다시 그리지 않는다).
