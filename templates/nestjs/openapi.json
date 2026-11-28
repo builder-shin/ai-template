@@ -553,6 +553,13 @@
             "required": false,
             "schema": { "type": "string" },
             "explode": false
+          },
+          {
+            "name": "filter[id]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
           }
         ],
         "responses": {
@@ -634,6 +641,110 @@
         "x-jsonapi-sort": ["id"]
       }
     },
+    "/api/v1/permissions/{id}": {
+      "get": {
+        "operationId": "Permissions_get",
+        "summary": "권한을 조회한다",
+        "tags": ["permissions"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "fields[permissions]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "권한을 조회했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/PermissionDocument" }
+              }
+            }
+          },
+          "400": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "401": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "403": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "404": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "406": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "429": {
+            "description": "요청에 실패했다",
+            "headers": {
+              "Retry-After": {
+                "schema": { "type": "integer", "format": "int32" },
+                "required": true
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "500": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          },
+          "503": {
+            "description": "요청에 실패했다",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/ErrorDocument" }
+              }
+            }
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-permission": "roles:read"
+      }
+    },
     "/api/v1/roles": {
       "get": {
         "operationId": "Roles_list",
@@ -681,6 +792,13 @@
           },
           {
             "name": "filter[q]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
+          },
+          {
+            "name": "filter[id]",
             "in": "query",
             "required": false,
             "schema": { "type": "string" },
@@ -3018,6 +3136,13 @@
             "required": false,
             "schema": { "type": "string", "format": "uuid" },
             "explode": false
+          },
+          {
+            "name": "filter[id]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
           }
         ],
         "responses": {
@@ -3866,6 +3991,13 @@
             "required": false,
             "schema": { "type": "string" },
             "explode": false
+          },
+          {
+            "name": "filter[id]",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "explode": false
           }
         ],
         "responses": {
@@ -4652,6 +4784,7 @@
           "roles:read",
           "roles:manage",
           "audit-logs:read",
+          "files:read",
           "posts:create",
           "posts:manage"
         ]
@@ -4728,6 +4861,13 @@
           "attributes": { "$ref": "#/components/schemas/PermissionAttributes" }
         },
         "required": ["type", "id", "attributes"]
+      },
+      "PermissionDocument": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/PermissionResource" }
+        },
+        "required": ["data"]
       },
       "PermissionCollectionDocument": {
         "type": "object",

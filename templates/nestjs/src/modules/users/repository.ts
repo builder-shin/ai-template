@@ -9,7 +9,7 @@ export type UserRecord = Prisma.UserGetPayload<{ include: { roles: true } }>;
 @Injectable()
 export class UsersRepository {
   async list(tx: Tx, query: ParsedQuery) {
-    const { q, status, role } = query.filter;
+    const { q, status, role, id } = query.filter;
     const where: Prisma.UserWhereInput = {
       ...(typeof q === "string"
         ? {
@@ -21,6 +21,7 @@ export class UsersRepository {
         : {}),
       ...(typeof status === "string" ? { status } : {}),
       ...(typeof role === "string" ? { roles: { some: { roleId: role } } } : {}),
+      ...(Array.isArray(id) ? { id: { in: id as string[] } } : {}),
     };
     const total = await tx.user.count({ where });
     const rows = await tx.user.findMany({

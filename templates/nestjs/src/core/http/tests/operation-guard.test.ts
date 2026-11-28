@@ -112,6 +112,7 @@ it("주체에 roles:read가 없으면 403이다", async () => {
 const ascending = [
   "admin:access",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
   "roles:manage",
@@ -146,13 +147,57 @@ it("권한 목록은 페이지와 희소 필드를 적용하고 전체 개수를
   expect(res.status).toBe(200);
   expect(JSON.parse(res.text) as unknown).toMatchObject({
     data: [
+      { id: "files:read", attributes: { group: "files" } },
       { id: "posts:create", attributes: { group: "posts" } },
-      { id: "posts:manage", attributes: { group: "posts" } },
     ],
-    meta: { page: { number: 2, size: 2, total: 8, totalPages: 4 } },
+    meta: { page: { number: 2, size: 2, total: 9, totalPages: 5 } },
   });
   const data = (JSON.parse(res.text) as { data: { attributes: object }[] }).data;
   expect(Object.keys(data[0]?.attributes ?? {})).toEqual(["group"]);
+});
+it("권한 목록은 filter[id]로 걸러 중복을 없애고 형식이 틀리면 400이다", async () => {
+  const { http } = await fixture();
+  const ok = await http
+    .get("/api/v1/permissions?filter[id]=roles:read,files:read,roles:read,none:x")
+    .set("Authorization", "Bearer reader");
+  expect(ok.status).toBe(200);
+  expect((JSON.parse(ok.text) as { data: { id: string }[] }).data.map((p) => p.id)).toEqual([
+    "files:read",
+    "roles:read",
+  ]);
+  for (const value of [
+    "",
+    "a,,b",
+    Array.from({ length: 101 }, (_, i) => `c${String(i)}`).join(","),
+  ]) {
+    const res = await http
+      .get(`/api/v1/permissions?filter[id]=${value}`)
+      .set("Authorization", "Bearer reader");
+    expect(res.status).toBe(400);
+    expect(errorDocument(res.text).errors[0]).toMatchObject({
+      code: "jsonapi.invalid_query",
+      source: { parameter: "filter[id]" },
+      detail: "Input should be a comma-separated list of 1 to 100 ids",
+    });
+  }
+});
+it("권한 단건은 코드로 조회하고 없으면 404다", async () => {
+  const { http } = await fixture();
+  const ok = await http
+    .get("/api/v1/permissions/files:read?fields[permissions]=group")
+    .set("Authorization", "Bearer reader");
+  expect(ok.status).toBe(200);
+  expect(JSON.parse(ok.text) as unknown).toEqual({
+    data: { type: "permissions", id: "files:read", attributes: { group: "files" } },
+  });
+  const missing = await http
+    .get("/api/v1/permissions/nope:read")
+    .set("Authorization", "Bearer reader");
+  expect(missing.status).toBe(404);
+  expect(errorDocument(missing.text).errors[0]).toMatchObject({
+    code: "resource.not_found",
+    detail: "Permission nope:read does not exist.",
+  });
 });
 it("권한 목록의 허용하지 않은 정렬은 400이다", async () => {
   const { http } = await fixture();
@@ -174,6 +219,7 @@ it("권한 설명은 플랫폼의 영어 문구와 정확히 같다", async () =
     "roles:read": "Read roles and permissions.",
     "roles:manage": "Create, change and delete roles.",
     "audit-logs:read": "Read audit logs.",
+    "files:read": "Read every user's files.",
     "posts:create": "Write posts.",
     "posts:manage": "Manage every post, including drafts.",
   });

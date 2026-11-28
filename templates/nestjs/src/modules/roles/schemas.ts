@@ -18,6 +18,7 @@ export const permissionResourceSchema = registerComponent(
     attributes: permissionAttributesSchema,
   }),
 );
+registerComponent("PermissionDocument", z.object({ data: permissionResourceSchema }));
 export const permissionCollectionDocumentSchema = registerComponent(
   "PermissionCollectionDocument",
   z.object({

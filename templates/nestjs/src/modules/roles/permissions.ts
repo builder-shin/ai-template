@@ -27,6 +27,7 @@ const descriptions: Record<PermissionCode, string> = {
   "roles:read": "Read roles and permissions.",
   "roles:manage": "Create, change and delete roles.",
   "audit-logs:read": "Read audit logs.",
+  "files:read": "Read every user's files.",
   "posts:create": "Write posts.",
   "posts:manage": "Manage every post, including drafts.",
 };

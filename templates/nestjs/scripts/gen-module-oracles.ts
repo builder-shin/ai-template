@@ -8,6 +8,7 @@ const permissionMarkers = [
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 ];

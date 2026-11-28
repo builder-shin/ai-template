@@ -28,6 +28,7 @@ it("실제 DB에서 시드를 두 번 실행해도 역할·관리자·권한이 
       "roles:read",
       "roles:manage",
       "audit-logs:read",
+      "files:read",
       "posts:create",
       "posts:manage",
     ]),

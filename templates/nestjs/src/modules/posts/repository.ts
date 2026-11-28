@@ -23,7 +23,7 @@ export class PostsRepository {
     return tx.post.count({ where: { coverImageId: id } });
   }
   async list(tx: Tx, query: ParsedQuery, viewer: Principal | undefined) {
-    const { author, status, q } = query.filter;
+    const { author, status, q, id } = query.filter;
     const drafts =
       viewer?.permissions.has("posts:manage") || (viewer !== undefined && author === viewer.userId);
     const where: Prisma.PostWhereInput = {
@@ -31,6 +31,7 @@ export class PostsRepository {
         ...(drafts ? [] : [{ status: "published" as const }]),
         ...(typeof status === "string" ? [{ status: status as PostRecord["status"] }] : []),
         ...(typeof author === "string" ? [{ authorId: author }] : []),
+        ...(Array.isArray(id) ? [{ id: { in: id as string[] } }] : []),
         ...(typeof q === "string"
           ? [
               {

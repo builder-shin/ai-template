@@ -83,6 +83,18 @@ export function emailString(): z.ZodString {
 export function uuidString(): z.ZodString {
   return formattedString("uuid", (value) => z.regexes.uuid().test(value));
 }
+export const ID_LIST_PROBLEM = "Input should be a comma-separated list of 1 to 100 ids";
+/** filter[id]: 쉼표로 나눈 id 1~100개. 개수는 중복을 없애기 전에 센다. */
+export function idList(item: z.ZodType<string>) {
+  return z.string().transform((raw, ctx) => {
+    const items = raw.split(",");
+    if (items.length > 100 || !items.every((one) => one && item.safeParse(one).success)) {
+      ctx.issues.push({ code: "custom", message: ID_LIST_PROBLEM, input: raw });
+      return z.NEVER;
+    }
+    return [...new Set(items)];
+  });
+}
 export function dateTimeString(): z.ZodString {
   return formattedString("date-time", (value) => {
     const match =

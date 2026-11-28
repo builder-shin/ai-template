@@ -127,3 +127,23 @@ it("users:manage와 posts:create를 가진 관리자는 회원에게 admin 역�
     ),
   ).toEqual(before);
 });
+it("filter[id]로 사용자·역할·권한 목록을 걸러 낸다", async () => {
+  const f = await adminFixture(),
+    a = await f.addUser("member"),
+    b = await f.addUser("member");
+  const users = await f.get(`users?filter[id]=${a.user.id},${b.user.id},${a.user.id}&sort=email`);
+  expect(users.status).toBe(200);
+  expect(
+    collection(users.text)
+      .data.map((r) => r.id)
+      .sort(),
+  ).toEqual([a.user.id, b.user.id].sort());
+  const role = await f.unit.run((tx) => tx.role.findUniqueOrThrow({ where: { name: "member" } }));
+  const roles = await f.get(`roles?filter[id]=${role.id}`);
+  expect(collection(roles.text).data.map((r) => r.id)).toEqual([role.id]);
+  const perms = await f.get("permissions?filter[id]=files:read,roles:read");
+  expect(collection(perms.text).data.map((r) => r.id)).toEqual(["files:read", "roles:read"]);
+  const bad = await f.get("users?filter[id]=not-a-uuid");
+  expect(bad.status).toBe(400);
+  expect(errorCode(bad.text)).toBe("jsonapi.invalid_query");
+});

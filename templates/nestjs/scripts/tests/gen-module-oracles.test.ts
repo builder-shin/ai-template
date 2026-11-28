@@ -73,7 +73,7 @@ function oracleTests(nested = false) {
         owner.close(outer);
       }
     }
-    expect(baseline.permissions.slice(0, 8)).toEqual(permissions);
+    expect(baseline.permissions.slice(0, permissions.length)).toEqual(permissions);
     expect(baseline.actions.slice(0, anchor)).toEqual(actions);
     expect(
       Object.fromEntries(Object.keys(descriptions).map((key) => [key, baseline.descriptions[key]])),

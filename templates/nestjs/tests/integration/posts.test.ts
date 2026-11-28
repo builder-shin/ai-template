@@ -112,3 +112,24 @@ it("완료한 표지는 발행 동안 공개되고 글 삭제 뒤 객체도 지�
   expect((await fetch(download)).status).toBe(404);
   expect((await f.http.get("/api/v1/files/" + file.id)).status).toBe(404);
 });
+it("filter[id]는 볼 수 없는 남의 초안을 드러내지 않는다", async () => {
+  const f = await adminFixture(),
+    author = await f.addUser("member"),
+    member = await f.addUser("member");
+  const draft = resourceDocument(
+    (
+      await f.post(
+        "posts",
+        { title: "초안", body: "본문", status: "draft" },
+        author.session.attributes.accessToken,
+      )
+    ).text,
+  ).data.id;
+  const asMember = await f.get(`posts?filter[id]=${draft}`, member.session.attributes.accessToken);
+  expect(asMember.status).toBe(200);
+  expect(JSON.parse(asMember.text)).toMatchObject({ data: [], meta: { page: { total: 0 } } });
+  const asAuthor = await f.get(`posts?filter[id]=${draft}`, author.session.attributes.accessToken);
+  expect((JSON.parse(asAuthor.text) as { data: { id: string }[] }).data.map((r) => r.id)).toEqual([
+    draft,
+  ]);
+});

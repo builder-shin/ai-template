@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { z } from "zod";
 import { parseQuery, type QuerySpec } from "../query.js";
+import { idList, uuidString } from "../schemas.js";
 import { toThrowApiError } from "./helpers.js";
 const spec: QuerySpec = {
   filters: { q: z.string(), status: z.enum(["draft", "published"]) },
@@ -91,4 +92,26 @@ it("동일 include와 sparse field는 한 번만 남긴다", () => {
 it("선언하지 않은 쿼리 기능을 받지 않는다", () => {
   for (const query of ["page[size]=10", "fields[posts]=title", "filter[q]=a"])
     toThrowApiError(() => parseQuery(query, {}), 400, "jsonapi.invalid_query");
+});
+it("idList splits unique ids and rejects empty, over 100 and bad uuid", () => {
+  const id = "019a096b-4980-7a52-bf1b-dcfb48964944";
+  const uuids: QuerySpec = { filters: { id: idList(uuidString()) } };
+  expect(parseQuery(`?filter[id]=${id},${id}`, uuids).filter).toEqual({ id: [id] });
+  const bad = (value: string, spec = uuids) => {
+    toThrowApiError(() => parseQuery(`?filter[id]=${value}`, spec), 400, "jsonapi.invalid_query", {
+      parameter: "filter[id]",
+    });
+  };
+  bad("");
+  bad(`${id},`);
+  bad("not-a-uuid");
+  const codes: QuerySpec = { filters: { id: idList(z.string()) } };
+  expect(parseQuery("?filter[id]=a:b,a:b", codes).filter).toEqual({ id: ["a:b"] });
+  bad(Array.from({ length: 101 }, (_, i) => `c${String(i)}`).join(","), codes);
+  expect(
+    parseQuery(
+      `?filter[id]=${Array.from({ length: 100 }, (_, i) => `c${String(i)}`).join(",")}`,
+      codes,
+    ).filter.id,
+  ).toHaveLength(100);
 });

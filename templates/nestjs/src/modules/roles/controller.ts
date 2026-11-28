@@ -2,7 +2,7 @@ import { Controller, Inject, Req, HttpCode } from "@nestjs/common";
 import type { Request } from "express";
 import { Operation, JsonApiRequest } from "../../core/jsonapi/decorators.js";
 import type { ValidatedRequest } from "../../core/jsonapi/validation.js";
-import { listPermissions } from "./operations.js";
+import { listPermissions, getPermission } from "./operations.js";
 import { RolesService } from "./service.js";
 import { RolesAdminService } from "./admin.service.js";
 import { listRoles, getRole, createRole, updateRole, deleteRole } from "./admin.operations.js";
@@ -16,6 +16,10 @@ export class RolesController {
   @Operation(listPermissions)
   permissions(@JsonApiRequest() input: ValidatedRequest<typeof listPermissions>) {
     return this.service.permissions(input.query, input.search);
+  }
+  @Operation(getPermission)
+  permission(@JsonApiRequest() input: ValidatedRequest<typeof getPermission>) {
+    return this.service.permission(input.params.id, input.query);
   }
   @Operation(listRoles)
   list(@JsonApiRequest() input: ValidatedRequest<typeof listRoles>, @Req() req: Request) {

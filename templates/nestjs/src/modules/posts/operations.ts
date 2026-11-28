@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineOperation } from "../../core/jsonapi/operation.js";
-import { uuidString, jsonInteger } from "../../core/jsonapi/schemas.js";
+import { idList, uuidString, jsonInteger } from "../../core/jsonapi/schemas.js";
 import { postCreateDocumentSchema, postUpdateDocumentSchema, postStatusSchema } from "./schemas.js";
 import { POST_PERMISSIONS } from "./permissions.js";
 const failure = { schema: "ErrorDocument", description: "요청에 실패했다" };
@@ -65,7 +65,12 @@ export const listPosts = defineOperation({
   auth: "optional",
   query: {
     ...postReadQuery,
-    filters: { status: postStatusSchema, author: uuidString(), q: z.string() },
+    filters: {
+      status: postStatusSchema,
+      author: uuidString(),
+      q: z.string(),
+      id: idList(uuidString()),
+    },
     sort: ["createdAt", "publishedAt", "title"],
     defaultSort: "-createdAt",
     page: { defaultSize: 20, maxSize: 100 },

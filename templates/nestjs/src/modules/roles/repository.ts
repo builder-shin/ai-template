@@ -25,10 +25,11 @@ export class RolesRepository {
     return tx.role.findMany({ where: { id: { in: [...ids] } } });
   }
   async list(tx: Tx, query: ParsedQuery) {
-    const where: Prisma.RoleWhereInput =
-      typeof query.filter.q === "string"
-        ? { name: { contains: query.filter.q, mode: "insensitive" } }
-        : {};
+    const { q, id } = query.filter;
+    const where: Prisma.RoleWhereInput = {
+      ...(typeof q === "string" ? { name: { contains: q, mode: "insensitive" } } : {}),
+      ...(Array.isArray(id) ? { id: { in: id as string[] } } : {}),
+    };
     const total = await tx.role.count({ where });
     const rows = await tx.role.findMany({
       where,
