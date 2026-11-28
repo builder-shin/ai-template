@@ -7,9 +7,8 @@ import {
   type ShowControllerResult,
 } from "ra-core";
 import type { ReactNode } from "react";
-import { EditButton } from "../button/EditButton";
 import { Title } from "../layout/Title";
-import { TopToolbar } from "../layout/TopToolbar";
+import { ShowActions } from "./ShowActions";
 
 export interface ShowViewProps<RecordType extends RaRecord = RaRecord> {
   actions?: ReactNode | false;
@@ -22,12 +21,7 @@ export interface ShowViewProps<RecordType extends RaRecord = RaRecord> {
   title?: ReactNode;
 }
 
-// react-admin ShowActions: 편집 화면이 있으면 EditButton(권한은 버튼이 본다).
-const defaultActions = (
-  <TopToolbar>
-    <EditButton />
-  </TopToolbar>
-);
+const defaultActions = <ShowActions />;
 
 export function ShowView<RecordType extends RaRecord = RaRecord>({
   actions,

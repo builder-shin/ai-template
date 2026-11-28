@@ -289,6 +289,21 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | ra.tiptap.\*         | ra-language-english에 없어 `src/providers/i18n/ra-tiptap.ts`에 ko·en을 함께 두고 합친다(G6). 영어는 ra 기본값(`_`)과 같다                                                                                                                                                                                              |
 | InPlaceEditor        | 숨긴 원시 제출 `<button>` 대신 입력 칸의 Enter(자식이 처리하지 않은 것)와 바깥 blur에서 폼을 `requestSubmit()`한다. MUI 포털 대신 Astryx `[popover]`로 옮기는 blur를 무시한다. 읽기 상태는 키보드로도 연다(`role="button"`, Enter·Space). lodash `isEqual` 대신 작은 깊은 비교를 쓴다. `sx` 대신 `className`이다       |
 
+### 탭 폼·탭 상세·뷰 액션(M2 Task 12)
+
+- 탭 머리는 Astryx `TabList`·`Tab`이다. `syncWithLocation`(기본 true)이면 탐색 탭이고 각 탭은 `href`(`…/<경로>`, 검색어 유지) 링크다. 고른 탭은 `aria-current`다. 맞추지 않으면 TabbedForm은 `role="tablist"`(`panelId`로 패널과 잇는다), TabbedShowLayout은 버튼 탭이다. MUI `Divider`는 `hasDivider`다.
+- TabbedForm은 react-admin처럼 모든 탭의 입력을 그리고 고르지 않은 탭을 숨긴다. MUI `Stack`의 `display: none`·`aria-hidden` 대신 공용 `TabPanel`(`section role="tabpanel" hidden`, G17)이다. TabbedShowLayout은 react-admin처럼 고른 탭만 그린다.
+
+| 부품                                  | 다른 점                                                                                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FormTab·Tab                           | `label`은 문자열만 받는다(Astryx `Tab label`). `count`가 문자열·숫자면 `label (count)` 글자, 다른 노드면 `endContent`다. `iconPosition`·`sx`·MUI Tab props가 없다             |
+| FormTabHeader                         | 오류 탭은 MUI 빨간 글씨 대신 `error` 클래스와 `endContent`의 `StatusDot`(error, 이름 `ra.message.invalid_form`)이다                                                           |
+| TabbedFormTabs·TabbedShowLayoutTabs   | MUI `Tabs` props(`variant`·`scrollButtons` 등)가 없고 넘치면 Astryx가 가로로 흘린다. `onChange`는 `(event, value)` 대신 Astryx처럼 `(value: string)`이고 순서 값도 문자열이다 |
+| TabbedForm·TabbedFormView             | `component`(CardContent)·`sx`가 없고 `VStack`이다                                                                                                                             |
+| TabbedShowLayout                      | `divider`·`sx`가 없다. `spacing`은 Astryx gap 단계다. 내용 여백은 `paddingBlock 1`·`paddingInline 2`다                                                                        |
+| CreateActions·EditActions·ShowActions | MUI `ToolbarProps` 대신 `className`과 `has*`·`resource`만 받는다. CreateView는 react-admin처럼 기본 actions가 없다                                                            |
+| Toolbar                               | 자식이 없을 때만 SaveButton·DeleteButton을 양 끝에 둔다. 사용자 자식은 react-admin처럼 시작 쪽이다                                                                            |
+
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.

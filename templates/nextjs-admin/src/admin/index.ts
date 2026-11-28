@@ -77,8 +77,27 @@ export { EditView, type EditViewProps } from "./detail/EditView";
 export { Show, type ShowProps } from "./detail/Show";
 export { ShowView, type ShowViewProps } from "./detail/ShowView";
 export { SimpleShowLayout, type SimpleShowLayoutProps } from "./detail/SimpleShowLayout";
+export { CreateActions, type CreateActionsProps } from "./detail/CreateActions";
+export { EditActions, type EditActionsProps } from "./detail/EditActions";
+export { ShowActions, type ShowActionsProps } from "./detail/ShowActions";
+export { Tab, type TabProps } from "./detail/Tab";
+export { TabbedShowLayout, type TabbedShowLayoutProps } from "./detail/TabbedShowLayout";
+export {
+  TabbedShowLayoutTabs,
+  getShowLayoutTabFullPath,
+  type TabbedShowLayoutTabsProps,
+} from "./detail/TabbedShowLayoutTabs";
 export { SimpleForm, type SimpleFormProps } from "./form/SimpleForm";
 export { Toolbar, type ToolbarProps } from "./form/Toolbar";
+export { FormTab, type FormTabProps } from "./form/FormTab";
+export { FormTabHeader, type FormTabHeaderProps } from "./form/FormTabHeader";
+export { TabbedForm, findTabsWithErrors, type TabbedFormProps } from "./form/TabbedForm";
+export {
+  TabbedFormTabs,
+  getTabbedFormTabFullPath,
+  type TabbedFormTabsProps,
+} from "./form/TabbedFormTabs";
+export { TabbedFormView, type TabbedFormViewProps } from "./form/TabbedFormView";
 export {
   DeleteButton,
   DeleteWithConfirmButton,
