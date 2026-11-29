@@ -520,7 +520,7 @@ describe("저장 재시도의 파일 업로드", () => {
   it.each([422, 404])(
     "백엔드가 기억한 업로드 id를 %i로 거절하면 기억을 지워 다시 올린다",
     async (status) => {
-      const { provider, sent } = server([status, 201], [], "/data/relationships/coverImage");
+      const { provider, sent } = server([status, 201], [], "/data/relationships/coverImage/data");
       const data = { title: "t", coverImageId: { rawFile: png() } };
       await expect(provider.create("posts", { data })).rejects.toMatchObject({ status });
       await provider.create("posts", { data });

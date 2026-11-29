@@ -21,6 +21,7 @@ describe("toHttpError", () => {
           { code: "validation.required", source: { pointer: "/data/relationships/roles" } },
           { code: "validation.invalid", source: { pointer: "/data/relationships/author" } },
           { code: "validation.invalid", source: { pointer: "/data/relationships/unknown" } },
+          { code: "resource.not_found", source: { pointer: "/data/relationships/editor/data" } },
         ],
       },
       translate,
@@ -30,6 +31,7 @@ describe("toHttpError", () => {
       roleIds: "t:errors.validation.required",
       authorId: "t:errors.validation.invalid",
       unknownId: "t:errors.validation.invalid",
+      editorId: "t:errors.resource.not_found",
     });
   });
 

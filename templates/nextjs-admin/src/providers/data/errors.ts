@@ -35,7 +35,8 @@ export function toHttpError(
   for (const error of list) {
     const pointer = typeof error.source?.pointer === "string" ? error.source.pointer : "";
     const attribute = /^\/data\/attributes\/([^/]+)$/.exec(pointer)?.[1];
-    const relation = /^\/data\/relationships\/([^/]+)$/.exec(pointer)?.[1];
+    // 없는 대상 404는 식별자(`/data/relationships/<이름>/data/...`)를 가리키므로 관계 이름까지만 본다.
+    const relation = /^\/data\/relationships\/([^/]+)(?:\/|$)/.exec(pointer)?.[1];
     const key = attribute
       ? attribute
       : relation
