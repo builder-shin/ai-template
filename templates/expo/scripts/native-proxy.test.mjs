@@ -41,6 +41,7 @@ test("native proxy preserves API bytes and headers and holds only the armed refr
         .status,
       401,
     );
+    assert.equal(proxy.accountReadAt(), 0, "the armed 401 is not an account read");
     let finished = false;
     const refresh = fetch(`${proxy.origin}/api/v1/sessions`, {
       method: "POST",
@@ -55,6 +56,12 @@ test("native proxy preserves API bytes and headers and holds only the armed refr
     proxy.releaseRefresh();
     assert.equal(JSON.parse((await refresh).body).data.attributes.grantType, "refreshToken");
     assert.equal((await fetch(`${proxy.origin}/api/v1/me`)).status, 200);
+    assert.equal(proxy.accountReadAt(), 0, "anonymous reads do not refresh the app cache");
+    const before = Date.now();
+    await fetch(`${proxy.origin}/api/v1/me`, { headers: { Authorization: "Bearer fixture" } }).then(
+      (response) => response.arrayBuffer(),
+    );
+    assert.ok(proxy.accountReadAt() >= before);
   } finally {
     await proxy?.stop();
     await new Promise((resolve) => upstream.close(resolve));

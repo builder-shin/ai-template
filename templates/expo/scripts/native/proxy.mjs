@@ -28,6 +28,7 @@ export async function startNativeProxy({ upstream, port, intercept, observe, obs
   let armed = false,
     count = 0,
     storageFallbacks = 0,
+    accountRead = 0,
     held,
     reached;
   const sockets = new Set(),
@@ -81,6 +82,8 @@ export async function startNativeProxy({ upstream, port, intercept, observe, obs
         forward.once("close", () => pending.delete(forward));
         forward.end(body);
       });
+      if (req.method === "GET" && path === "/api/v1/me" && req.headers.authorization)
+        accountRead = Date.now();
       // Never pass query strings, credentials, headers or response bodies to diagnostics.
       if (path.startsWith("/api/v1/"))
         observe?.({ method: req.method, path, status: response.statusCode });
@@ -139,6 +142,7 @@ export async function startNativeProxy({ upstream, port, intercept, observe, obs
   return {
     origin: `http://127.0.0.1:${server.address().port}`,
     storageFallbackCount: () => storageFallbacks,
+    accountReadAt: () => accountRead,
     armRefresh() {
       if (held) throw new Error("A refresh fixture is already active.");
       count = 0;
