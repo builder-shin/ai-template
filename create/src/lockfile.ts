@@ -141,9 +141,8 @@ export function verifyAppResolutions(
       )
         expected = frontend;
       // 프론트 snapshot의 optional은 합칠 때 다시 정하므로 비교하지 않는다.
-      const comparable = (entry: unknown) => (app === "api" ? entry : withoutOptional(entry));
-      if (!isDeepStrictEqual(comparable(expected), comparable(after.snapshots[key])))
-        resolutionFailure(app, `snapshots.${key}`);
+      const same = app === "api" ? isDeepStrictEqual : sameSnapshot;
+      if (!same(expected, after.snapshots[key])) resolutionFailure(app, `snapshots.${key}`);
     }
   }
 }
@@ -278,6 +277,9 @@ function withoutOptional(snapshot: unknown): unknown {
   if (!snapshot || typeof snapshot !== "object") return snapshot;
   return Object.fromEntries(Object.entries(snapshot).filter(([key]) => key !== "optional"));
 }
+/** snapshot 비교의 한 곳. `optional`만 다른 두 snapshot은 같은 해석이다(프론트 병합·검증과 mobile 계약 검사가 함께 쓴다). */
+const sameSnapshot = (a: unknown, b: unknown) =>
+  isDeepStrictEqual(withoutOptional(a), withoutOptional(b));
 const isOptional = (snapshot: unknown) => (snapshot as { optional?: unknown }).optional === true;
 
 export interface FrontendLock {
@@ -326,10 +328,8 @@ export function mergeFrontendLocks(sources: readonly FrontendLock[]): string {
       initial[section] = existing;
       for (const [key, value] of Object.entries(entries ?? {})) {
         if (Object.hasOwn(existing, key)) {
-          const comparable = (entry: unknown) =>
-            section === "snapshots" ? withoutOptional(entry) : entry;
-          if (!isDeepStrictEqual(comparable(existing[key]), comparable(value)))
-            fail(`${section}.${key}`);
+          const same = section === "snapshots" ? sameSnapshot : isDeepStrictEqual;
+          if (!same(existing[key], value)) fail(`${section}.${key}`);
           // 한 프론트라도 필수로 쓰면 합친 snapshot도 필수다.
           if (section === "snapshots" && isOptional(existing[key]) && !isOptional(value)) {
             existing[key] = withoutOptional(existing[key]);
@@ -370,9 +370,8 @@ export function verifyFrontendResolutions(original: string, combined: string, ap
         section === "packages"
           ? (after[section]?.[key] as Record<string, unknown> | undefined)?.resolution
           : after[section]?.[key];
-      const comparable = (entry: unknown) =>
-        section === "snapshots" ? withoutOptional(entry) : entry;
-      if (!isDeepStrictEqual(comparable(resolved), comparable(actual)))
+      const same = section === "snapshots" ? sameSnapshot : isDeepStrictEqual;
+      if (!same(resolved, actual))
         throw new CreateError(
           `${app}: ${key}: 해석 결과가 바뀌었다`,
           "프론트 잠금 파일의 의존성 해석을 보존한다.",

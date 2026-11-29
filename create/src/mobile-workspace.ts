@@ -65,6 +65,7 @@ export function verifyMobileContract(root: string, source: string): void {
     docs = parseAllDocuments(expected),
     { doc, start } = lastDocument(docs);
   doc.deleteIn(["importers", "."]);
+  // verifyFrontendResolutions가 snapshot의 optional 표시를 비교하지 않으므로 이 검사도 같은 규칙을 따른다.
   verifyFrontendResolutions(
     expected.slice(0, start) + doc.toString({ lineWidth: 0 }),
     readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
