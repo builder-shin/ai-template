@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { admin, expect, login, test, translator } from "./fixtures";
 import { observeRealtime } from "./realtime";
 
@@ -35,8 +35,12 @@ test("역할의 권한을 빼면 화면 이동 없이 만들기 버튼이 사라
   expect(page.url()).toBe(url);
 });
 
-async function signedIn(page: Page, permissions: Parameters<typeof admin>[2]) {
-  const fixture = await admin(page.request, "ko", permissions);
+async function signedIn(
+  page: Page,
+  request: APIRequestContext,
+  permissions: Parameters<typeof admin>[2],
+) {
+  const fixture = await admin(request, "ko", permissions);
   const realtime = observeRealtime(page);
   await login(page, fixture.account);
   await expect(page).toHaveURL("/posts");
@@ -44,8 +48,11 @@ async function signedIn(page: Page, permissions: Parameters<typeof admin>[2]) {
   return { ...fixture, realtime };
 }
 
-test("비활성화된 계정의 열린 화면은 로그인으로 간다", async ({ page }) => {
-  const { seed, userId, realtime } = await signedIn(page, ["admin:access", "posts:manage"]);
+test("비활성화된 계정의 열린 화면은 로그인으로 간다", async ({ page, request }) => {
+  const { seed, userId, realtime } = await signedIn(page, request, [
+    "admin:access",
+    "posts:manage",
+  ]);
   const { response } = await seed.client.PATCH("/users/{id}", {
     params: { path: { id: userId } },
     body: { data: { type: "users", id: userId, attributes: { status: "deactivated" } } },
@@ -55,8 +62,11 @@ test("비활성화된 계정의 열린 화면은 로그인으로 간다", async 
   await expect(page).toHaveURL("/login");
 });
 
-test("admin:access를 빼면 열린 화면이 로그인으로 간다", async ({ page }) => {
-  const { seed, roleId, realtime } = await signedIn(page, ["admin:access", "posts:manage"]);
+test("admin:access를 빼면 열린 화면이 로그인으로 간다", async ({ page, request }) => {
+  const { seed, roleId, realtime } = await signedIn(page, request, [
+    "admin:access",
+    "posts:manage",
+  ]);
   const { response } = await seed.client.PATCH("/roles/{id}", {
     params: { path: { id: roleId } },
     body: { data: { type: "roles", id: roleId, attributes: { permissions: ["posts:manage"] } } },
