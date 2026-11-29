@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createApiClient } from "../../src/client.ts";
 import { codes, newUser, signInAdmin, target } from "./support.ts";
 
 /** 계약의 PermissionCode 목록(코드 순). */
@@ -52,6 +53,25 @@ describe(`권한 (${target.name})`, () => {
       params: { path: { id: "files:read" } },
     });
     expect(denied.response.status).toBe(403);
+  });
+
+  it("id의 콜론을 %3A로 보내도 같은 권한을 준다", async () => {
+    const manager = await signInAdmin();
+    const sent: string[] = [];
+    const client = createApiClient({
+      baseUrl: target.baseUrl,
+      accessToken: manager.accessToken,
+      fetch: (request) => {
+        sent.push(new URL(request.url).pathname);
+        return fetch(request);
+      },
+    });
+    const one = await client.GET("/api/v1/permissions/{id}", {
+      params: { path: { id: "files:read" } },
+    });
+    expect(sent).toEqual(["/api/v1/permissions/files%3Aread"]);
+    expect(one.response.status).toBe(200);
+    expect(one.data?.data.id).toBe("files:read");
   });
 
   it("roles:read가 없으면 권한 목록을 보지 못한다", async () => {

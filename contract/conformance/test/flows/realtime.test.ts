@@ -154,7 +154,8 @@ describe(`실시간 (${target.name})`, () => {
     }
   });
 
-  it("로그아웃한 세션의 연결은 서버가 끊고, 같은 사용자의 다른 세션 연결은 남는다", async () => {
+  // 끊긴 뒤에는 이벤트가 오지 않으므로, 끊긴 뒤 next가 찾은 이벤트는 끊기 전에 온 것이다.
+  it("로그아웃하면 session.revoked를 보낸 뒤 서버가 연결을 끊고, 같은 사용자의 다른 세션 연결은 남는다", async () => {
     const leaving = await newUser();
     const staying = await signIn(leaving);
     const gone = await RealtimeClient.connect({ ticket: await ticketFor(leaving) });
@@ -162,6 +163,7 @@ describe(`실시간 (${target.name})`, () => {
     try {
       expect((await leaving.api.DELETE("/api/v1/sessions/current")).response.status).toBe(204);
       await gone.closedByServer();
+      expect(await gone.next("session.revoked")).toEqual({ meta: { reason: "logout" } });
       expect(await kept.staysConnected()).toBe(true);
     } finally {
       try {
@@ -169,6 +171,24 @@ describe(`실시간 (${target.name})`, () => {
       } finally {
         kept.close();
       }
+    }
+  });
+
+  it("계정을 비활성화하면 account_deactivated를 보낸 뒤 서버가 연결을 끊는다", async () => {
+    const [manager, user] = await Promise.all([signInAdmin(), newUser()]);
+    const socket = await RealtimeClient.connect({ ticket: await ticketFor(user) });
+    try {
+      const deactivated = await manager.api.PATCH("/api/v1/users/{id}", {
+        params: { path: { id: user.userId } },
+        body: { data: { type: "users", id: user.userId, attributes: { status: "deactivated" } } },
+      });
+      expect(deactivated.response.status).toBe(200);
+      await socket.closedByServer();
+      expect(await socket.next("session.revoked")).toEqual({
+        meta: { reason: "account_deactivated" },
+      });
+    } finally {
+      socket.close();
     }
   });
 

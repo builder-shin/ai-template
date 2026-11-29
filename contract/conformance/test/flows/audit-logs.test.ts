@@ -62,6 +62,19 @@ describe(`감사 로그 (${target.name})`, () => {
     expect(data?.meta.page.total).toBe(0);
   });
 
+  it("밀리초가 0인 ISO 시각(.000Z)도 기간 필터로 받는다", async () => {
+    const manager = await signInAdmin();
+    const from = await manager.api.GET("/api/v1/audit-logs", {
+      params: { query: { "filter[createdFrom]": "2000-01-01T00:00:00.000Z" } },
+    });
+    expect(from.response.status).toBe(200);
+    const to = await manager.api.GET("/api/v1/audit-logs", {
+      params: { query: { "filter[createdTo]": "2000-01-01T00:00:00.000Z" } },
+    });
+    expect(to.response.status).toBe(200);
+    expect(to.data?.meta.page.total).toBe(0);
+  });
+
   it("audit-logs:read가 없으면 감사 로그를 보지 못한다", async () => {
     const user = await newUser();
     const { error, response } = await user.api.GET("/api/v1/audit-logs");
