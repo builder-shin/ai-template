@@ -124,3 +124,61 @@ it.each([
     kind === "API 그래프 누락" || kind === "프론트 그래프 누락" ? /그래프/ : /해석/,
   );
 });
+
+// 실제 잠금과 무관한 합성 입력이다. 같은 snapshot의 optional은 모든 프론트가 optional일 때만 남는다.
+it.each([
+  { web: true, admin: false, merged: undefined },
+  { web: false, admin: true, merged: undefined },
+  { web: true, admin: true, merged: true },
+])("두 프론트의 optional %j은 합친 잠금과 API 검증이 같은 규칙으로 본다", (spec) => {
+  const common = {
+    packages: { "shared@1.0.0": { resolution: { integrity: "shared" } } },
+    snapshots: { "shared@1.0.0": {} },
+  };
+  const front = (optional: boolean) => {
+    const lock = dependency(
+      lockText({
+        ...common,
+        importers: {
+          ".": {
+            [optional ? "optionalDependencies" : "dependencies"]: {
+              shared: { specifier: "1.0.0", version: "1.0.0" },
+            },
+          },
+        },
+      }),
+    );
+    if (optional) requiredFixture(lock.snapshots["shared@1.0.0"]).optional = true;
+    return lockText(lock);
+  };
+  const web = front(spec.web),
+    admin = front(spec.admin);
+  const api = dependency(
+    lockText({
+      ...common,
+      importers: {
+        ".": { optionalDependencies: { shared: { specifier: "1.0.0", version: "1.0.0" } } },
+      },
+    }),
+  );
+  requiredFixture(api.snapshots["shared@1.0.0"]).optional = true;
+  const apiText = lockText(api);
+  const resolved = mergeFrontendLocks([
+    { app: "web", source: web },
+    { app: "admin", source: admin },
+  ]);
+  expect(dependency(resolved).snapshots["shared@1.0.0"]?.optional).toBe(spec.merged);
+  const merged = mergeApiLock(resolved, apiText, { typescriptPin: "6.0.3" });
+  expect(dependency(merged).snapshots["shared@1.0.0"]?.optional).toBe(spec.merged);
+  expect(() => {
+    verifyAppResolutions(
+      [
+        { app: "api", source: apiText },
+        { app: "web", source: web },
+        { app: "admin", source: admin },
+      ],
+      merged,
+      { typescriptPin: "6.0.3" },
+    );
+  }).not.toThrow();
+});

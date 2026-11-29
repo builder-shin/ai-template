@@ -110,8 +110,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 9549,
-      "sha256": "ae966ada512319b469c196433d9077f9db2d58f71b15312912cf242ade68af1a",
+      "bytes": 9696,
+      "sha256": "1ecb5b68520cabe14b778ffc9c45b268353ad03cd4dd848cf68000a9d11a5ccd",
       "mode": "100644"
     },
     {
@@ -332,8 +332,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2632,
-      "sha256": "d8c6b4477c1540d72dddb448952c58b21824bf77210d01e219239031bd1c0ec3",
+      "bytes": 2630,
+      "sha256": "125590883b89b4dd423244066904c65998980a29582d47c9cbf75a0cf7cae49c",
       "mode": "100644"
     },
     {
@@ -526,8 +526,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 9614,
-      "sha256": "37e715a1e653fe97477423e1dd9a419b1303810811ad5972bdac980207babfc1",
+      "bytes": 9756,
+      "sha256": "9a2224249a33f61ccabc14b417230cdf7ed47e1793323b8e8b5792ddba25326e",
       "mode": "100644"
     },
     {
@@ -574,8 +574,8 @@
     },
     {
       "path": "apps/admin/Dockerfile",
-      "bytes": 2011,
-      "sha256": "5f3422aab77de936785d820aee75087c6501416d8f618059af9bed72e0607c1e",
+      "bytes": 1989,
+      "sha256": "3ffeb34281e2dbb2d212ba5222a137090ed848c45556d12f3b7e2e4537891535",
       "mode": "100644"
     },
     {
@@ -742,8 +742,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2768,
-      "sha256": "78033be78bc1ef2ef44a3dcb795984aef48e6cbea78db334bfb8dcc43d0ae786",
+      "bytes": 2761,
+      "sha256": "2b635cf2631b71b4fee830af9cee01514b4a7b2d9a6897e7663328a593af1108",
       "mode": "100644"
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 10250,
-      "sha256": "e63c07043bb20b53ff48c89afc121ef1b2694af55d48afb79067a0720077412d",
+      "bytes": 10392,
+      "sha256": "4b92c0e730cd2d738369a70c072e09a6d765e43ba3735c8949546973f1c86a08",
       "mode": "100644"
     },
     {
@@ -984,8 +984,8 @@
     },
     {
       "path": "apps/admin/Dockerfile",
-      "bytes": 2011,
-      "sha256": "5f3422aab77de936785d820aee75087c6501416d8f618059af9bed72e0607c1e",
+      "bytes": 1989,
+      "sha256": "3ffeb34281e2dbb2d212ba5222a137090ed848c45556d12f3b7e2e4537891535",
       "mode": "100644"
     },
     {
@@ -1254,8 +1254,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3148,
-      "sha256": "3c4ffedd4671623e29ed067aa53f2c1ec22923f74b00785d0e89cb8ff2b28b59",
+      "bytes": 3141,
+      "sha256": "64773c35145ac7ac8b7d1cfb0d7d7735c240eed3439787e682f550160d931ec7",
       "mode": "100644"
     },
     {

@@ -136,10 +136,10 @@ it("설치 패키지의 버전과 skill 원본도 고정값과 비교한다", ()
   );
 });
 
-it("package.json을 export하지 않는 shadcn도 프로젝트 안에서 찾는다", () => {
+it("모든 공식 skill 패키지를 프로젝트 안에서 찾는다", () => {
   const root = fileURLToPath(new URL("../../", import.meta.url));
-  const shadcn = officialSkills.find((entry) => entry.name === "shadcn")!;
-  expect(installedSkill(root, shadcn).version).toBe("4.21.0");
+  for (const source of officialSkills)
+    expect(installedSkill(root, source).version).toBe(source.version);
   expect(checkOfficialSkills(root, readProjectFiles(root))).toEqual([]);
 });
 

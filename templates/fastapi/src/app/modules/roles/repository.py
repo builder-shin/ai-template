@@ -57,12 +57,18 @@ async def get_many(session: AsyncSession, role_ids: Iterable[uuid.UUID]) -> list
 
 
 async def page(
-    session: AsyncSession, name_contains: str | None, sort: Sequence[SortField], window: Page
+    session: AsyncSession,
+    name_contains: str | None,
+    ids: Sequence[uuid.UUID] | None,
+    sort: Sequence[SortField],
+    window: Page,
 ) -> tuple[list[Role], int]:
     """역할 한 페이지와 전체 개수. name_contains가 있으면 이름의 부분 일치로 거른다."""
     query = select(Role)
     if name_contains:
         query = query.where(Role.name.ilike(contains(name_contains), escape=ESCAPE))
+    if ids is not None:
+        query = query.where(Role.id.in_(ids))
     order = ordering(sort, SORT_COLUMNS, default=DEFAULT_SORT, tiebreak=Role.id)
     return await fetch_page(session, query.order_by(*order), window)
 

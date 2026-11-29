@@ -1,107 +1,88 @@
-import { admin, member, expect, login, realtime, sessionCookieName, test } from "./fixtures";
+import {
+  admin,
+  expect,
+  localeName,
+  login,
+  member,
+  sessionCookieName,
+  test,
+  translator,
+} from "./fixtures";
 
-test("로그인 뒤 글 목록과 계정 정보·좁은 화면 메뉴를 보여 준다", async ({ request, page }) => {
+test("관리자는 로그인하면 글 목록으로 가고 로그아웃하면 로그인 화면으로 돌아간다", async ({
+  request,
+  page,
+}) => {
+  const t = await translator();
   const { account } = await admin(request);
-  const returnTo = "/posts?filter%5Bstatus%5D=draft&sort=title";
-  await page.goto(returnTo);
-  await expect(page).toHaveURL(`/login?${new URLSearchParams({ returnTo })}`);
-  await page.getByRole("textbox", { name: "이메일", exact: true }).fill(account.email);
-  await page.getByLabel("비밀번호", { exact: true }).fill("wrong"); // betterleaks:allow 사유: 테스트 비밀번호
-  await page.getByRole("button", { name: "로그인", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "이메일과 비밀번호를 확인하세요.",
-  );
-  await expect(page).toHaveURL(`/login?${new URLSearchParams({ returnTo })}`);
-  await page.getByLabel("비밀번호", { exact: true }).fill(account.password);
-  await page.getByRole("button", { name: "로그인", exact: true }).click();
-  await expect(page).toHaveURL(returnTo);
-  await expect(page.getByRole("combobox", { name: "상태", exact: true })).toContainText("초안");
-  await expect(page.getByRole("heading", { name: "글", exact: true })).toBeVisible();
-  await expect(page.getByRole("banner").getByText(account.email)).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "메뉴 열기" }).click();
-  await expect(page.getByRole("dialog", { name: "관리 메뉴" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("link", { name: "글", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-
-test("일반 회원은 같은 로그인 화면에서 거절되며 새 세션·쿠키가 남지 않는다", async ({
-  request,
-  page,
-  context,
-}) => {
-  const { account, owner } = await member(request);
-  const before = (await owner.client.GET("/sessions")).data!.data.length;
-  await login(page, account);
-  await expect(page).toHaveURL("/login");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "관리 화면에 접근할 권한이 없습니다.",
-  );
-  expect(
-    (await context.cookies()).some(
-      (cookie) => cookie.name === sessionCookieName || cookie.name === "admin-session",
-    ),
-  ).toBe(false);
-  expect((await owner.client.GET("/sessions")).data!.data).toHaveLength(before);
-});
-
-test("로그아웃은 세션·쿠키를 끝내고 로그인 화면으로 돌아간다", async ({
-  request,
-  page,
-  context,
-}) => {
-  const { account, owner } = await admin(request);
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  expect((await context.cookies()).some((cookie) => cookie.name === sessionCookieName)).toBe(true);
-  await page.getByRole("button", { name: "로그아웃", exact: true }).click();
-  await expect(page).toHaveURL("/login");
+  await expect(
+    page.getByRole("columnheader", { name: t("resources.posts.fields.title"), exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: t("ra.auth.user_menu"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("ra.auth.logout"), exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("button", { name: t("ra.auth.sign_in"), exact: true })).toBeVisible();
+});
+
+test("관리 권한이 없는 계정은 로그인하지 못하고 세션 쿠키가 남지 않는다", async ({
+  request,
+  page,
+  context,
+}) => {
+  const t = await translator();
+  const { account } = await member(request);
+  await login(page, account);
+  await expect(page.getByRole("alert").filter({ hasText: t("auth.noAdminAccess") })).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
   expect((await context.cookies()).some((cookie) => cookie.name === sessionCookieName)).toBe(false);
-  expect((await owner.client.GET("/sessions")).data!.data).toHaveLength(1);
+  // page.request는 브라우저 컨텍스트의 쿠키를 함께 보낸다.
+  expect((await page.request.get("/bff/session")).status()).toBe(401);
 });
 
-test("로그인 중 관리 권한을 잃으면 실시간 이벤트 뒤 forbidden으로 간다", async ({
-  request,
-  page,
-}) => {
-  const { account, roleId, seed } = await admin(request);
-  const socket = realtime(page);
+test("세션 쿠키는 httpOnly라 페이지 스크립트가 읽지 못한다", async ({ request, page, context }) => {
+  const { account } = await admin(request);
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  await expect.poll(() => socket.connected).toBe(true);
-  await seed.client.PATCH("/roles/{id}", {
-    params: { path: { id: roleId } },
-    body: { data: { type: "roles", id: roleId, attributes: { permissions: [] } } },
-  });
-  await expect.poll(() => socket.received("me.updated")).toBe(true);
-  await expect(page).toHaveURL("/forbidden");
-  await expect(page.getByRole("heading", { name: "접근 권한이 없습니다" })).toBeVisible();
-  await page.getByRole("main").getByRole("button", { name: "로그아웃" }).click();
-  await expect(page).toHaveURL("/login");
+  expect(await page.evaluate(() => document.cookie)).not.toContain(sessionCookieName);
+  const cookie = (await context.cookies()).find((item) => item.name === sessionCookieName);
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  expect((await page.request.get("/bff/session")).status()).toBe(200);
 });
 
-test("언어 전환은 URL·쿠키·계정 언어를 맞추고 다음 로그인에도 유지한다", async ({
-  request,
-  page,
-  context,
-}) => {
+test("다른 출처의 상태 변경 요청은 403이다", async ({ request, page }) => {
   const { account, owner } = await admin(request);
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  await page
-    .getByRole("navigation", { name: "언어 선택" })
-    .getByRole("button", { name: "English" })
-    .click();
-  await expect(page).toHaveURL("/en/posts");
-  await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible();
-  expect((await owner.client.GET("/me")).data!.data.attributes.locale).toBe("en");
-  expect((await context.cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe(
-    "en",
-  );
-  await page.getByRole("button", { name: "Log out", exact: true }).click();
-  await expect(page).toHaveURL("/en/login");
-  await page.getByRole("link", { name: "한국어", exact: true }).click();
-  await expect(page).toHaveURL("/login");
-  await login(page, { ...account, locale: "ko" });
-  await expect(page).toHaveURL("/en/posts");
+  const title = `출처-${crypto.randomUUID()}`;
+  const response = await page.request.post("/bff/api/posts", {
+    headers: { Origin: "http://evil.test", "Content-Type": "application/vnd.api+json" },
+    data: { data: { type: "posts", attributes: { title, body: "", status: "draft" } } },
+  });
+  expect(response.status()).toBe(403);
+  expect(response.headers()["x-bff-reason"]).toBe("origin");
+  const { data } = await owner.client.GET("/posts", {
+    params: { query: { "filter[q]": title } },
+  });
+  expect(data!.data).toHaveLength(0);
+});
+
+test("English를 고르면 메뉴와 목록 문구가 영어로 바뀐다", async ({ request, page }) => {
+  const [ko, en] = [await translator("ko"), await translator("en")];
+  const { account } = await admin(request);
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.getByRole("button", { name: await localeName("ko"), exact: true }).click();
+  await page.getByRole("menuitemradio", { name: await localeName("en"), exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: en("resources.posts.name", { smart_count: 2 }), exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: en("resources.posts.fields.title"), exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: en("ra.action.search") })).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: ko("resources.posts.fields.title"), exact: true }),
+  ).toHaveCount(0);
 });

@@ -283,3 +283,50 @@ it("retains each installation boundary's optional peer context when only the roo
     optionalDependencies: { "supports-color": "10.2.2" },
   });
 });
+it.each([
+  { label: "admin에만 있는 키는 합친다", mobileValue: undefined },
+  { label: "같은 키의 값이 다르면 거절한다", mobileValue: true },
+])("admin+mobile의 allowBuilds 검증: $label", ({ mobileValue }) => {
+  const root = repository();
+  const adminBuilds = { lefthook: false, "@astryxdesign/core": false };
+  write(
+    root,
+    "templates/nextjs-admin/pnpm-workspace.yaml",
+    `packages: [contract/*]\nminimumReleaseAge: 1440\nallowBuilds: ${JSON.stringify(adminBuilds)}\noverrides: {typescript: 6.0.3}\n`,
+  );
+  if (mobileValue !== undefined)
+    write(
+      root,
+      "templates/expo/pnpm-workspace.yaml",
+      `packages: [contract/*]\nminimumReleaseAge: 1440\nallowBuilds: {lefthook: false, "@astryxdesign/core": ${String(mobileValue)}}\noverrides: {typescript: 6.0.3}\n`,
+    );
+  git(root, "add", "templates");
+  git(root, "commit", "-m", "chore: admin mobile allowBuilds fixture");
+  const parent = temporaryFolder();
+  const target = join(parent, "aitpl-admin-mobile");
+  const calls: string[][] = [];
+  const run = () =>
+    createProject(
+      {
+        target,
+        name: "aitpl-admin-mobile",
+        template: "combo",
+        frontends: ["admin", "mobile"],
+        git: false,
+      },
+      root,
+      { pnpm: (_cwd, args) => void calls.push(args) },
+    );
+  if (mobileValue !== undefined) {
+    expect(run).toThrow(/allowBuilds\.@astryxdesign\/core.*—.*맞추고 커밋/);
+    expect(calls).toEqual([["--version"]]);
+    expect(readdirSync(parent)).toEqual([]);
+    return;
+  }
+  run();
+  const workspace = (file: string) =>
+    parse(readFileSync(join(target, file), "utf8")) as WorkspaceDocument;
+  // 루트는 admin의 정책을 쓰고 mobile의 독립 workspace에는 admin 키가 들어가지 않는다.
+  expect(workspace("pnpm-workspace.yaml").allowBuilds).toEqual(adminBuilds);
+  expect(workspace("apps/mobile/pnpm-workspace.yaml").allowBuilds).toEqual({ lefthook: false });
+});

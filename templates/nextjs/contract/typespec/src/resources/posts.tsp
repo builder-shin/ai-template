@@ -105,6 +105,9 @@ interface Posts {
     @query("filter[author]") @format("uuid") filterAuthor?: string,
 
     @query("filter[q]") filterQ?: string,
+
+    /** 쉼표로 나눈 글 id 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<PostCollectionDocument> | AuthErrors | CommonErrors;
 
   @post

@@ -124,23 +124,43 @@ export function mergeLefthook(apps: Record<string, string>): string {
 }
 
 export function mergeBetterleaks(apps: Record<string, string>): string {
+  const conditional: Record<string, unknown>[] = [];
   const paths = Object.entries(apps).flatMap(([app, source]) => {
-    const config = parseToml(source) as { prefilter?: string; allowlists?: { paths: string[] }[] };
-    const patterns = [
-      ...[...(config.prefilter ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
-      ...(config.allowlists ?? []).flatMap((list) => list.paths),
-    ];
-    return patterns.map((pattern) => {
+    const config = parseToml(source) as {
+      prefilter?: string;
+      allowlists?: Record<string, unknown>[];
+    };
+    const move = (pattern: string) => {
       if (app !== "api" && pattern.startsWith("^contract/")) return pattern;
       // 루트 앵커와 경로 경계를 앱의 상대 경로 기준으로 옮긴다.
       const local = pattern.replace(/^\^/, "").replace(/\(\^\|\/\)/g, "(?:|.*/)");
       const anchored = pattern.startsWith("^") || pattern.startsWith("(^|/)");
       return `^apps/${app}/${anchored ? "" : ".*"}(?:${local})`;
-    });
+    };
+    const lists = config.allowlists ?? [];
+    // paths·description 말고 다른 키가 붙은 예외는 좁히는 조건이므로 경로 전체 제외로 넓히지 않고 따로 옮긴다.
+    const scoped = (list: Record<string, unknown>) =>
+      Object.keys(list).some((key) => key !== "paths" && key !== "description");
+    const pathsOf = (list: Record<string, unknown>) => {
+      if (Array.isArray(list.paths)) return list.paths as string[];
+      throw new CreateError(
+        `비밀 스캔 예외에 paths 배열이 없다: ${app} ${typeof list.description === "string" ? list.description : "(description 없음)"}`,
+        "앱의 .betterleaks.toml allowlists 항목에 paths 배열을 넣고 다시 생성한다.",
+      );
+    };
+    for (const list of lists.filter(scoped))
+      conditional.push({ ...list, paths: pathsOf(list).map(move) });
+    return [
+      ...[...(config.prefilter ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
+      ...lists.filter((list) => !scoped(list)).flatMap(pathsOf),
+    ].map(move);
   });
   return (
     "# 앱의 생성물과 루트 계약 예외만 합친다. 나머지 수기 코드는 계속 검사한다.\n" +
-    stringifyToml({ extend: { useDefault: true }, allowlists: [{ paths: [...new Set(paths)] }] })
+    stringifyToml({
+      extend: { useDefault: true },
+      allowlists: [{ paths: [...new Set(paths)] }, ...conditional],
+    })
   );
 }
 

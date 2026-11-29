@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import type { AppEnv } from "../src/context.ts";
 import { bearerToken } from "../src/core/access.ts";
+import { idListFilter } from "../src/jsonapi/filters.ts";
 import { handleError } from "../src/jsonapi/errors.ts";
 import { operationSpec } from "../src/jsonapi/operations.ts";
 import { createJsonApiRouter } from "../src/jsonapi/router.ts";
@@ -24,8 +25,10 @@ function probeApp() {
   const probe = new Hono<AppEnv>();
   probe.use(traceIdMiddleware);
   const api = createJsonApiRouter(probe, createAuthenticator(setup.state));
-  api.route("Permissions_list", { auth: "required" }, ({ c, principal, query }) =>
-    c.json({ userId: principal.userId, page: query.page }),
+  api.route(
+    "Permissions_list",
+    { auth: "required", filters: { id: idListFilter("code") } },
+    ({ c, principal, query }) => c.json({ userId: principal.userId, page: query.page }),
   );
   api.route("Roles_update", { auth: "required" }, ({ c, path, document }) =>
     c.json({ path, document }),
@@ -46,7 +49,7 @@ describe("계약의 operation 선언", () => {
     });
     expect(operationSpec("Users_list")).toMatchObject({
       permission: "users:read",
-      query: { include: ["roles", "avatar"], filters: ["q", "status", "role"] },
+      query: { include: ["roles", "avatar"], filters: ["q", "status", "role", "id"] },
     });
     expect(operationSpec("Sessions_create")).toMatchObject({
       auth: "none",
@@ -66,7 +69,7 @@ describe("계약의 operation 선언", () => {
     }).toThrow("Sessions_list: 계약의 인증은 required인데 optional로 달았다.");
     expect(() => {
       api.route("Users_list", { auth: "required", filters: {} }, ({ c }) => c.body(null));
-    }).toThrow("필터 파서는 계약의 필터(q, status, role)와 같은 순서로 준다.");
+    }).toThrow("필터 파서는 계약의 필터(q, status, role, id)와 같은 순서로 준다.");
   });
 
   it("성공이 302인 operation은 리다이렉트이고 쿼리 파라미터의 선언을 읽는다", () => {

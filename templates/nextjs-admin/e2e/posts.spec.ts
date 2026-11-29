@@ -1,183 +1,212 @@
 import { randomUUID } from "node:crypto";
-import { admin, member, expect, login, realtime, test } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { admin, astryxKo, expect, login, test, translator } from "./fixtures";
+import { mockOrigin, targetName } from "./targets";
 
-async function post(
-  owner: Awaited<ReturnType<typeof member>>["owner"],
-  title: string,
-  status: "draft" | "published" = "draft",
-) {
+type Owner = Awaited<ReturnType<typeof admin>>["owner"];
+
+async function post(owner: Owner, title: string, status: "draft" | "published" = "draft") {
   const result = await owner.client.POST("/posts", {
-    body: { data: { type: "posts", attributes: { title, body: "골든 본문\n두 번째 줄", status } } },
+    body: { data: { type: "posts", attributes: { title, body: "골든 본문", status } } },
   });
   expect(result.response.status).toBe(201);
   return result.data!.data;
 }
-test("글 목록의 검색·상태·작성자 필터, 양방향 정렬과 페이지를 URL에 보존한다", async ({
-  request,
-  page,
-}) => {
-  const { account } = await admin(request);
-  const author = await member(request);
+
+async function status(owner: Owner, id: string) {
+  return owner.client
+    .GET("/posts/{id}", { params: { path: { id } } })
+    .then(({ response }) => response.status)
+    .catch((error: { status: number }) => error.status);
+}
+
+const rows = (page: Page, prefix: string) => page.getByRole("row").filter({ hasText: prefix });
+
+test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
   const prefix = `목록-${randomUUID()}`;
-  await author.owner.client.PATCH("/me", {
-    body: { data: { type: "users", id: author.userId, attributes: { name: prefix } } },
-  });
-  for (let index = 1; index <= 22; index++)
-    await post(author.owner, `${prefix}-${String(index).padStart(2, "0")}`, "published");
-  await post(author.owner, `${prefix}-초안`);
+  // 작성 순서가 제목 순서와 어느 방향으로도 같지 않아야 정렬을 구별한다(작성일 역순 첫 행은 -04).
+  for (const index of [5, 0, 10, 3, 8, 1, 6, 9, 2, 7, 4])
+    await post(
+      owner,
+      `${prefix}-${String(index).padStart(2, "0")}`,
+      index === 5 ? "published" : "draft",
+    );
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  await page.getByRole("searchbox", { name: "검색", exact: true }).fill(prefix);
-  await page.getByRole("combobox", { name: "상태", exact: true }).click();
-  await page.getByRole("option", { name: "발행됨", exact: true }).click();
-  await page.getByRole("combobox", { name: "작성자", exact: true }).click();
-  await page.getByRole("textbox", { name: "대상 검색", exact: true }).fill(prefix);
-  await page.getByRole("button", { name: "검색", exact: true }).click();
-  await page.getByRole("option", { name: prefix, exact: true }).click();
-  await page.getByRole("combobox", { name: "정렬", exact: true }).click();
-  await page.getByRole("option", { name: "제목 오름차순", exact: true }).click();
-  await page.getByRole("button", { name: "적용", exact: true }).click();
-  await expect(page.getByRole("row").nth(1)).toContainText(`${prefix}-01`);
-  await expect(page.getByRole("row")).toHaveCount(21);
-  await expect(page.getByText("1 / 2 페이지 · 22개")).toBeVisible();
-  expect(new URL(page.url()).searchParams.get("filter[author]")).toBe(author.userId);
-  await page.getByRole("link", { name: "다음", exact: true }).click();
-  await expect(page.getByRole("row").nth(1)).toContainText(`${prefix}-21`);
-  await expect(page.getByRole("row")).toHaveCount(3);
-  expect(new URL(page.url()).searchParams.get("filter[q]")).toBe(prefix);
-  expect(new URL(page.url()).searchParams.get("filter[status]")).toBe("published");
-  expect(new URL(page.url()).searchParams.get("sort")).toBe("title");
-  await page.getByRole("combobox", { name: "정렬", exact: true }).click();
-  await page.getByRole("option", { name: "제목 내림차순", exact: true }).click();
-  await page.getByRole("button", { name: "적용", exact: true }).click();
-  await expect(page.getByRole("row").nth(1)).toContainText(`${prefix}-22`);
-  expect(new URL(page.url()).searchParams.get("page[number]")).toBe("1");
-});
-test("글 상세의 발행과 발행 취소는 상태와 버튼을 바꾼다", async ({ request, page }) => {
-  const { account, seed } = await admin(request);
-  const author = await member(request);
-  const record = await post(author.owner, `상태-${randomUUID()}`);
-  await login(page, account);
-  await expect(page).toHaveURL("/posts");
-  await page.goto(`/posts/${record.id}`);
-  await expect(page.getByText("골든 본문\n두 번째 줄")).toBeVisible();
-  await expect(page.getByRole("button", { name: "발행 취소", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "발행", exact: true }).click();
-  await expect(page.getByText("발행됨", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "발행", exact: true })).toHaveCount(0);
-  expect(
-    (await seed.client.GET("/posts/{id}", { params: { path: { id: record.id } } })).data!.data
-      .attributes.status,
-  ).toBe("published");
-  await page.getByRole("button", { name: "발행 취소", exact: true }).click();
-  await expect(page.getByText("초안", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "발행", exact: true })).toBeVisible();
-});
-test("글 삭제는 확인 대화상자의 취소와 삭제 뒤 목록 이동을 따른다", async ({ request, page }) => {
-  const { account, seed } = await admin(request);
-  const author = await member(request);
-  const record = await post(author.owner, `삭제-${randomUUID()}`);
-  await login(page, account);
-  await expect(page).toHaveURL("/posts");
-  await page.goto(`/posts/${record.id}`);
-  await page.getByRole("button", { name: "삭제", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "삭제", exact: true })
-    .getByRole("button", { name: "취소" })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(
-    (await seed.client.GET("/posts/{id}", { params: { path: { id: record.id } } })).response.status,
-  ).toBe(200);
-  await page.getByRole("button", { name: "삭제", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "삭제", exact: true })
-    .getByRole("button", { name: "확인" })
-    .click();
-  await expect(page).toHaveURL("/posts");
-  await expect(
-    seed.client.GET("/posts/{id}", { params: { path: { id: record.id } } }),
-  ).rejects.toMatchObject({ status: 404, code: "resource.not_found" });
-});
-test("다른 세션의 초안 생성은 posts:all 이벤트 뒤 목록에 나타난다", async ({ request, page }) => {
-  const { account } = await admin(request);
-  const author = await member(request);
-  const title = `실시간-${randomUUID()}`;
-  const socket = realtime(page);
-  const loginSubscriptions = socket.subscriptionCount("posts:all");
-  await login(page, account);
-  await expect(page).toHaveURL("/posts");
-  await expect
-    .poll(() => socket.subscriptionCount("posts:all"))
-    .toBeGreaterThan(loginSubscriptions);
-  const listSubscriptions = socket.subscriptionCount("posts:all");
-  await page.goto(`/posts?${new URLSearchParams({ "filter[q]": title })}`);
-  await expect(page.getByText("결과가 없습니다.")).toBeVisible();
-  await expect.poll(() => socket.subscriptionCount("posts:all")).toBeGreaterThan(listSubscriptions);
-  const record = await post(author.owner, title);
-  await expect.poll(() => socket.received("post.created")).toBe(true);
-  await expect(page.getByRole("row", { name: new RegExp(title) })).toBeVisible();
-  const detailSubscriptions = socket.subscriptionCount("posts:all");
-  await page.getByRole("row", { name: new RegExp(title) }).click();
-  await expect(page).toHaveURL(`/posts/${record.id}`);
-  await expect
-    .poll(() => socket.subscriptionCount("posts:all"))
-    .toBeGreaterThan(detailSubscriptions);
-  const changed = `${title}-변경`;
-  await author.owner.client.PATCH("/posts/{id}", {
-    params: { path: { id: record.id } },
-    body: { data: { type: "posts", id: record.id, attributes: { title: changed } } },
-  });
-  await expect.poll(() => socket.received("post.updated")).toBe(true);
-  await expect(page.getByText(changed, { exact: true })).toBeVisible();
-});
-test("일부 권한 관리자의 메뉴와 화면은 리소스 권한을 따른다", async ({ request, page }) => {
-  const partial = await admin(request, "ko", ["admin:access"]);
-  await login(page, partial.account);
-  await expect(page).toHaveURL("/");
-  await expect(page.getByText("등록된 관리 메뉴가 없습니다.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "관리 메뉴" }).getByRole("link")).toHaveCount(
-    0,
+
+  const firstPage = page.getByText(
+    t("ra.navigation.page_range_info", { offsetBegin: 1, offsetEnd: 10, total: 11 }),
+    { exact: true },
   );
-  await page.goto("/posts");
-  await expect(page).toHaveURL("/forbidden");
-  await page.getByRole("main").getByRole("button", { name: "로그아웃", exact: true }).click();
-  await expect(page).toHaveURL("/login");
-  const postsOnly = await admin(request, "ko", ["admin:access", "posts:manage"]);
-  await login(page, postsOnly.account);
+  await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
+  await expect(rows(page, prefix)).toHaveCount(10);
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);
+  await page.getByRole("button", { name: await astryxKo("@astryx.pagination.next") }).click();
+  await expect(rows(page, prefix)).toHaveCount(1);
+  await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
+
+  const sortRequest = (sort: string) =>
+    page.waitForRequest((item) => {
+      const url = new URL(item.url());
+      return url.searchParams.has("filter[q]") && url.searchParams.get("sort") === sort;
+    });
+  const title = page.getByRole("button", { name: t("resources.posts.fields.title"), exact: true });
+  let sorted = sortRequest("title");
+  await title.click();
+  expect((await sorted).url()).toContain("filter%5Bq%5D");
+  await expect(firstPage).toBeVisible();
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-00`);
+  await expect(rows(page, prefix).last()).toContainText(`${prefix}-09`);
+  sorted = sortRequest("-title");
+  await title.click();
+  await sorted;
+  await expect(firstPage).toBeVisible();
+  await expect(rows(page, prefix).first()).toContainText(`${prefix}-10`);
+  await expect(rows(page, prefix).last()).toContainText(`${prefix}-01`);
+
+  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  await page
+    .getByRole("menuitemcheckbox", { name: t("resources.posts.fields.status"), exact: true })
+    .click();
+  await page.getByRole("combobox", { name: t("resources.posts.fields.status") }).click();
+  await page
+    .getByRole("option", { name: t("resources.posts.status.published"), exact: true })
+    .click();
+  await expect(rows(page, prefix)).toHaveCount(1);
+  await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
+});
+
+test("필터 메뉴의 쿼리 저장은 저장 대화상자의 이름 칸에 초점을 준다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request);
+  await login(page, account);
   await expect(page).toHaveURL("/posts");
+  await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(`저장-${randomUUID()}`);
+  await expect(page).toHaveURL(/filter=/);
+  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("ra.saved_queries.new_label"), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: t("ra.saved_queries.new_dialog_title") });
   await expect(
-    page
-      .getByRole("navigation", { name: "관리 메뉴" })
-      .getByRole("link", { name: "글", exact: true }),
+    dialog.getByRole("textbox", { name: t("ra.saved_queries.query_name") }),
+  ).toBeFocused();
+});
+
+test("글을 만들면 편집 화면으로 가고 목록에 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request);
+  const title = `생성-${randomUUID()}`;
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.getByRole("link", { name: t("ra.action.create"), exact: true }).click();
+  await expect(page).toHaveURL("/posts/create");
+  await page.getByRole("textbox", { name: t("resources.posts.fields.title") }).fill(title);
+  await page.getByRole("textbox", { name: t("resources.posts.fields.body") }).fill("새 본문");
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("textbox", { name: t("resources.posts.fields.title") })).toHaveValue(
+    title,
+  );
+  await page.getByRole("link", { name: t("resources.posts.name"), exact: true }).click();
+  await expect(rows(page, title)).toContainText(t("resources.posts.status.draft"));
+});
+
+test("글을 고치면 목록에 바뀐 제목이 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
+  const record = await post(owner, `수정-${randomUUID()}`);
+  const title = `고침-${randomUUID()}`;
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}`);
+  const input = page.getByRole("textbox", { name: t("resources.posts.fields.title") });
+  await expect(input).toHaveValue(record.attributes.title);
+  await input.fill(title);
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL("/posts");
+  await expect(rows(page, title)).toHaveCount(1);
+  await expect(rows(page, record.attributes.title)).toHaveCount(0);
+});
+
+test("상세 화면은 작성자 이름과 상태 이름을 보여 준다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner, userId } = await admin(request);
+  const name = `작성자-${randomUUID()}`;
+  await owner.client.PATCH("/me", {
+    body: { data: { type: "users", id: userId, attributes: { name } } },
+  });
+  const record = await post(owner, `상세-${randomUUID()}`, "published");
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}/show`);
+  const main = page.getByRole("main");
+  await expect(main.getByText(record.attributes.title, { exact: true })).toBeVisible();
+  await expect(main.getByText(name, { exact: true })).toBeVisible();
+  await expect(
+    main.getByText(t("resources.posts.status.published"), { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "작성자", exact: true })).toBeDisabled();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "이 작업을 할 권한이 없습니다.",
-  );
-  await expect(page.getByRole("table")).toBeVisible();
 });
-test("등록하지 않은 리소스와 글 작성·수정 화면은 404다", async ({ request, page }) => {
+
+// 1x1 투명 PNG
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("커버 이미지를 올리면 상세에 이미지가 보인다", async ({ request, page }) => {
+  const t = await translator();
   const { account } = await admin(request);
+  const title = `커버-${randomUUID()}`;
   await login(page, account);
   await expect(page).toHaveURL("/posts");
-  for (const path of [
-    "/sessions",
-    "/posts/new",
-    "/posts/01900000-0000-7000-8000-000000000000/edit",
-  ]) {
-    const response = await page.goto(path);
-    await expect(page.getByRole("heading", { name: "화면을 찾을 수 없습니다" })).toBeVisible();
-    // 스트리밍이 시작된 not-found는 HTTP 200일 수 있다. 오류 화면과 색인 금지로 확인한다.
-    expect([200, 404]).toContain(response!.status());
-    // 스트리밍 경계가 같은 메타를 여러 번 넣어도 모두 색인을 막아야 한다.
-    await expect
-      .poll(async () => {
-        const contents = await page
-          .locator('head meta[name="robots"]')
-          .evaluateAll((elements) => elements.map((element) => element.getAttribute("content")));
-        return contents.length > 0 && contents.every((content) => content === "noindex");
-      })
-      .toBe(true);
+  await page.goto("/posts/create");
+  await page.getByRole("textbox", { name: t("resources.posts.fields.title") }).fill(title);
+  await page
+    .locator(".ra-input-coverImageId input[type=file]")
+    .setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("img", { name: "cover.png" })).toBeVisible();
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL(/\/posts\/[0-9a-f-]{36}$/);
+  // 저장한 id는 편집 화면에서 files 참조로 다시 그린다.
+  await expect(page.getByRole("img", { name: "cover.png" })).toBeVisible();
+
+  await page.goto(`${new URL(page.url()).pathname}/show`);
+  const image = page.getByRole("main").getByRole("img", { name: "cover.png" });
+  await expect(image).toBeVisible();
+  const src = new URL((await image.getAttribute("src"))!);
+  expect(src.protocol).toMatch(/^https?:$/);
+  if (targetName() === "mock") {
+    expect(src.origin).toBe(new URL(mockOrigin).origin);
+    expect(src.pathname).toMatch(/^\/_storage\//);
   }
+  // 브라우저가 실제로 내려받아 그렸다.
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1);
+});
+
+test("삭제는 실행 취소하면 남고, 알림이 끝나면 API에서 사라진다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, owner } = await admin(request);
+  const record = await post(owner, `삭제-${randomUUID()}`);
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.goto(`/posts/${record.id}`);
+  const remove = page.getByRole("button", { name: t("ra.action.delete"), exact: true });
+  const undo = page.getByRole("button", { name: t("ra.action.undo"), exact: true });
+
+  await remove.click();
+  await expect(page).toHaveURL("/posts");
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await expect(rows(page, record.attributes.title)).toHaveCount(1);
+  expect(await status(owner, record.id)).toBe(200);
+
+  await page.goto(`/posts/${record.id}`);
+  await remove.click();
+  await expect(page).toHaveURL("/posts");
+  await expect(undo).toBeVisible();
+  // 토스트는 포인터가 올라 있으면 닫히지 않는다. 삭제 버튼 자리에 토스트가 겹칠 수 있어 포인터를 치운다.
+  await page.mouse.move(0, 0);
+  await expect(undo).toHaveCount(0, { timeout: 10_000 });
+  await expect.poll(() => status(owner, record.id)).toBe(404);
 });

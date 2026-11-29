@@ -81,7 +81,7 @@ it.each([
   const dockerfile = readFileSync(join(target, "apps/admin/Dockerfile"), "utf8");
   expect(dockerfile).toContain("PORT=3001");
   expect(dockerfile).toContain('"apps/admin/server.js"');
-  expect(dockerfile).toContain("r.status === 200 || r.status === 303");
+  expect(dockerfile).toContain("r.status === 200 ? 0 : 1");
   expect(dockerfile).toContain("COPY contract ./contract");
   const ignored = readFileSync(join(target, "apps/admin/Dockerfile.dockerignore"), "utf8")
     .trim()
@@ -213,7 +213,13 @@ it.each(["minimumReleaseAge", "allowBuilds", "overrides"])(
     const root = repository();
     const file = "templates/nextjs-admin/pnpm-workspace.yaml";
     const workspace = parse(readFileSync(join(root, file), "utf8")) as Record<string, unknown>;
-    workspace[key] = key === "minimumReleaseAge" ? 0 : { changed: true };
+    // allowBuilds는 합집합이므로 같은 키(lefthook)의 값이 다를 때만 거절한다(D3).
+    workspace[key] =
+      key === "minimumReleaseAge"
+        ? 0
+        : key === "allowBuilds"
+          ? { lefthook: true }
+          : { changed: true };
     write(root, file, stringify(workspace));
     git(root, "add", file);
     git(root, "commit", "-m", "chore: different workspace fixture");
@@ -240,3 +246,23 @@ it.each(["minimumReleaseAge", "allowBuilds", "overrides"])(
     expect(readdirSync(parent)).toEqual([]);
   },
 );
+
+it("admin 조합은 web과 다른 allowBuilds 키를 합친다", () => {
+  const root = repository();
+  const file = "templates/nextjs-admin/pnpm-workspace.yaml";
+  const workspace = parse(readFileSync(join(root, file), "utf8")) as Record<string, unknown>;
+  workspace.allowBuilds = { lefthook: false, "@astryxdesign/core": false };
+  write(root, file, stringify(workspace));
+  git(root, "add", file);
+  git(root, "commit", "-m", "chore: admin-only allowBuilds fixture");
+  const target = join(temporaryFolder(), "aitpl-union");
+  createProject(
+    { target, name: "aitpl-union", template: "combo", frontends: ["web", "admin"], git: false },
+    root,
+    { pnpm: () => undefined },
+  );
+  const merged = parse(readFileSync(join(target, "pnpm-workspace.yaml"), "utf8")) as {
+    allowBuilds: Record<string, boolean>;
+  };
+  expect(merged.allowBuilds).toMatchObject({ lefthook: false, "@astryxdesign/core": false });
+});

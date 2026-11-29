@@ -1,37 +1,18 @@
-import "server-only";
-import { defineResource } from "../../lib/resources/definition";
-import PermissionPicker from "./permission-picker";
-import { permissionValues } from "./options";
-import { permissionCatalog } from "./permission-catalog";
+import { defineResource } from "@/providers/resource";
 
-export default defineResource({
-  type: "roles",
-  permission: "roles:read",
-  fields: {
-    description: { kind: "textarea", emptyToNull: true },
-    permissions: {
-      kind: "enum-many",
-      values: permissionCatalog,
-      loadValues: permissionValues,
-      input: PermissionPicker,
-    },
-    isSystem: { kind: "boolean" },
-    createdAt: { kind: "date" },
-    updatedAt: { kind: "date" },
+// permissions는 관계가 아니라 권한 코드 배열 속성이다(D18).
+export const rolesDeclaration = defineResource({
+  name: "roles",
+  sort: ["name", "createdAt"],
+  filters: { q: "q", id: "id" },
+  writable: ["name", "description", "permissions"],
+  access: {
+    list: ["roles:read"],
+    show: ["roles:read"],
+    // 만들기·편집 화면은 권한 목록(Permissions_list, roles:read)을 읽는다.
+    create: ["roles:read", "roles:manage"],
+    // 편집 화면은 getOne(GET {id})으로 레코드를 읽는다.
+    edit: ["roles:read", "roles:manage"],
+    delete: ["roles:manage"],
   },
-  list: {
-    columns: ["name", "isSystem", "createdAt"],
-    filters: { "filter[q]": "text" },
-    sort: { fields: ["name", "createdAt"] },
-  },
-  detail: { fields: ["name", "description", "permissions", "isSystem", "createdAt", "updatedAt"] },
-  create: {
-    permission: "roles:manage",
-    fields: { name: "text", description: "textarea", permissions: "enum-many" },
-  },
-  edit: {
-    permission: "roles:manage",
-    fields: { name: "text", description: "textarea", permissions: "enum-many" },
-  },
-  delete: { permission: "roles:manage", visible: (record) => !record.attributes.isSystem },
 });

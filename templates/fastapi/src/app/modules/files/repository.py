@@ -1,17 +1,27 @@
 """파일의 DB 접근. commit하지 않는다(트랜잭션은 service가 정한다)."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.jsonapi.query import Page, SortField
+from app.core.listing import ESCAPE, Sortable, contains, fetch_page, ordering
 from app.modules.files.models import File, FileStatus
 
 
 def add(session: AsyncSession, file: File) -> None:
     session.add(file)
+
+
+SORT_COLUMNS: dict[str, Sortable] = {
+    "createdAt": File.created_at,
+    "filename": File.filename,
+    "size": File.size,
+}
+DEFAULT_SORT = (SortField(name="createdAt", descending=True),)
 
 
 async def get(session: AsyncSession, file_id: uuid.UUID) -> File | None:
@@ -22,6 +32,30 @@ async def get_many(session: AsyncSession, file_ids: Iterable[uuid.UUID]) -> list
     """id로 찾은 파일(id 순). 없는 id는 결과에 없다."""
     query = select(File).where(File.id.in_(list(file_ids))).order_by(File.id)
     return list(await session.scalars(query))
+
+
+async def page(
+    session: AsyncSession,
+    *,
+    q: str | None,
+    status: FileStatus | None,
+    owner_id: uuid.UUID | None,
+    ids: Sequence[uuid.UUID] | None,
+    sort: Sequence[SortField],
+    window: Page,
+) -> tuple[list[File], int]:
+    """파일 한 페이지와 전체 개수. q는 파일 이름의 부분 일치다."""
+    query = select(File)
+    if q:
+        query = query.where(File.filename.ilike(contains(q), escape=ESCAPE))
+    if status is not None:
+        query = query.where(File.status == status)
+    if owner_id is not None:
+        query = query.where(File.owner_id == owner_id)
+    if ids is not None:
+        query = query.where(File.id.in_(ids))
+    order = ordering(sort, SORT_COLUMNS, default=DEFAULT_SORT, tiebreak=File.id)
+    return await fetch_page(session, query.order_by(*order), window)
 
 
 async def remove(session: AsyncSession, file: File) -> None:

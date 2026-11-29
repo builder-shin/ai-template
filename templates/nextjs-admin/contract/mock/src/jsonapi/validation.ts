@@ -68,6 +68,7 @@ const NORMALIZED_ATTRIBUTES: Partial<
   EmailVerificationRequestCreateDocument: { email },
   PasswordResetRequestCreateDocument: { email },
   SessionCreateDocument: { email },
+  UserCreateDocument: { email, name: trim },
   UserMeUpdateDocument: { name: trim },
   RoleCreateDocument: { name: trim },
   RoleUpdateDocument: { name: trim },

@@ -102,7 +102,7 @@ export function fixture() {
       .assignments.filter((a) => a.userId === id)
       .map((a) => ({ ...a, role: required(db().roles.find((r) => r.id === a.roleId)) }));
   const tx = {
-    post: { findMany: () => Promise.resolve([]) },
+    post: { findMany: () => Promise.resolve([]), count: () => Promise.resolve(0) },
     $executeRaw: () => {
       trace.push("role:admin");
       return Promise.resolve(1);
@@ -136,12 +136,13 @@ export function fixture() {
               : u.avatarFileId && where.avatarFileId?.in.includes(u.avatarFileId),
           ),
         ),
-      count: () =>
+      count: ({ where }: { where?: { avatarFileId?: string } } = {}) =>
         Promise.resolve(
-          db().users.filter(
-            (u) =>
-              u.status === "active" &&
-              assignments(u.id).some((a) => a.role.name === "admin" && a.role.system),
+          db().users.filter((u) =>
+            where?.avatarFileId === undefined
+              ? u.status === "active" &&
+                assignments(u.id).some((a) => a.role.name === "admin" && a.role.system)
+              : u.avatarFileId === where.avatarFileId,
           ).length,
         ),
       update: ({ data }: { data: Partial<typeof user> }) => {
@@ -170,8 +171,17 @@ export function fixture() {
     file: {
       findUnique: ({ where }: { where: { id: string } }) =>
         Promise.resolve(db().files.find((f) => f.id === where.id) ?? null),
-      findMany: ({ where }: { where: { id: { in: string[] } } }) =>
-        Promise.resolve(db().files.filter((f) => where.id.in.includes(f.id))),
+      findMany: ({ where }: { where: { id?: { in: string[] }; ownerId?: string } }) =>
+        Promise.resolve(
+          db().files.filter((f) =>
+            where.id ? where.id.in.includes(f.id) : f.ownerId === where.ownerId,
+          ),
+        ),
+      delete: ({ where }: { where: { id: string } }) => {
+        const f = required(db().files.find((f) => f.id === where.id));
+        db().files = db().files.filter((other) => other !== f);
+        return Promise.resolve(f);
+      },
       update: ({ where, data }: { where: { id: string }; data: object }) => {
         const f = required(db().files.find((f) => f.id === where.id));
         Object.assign(f, data);
@@ -264,12 +274,17 @@ export function fixture() {
     forcePathStyle: true,
     credentials: { accessKeyId: "fixture", secretAccessKey: "fixture-signing" },
   }); // betterleaks:allow 사유: 외부 요청 없는 서명 fixture다
-  const files = new FilesService(
-    unit,
-    new FilesRepository(),
-    { internal: client, public: client },
-    { S3_BUCKET: "app" } as Settings,
-  );
+  // commit 뒤 객체 삭제는 외부 요청 없이 키만 기록한다.
+  const removedObjects: unknown[] = [];
+  const internal = {
+    send: (command: { input: { Key?: string } }) => {
+      removedObjects.push(command.input.Key);
+      return Promise.resolve({});
+    },
+  } as unknown as S3Client;
+  const files = new FilesService(unit, new FilesRepository(), { internal, public: client }, {
+    S3_BUCKET: "app",
+  } as Settings);
   const sessions = new SessionsService(
     unit,
     new SessionsRepository(),
@@ -293,6 +308,7 @@ export function fixture() {
     events,
     trace,
     settings,
+    removedObjects,
     get state() {
       return state;
     },

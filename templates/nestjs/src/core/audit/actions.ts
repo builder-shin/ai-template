@@ -10,6 +10,7 @@ export const AUDIT_LOG_ACTIONS = [
   "user.deactivated",
   "user.reactivated",
   "user.deleted",
+  "user.created",
   "role.created",
   "role.updated",
   "role.deleted",

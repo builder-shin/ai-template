@@ -2,7 +2,6 @@ import { registerHooks } from "node:module";
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import { appSessionCookieName } from "../src/lib/app-config.mjs";
 import { adapterName, createTarget, targetName, targetEnvironment } from "./targets";
-import { ko, en } from "../src/lib/i18n/catalogs";
 import type { components } from "../src/lib/api/schema";
 
 type PermissionCode = components["schemas"]["PermissionCode"];
@@ -11,7 +10,7 @@ export { test, expect };
 export const sessionCookieName = appSessionCookieName("production");
 
 /** Node의 테스트 worker에서만 server-only 표식을 비운다. 앱 빌드는 경계를 유지한다. */
-async function fixtures() {
+async function withTestHooks<T>(load: () => Promise<T>) {
   const hook = registerHooks({
     resolve(specifier, context, next) {
       if (specifier === "server-only")
@@ -27,10 +26,31 @@ async function fixtures() {
     },
   });
   try {
-    return await import("../scripts/test/admin-fixture");
+    return await load();
   } finally {
     hook.deregister();
   }
+}
+const fixtures = () => withTestHooks(() => import("../scripts/test/admin-fixture"));
+
+/** 화면 문구는 앱의 i18nProvider 카탈로그에서 읽는다(기본 ko). */
+export async function translator(locale: "ko" | "en" = "ko") {
+  const { createI18nProvider } = await withTestHooks(() => import("../src/providers/i18n"));
+  const provider = createI18nProvider();
+  await provider.changeLocale(locale);
+  return provider.translate;
+}
+
+/** 언어 메뉴의 이름은 앱 i18nProvider의 `getLocales()`와 같은 목록에서 읽는다. */
+export async function localeName(locale: "ko" | "en") {
+  const { locales } = await withTestHooks(() => import("../src/providers/i18n"));
+  return locales.find((entry) => entry.locale === locale)!.name;
+}
+
+/** Astryx 내부 문구(쪽 버튼 등)는 Admin이 쓰는 Astryx 한국어 모듈에서 읽는다. */
+export async function astryxKo(key: string) {
+  const { default: catalog } = await import("@astryxdesign/core/locales/ko-KR.generated.js");
+  return (catalog as Record<string, string>)[key]!;
 }
 
 function accountOptions(request: APIRequestContext) {
@@ -60,61 +80,34 @@ export async function member(request: APIRequestContext, locale: "ko" | "en" = "
 export async function admin(
   request: APIRequestContext,
   locale: "ko" | "en" = "ko",
-  permissions: readonly PermissionCode[] = ["admin:access", "posts:manage", "users:read"],
+  permissions: readonly PermissionCode[] = [
+    "admin:access",
+    "posts:create",
+    "posts:manage",
+    "users:read",
+  ],
 ) {
   const { origin, options } = accountOptions(request);
   return (await fixtures()).partialAdminFixture(origin, locale, permissions, options);
 }
-export async function login(
-  page: Page,
-  account: { email: string; password: string; locale: "ko" | "en" },
+/** 화면 밖에서 그 계정으로 API 세션을 받는다. 실패하면 던진다. */
+export async function apiLogin(
+  request: APIRequestContext,
+  account: { email: string; password: string },
 ) {
-  const t = (account.locale === "ko" ? ko : en).auth;
-  await page.goto(account.locale === "ko" ? "/login" : "/en/login");
-  await page.getByRole("textbox", { name: t.email, exact: true }).fill(account.email);
-  await page.getByLabel(t.passwordLabel, { exact: true }).fill(account.password);
-  await page.getByRole("button", { name: t.login, exact: true }).click();
+  const { origin } = accountOptions(request);
+  return (await fixtures()).seedFixture(origin, account);
 }
-
-export function realtime(page: Page) {
-  let connected = false;
-  const events = new Set<string>();
-  const subscriptions = new Map<string, string>();
-  const subscribed = new Set<string>();
-  const subscriptionCounts = new Map<string, number>();
-  page.on("websocket", (socket) => {
-    if (new URL(socket.url()).pathname !== "/socket.io/") return;
-    let active = false;
-    socket.on("framesent", ({ payload }) => {
-      // 티켓 본문은 저장하지 않고 인증 연결 여부만 확인한다.
-      if (String(payload).startsWith("40") && String(payload).includes('"ticket"')) active = true;
-      const match = String(payload).match(/^42(\d+)(\[.*)$/);
-      if (match) {
-        const [name, body] = JSON.parse(match[2]!) as [string, { channel?: string }];
-        if (name === "subscribe" && body.channel) subscriptions.set(match[1]!, body.channel);
-      }
-    });
-    socket.on("framereceived", ({ payload }) => {
-      const frame = String(payload);
-      if (active && frame.startsWith("40")) connected = true;
-      const match = frame.match(/^42\d*(\[.*)$/);
-      if (match) events.add((JSON.parse(match[1]!) as [string])[0]);
-      const ack = frame.match(/^43(\d+)(\[.*)$/);
-      if (ack && (JSON.parse(ack[2]!) as [{ ok: boolean }])[0].ok) {
-        const channel = subscriptions.get(ack[1]!);
-        if (channel) {
-          subscribed.add(channel);
-          subscriptionCounts.set(channel, (subscriptionCounts.get(channel) ?? 0) + 1);
-        }
-      }
-    });
-  });
-  return {
-    get connected() {
-      return connected;
-    },
-    received: (name: string) => events.has(name),
-    subscribed: (channel: string) => subscribed.has(channel),
-    subscriptionCount: (channel: string) => subscriptionCounts.get(channel) ?? 0,
-  };
+export async function login(page: Page, account: { email: string; password: string }) {
+  const t = await translator();
+  await page.goto("/login");
+  await page.getByRole("textbox", { name: t("ra.auth.username") }).fill(account.email);
+  await page.getByRole("textbox", { name: t("ra.auth.password") }).fill(account.password);
+  // 세션 쿠키를 싣는 로그인 응답까지 기다린다. 바로 goto하면 로그인 요청이 끊겨 로그인 화면으로 돌아간다.
+  const signedIn = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/bff/session" && response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: t("ra.auth.sign_in"), exact: true }).click();
+  await signedIn;
 }

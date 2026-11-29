@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineOperation } from "../../core/jsonapi/operation.js";
-import { jsonInteger, uuidString } from "../../core/jsonapi/schemas.js";
+import { idList, jsonInteger, uuidString } from "../../core/jsonapi/schemas.js";
 import { fileCreateDocumentSchema, fileUpdateDocumentSchema } from "./schemas.js";
 const failure = { schema: "ErrorDocument", description: "요청에 실패했다" };
 const failures = {
@@ -40,6 +40,33 @@ const writeErrors = [
   "resource.conflict",
 ] as const;
 const params = z.object({ id: uuidString() });
+const fileFields = ["filename", "contentType", "size", "status", "createdAt", "owner"];
+export const listFiles = defineOperation({
+  operationId: "Files_list",
+  method: "GET",
+  path: "/api/v1/files",
+  tags: ["files"],
+  summary: "모든 사용자의 파일 목록을 조회한다",
+  auth: "required",
+  permission: "files:read",
+  query: {
+    fields: { files: fileFields },
+    filters: {
+      q: z.string(),
+      status: z.enum(["pending", "ready"]),
+      owner: uuidString(),
+      id: idList(uuidString()),
+    },
+    sort: ["createdAt", "filename", "size"],
+    defaultSort: "-createdAt",
+    page: { defaultSize: 20, maxSize: 100 },
+  },
+  responses: {
+    200: { schema: "FileCollectionDocument", description: "파일 목록이다" },
+    ...failures,
+  },
+  errors: [...errors, "jsonapi.unsupported_sort"],
+});
 export const createFile = defineOperation({
   operationId: "Files_create",
   method: "POST",
@@ -68,7 +95,7 @@ export const getFile = defineOperation({
   summary: "읽을 수 있는 파일을 조회한다",
   auth: "optional",
   params,
-  query: { fields: { files: ["filename", "contentType", "size", "status", "createdAt", "owner"] } },
+  query: { fields: { files: fileFields } },
   responses: {
     200: { schema: "FileDocument", description: "파일을 조회했다" },
     ...failures,

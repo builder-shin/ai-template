@@ -55,6 +55,22 @@ function compareDeclarations(
   return problems;
 }
 
+/** allowBuilds는 합집합이라 두 쪽에 다 있는 키의 값만 비교한다. */
+function allowBuildConflicts(
+  left: unknown,
+  right: unknown,
+  leftName: string,
+  rightName: string,
+): string[] {
+  if (!isRecord(left) || !isRecord(right)) return [];
+  return Object.entries(left)
+    .filter(([key, value]) => Object.hasOwn(right, key) && !isDeepStrictEqual(value, right[key]))
+    .map(
+      ([key, value]) =>
+        `allowBuilds.${key}: ${leftName}=${JSON.stringify(value)}, ${rightName}=${JSON.stringify(right[key])} — 같은 키의 빌드 허용 값을 맞춘다`,
+    );
+}
+
 /** 앱에만 필요한 의존성은 허용하고 공통 패키지의 모든 선언을 비교한다. */
 export function verifyFrontendDependencies(repoRoot: string): string[] {
   const files = ["nextjs", "nextjs-admin"].map((name) =>
@@ -70,11 +86,14 @@ export function verifyFrontendDependencies(repoRoot: string): string[] {
     const [left, right] = workspaceFiles.map(
       (file) => parse(readFileSync(file, "utf8")) as Record<string, unknown>,
     );
-    for (const key of ["minimumReleaseAge", "allowBuilds", "overrides"])
+    for (const key of ["minimumReleaseAge", "overrides"])
       if (!isDeepStrictEqual(left?.[key], right?.[key]))
         problems.push(
           `${key}: nextjs=${JSON.stringify(left?.[key])}, nextjs-admin=${JSON.stringify(right?.[key])} — 두 pnpm-workspace.yaml의 설정을 맞추고 잠금 파일을 갱신한다.`,
         );
+    problems.push(
+      ...allowBuildConflicts(left?.allowBuilds, right?.allowBuilds, "nextjs", "nextjs-admin"),
+    );
   }
   return problems;
 }
@@ -105,14 +124,14 @@ export function verifyBackendDependencies(repoRoot: string): string[] {
           problems.push(
             `${key}: nestjs=${JSON.stringify(backendWorkspace?.[key])}, ${frontend}=${JSON.stringify(workspace?.[key])} — pnpm-workspace.yaml의 설정을 맞추고 잠금 파일을 갱신한다.`,
           );
-      const left = backendWorkspace?.allowBuilds;
-      const right = workspace?.allowBuilds;
-      if (isRecord(left) && isRecord(right))
-        for (const [key, value] of Object.entries(left))
-          if (Object.hasOwn(right, key) && !isDeepStrictEqual(value, right[key]))
-            problems.push(
-              `allowBuilds.${key}: nestjs=${JSON.stringify(value)}, ${frontend}=${JSON.stringify(right[key])} — 같은 키의 빌드 허용 값을 맞춘다`,
-            );
+      problems.push(
+        ...allowBuildConflicts(
+          backendWorkspace?.allowBuilds,
+          workspace?.allowBuilds,
+          "nestjs",
+          frontend,
+        ),
+      );
     }
   }
   return problems;

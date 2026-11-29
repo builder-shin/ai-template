@@ -8,7 +8,7 @@ import {
   unsealSession,
 } from "./lib/session/cookie";
 import { loginPath, requiresLogin } from "./lib/session/redirect";
-import { refreshSession } from "./lib/session/refresh";
+import { RefreshRejectedError, refreshSession } from "./lib/session/refresh";
 import { clientIpFromHeaders } from "./lib/api/client-ip";
 import { getEnv } from "./lib/env";
 
@@ -56,7 +56,9 @@ export default async function proxy(request: NextRequest) {
     response.cookies.set(nextCookie);
     response.headers.set("Cache-Control", "no-store");
     return response;
-  } catch {
+  } catch (error) {
+    // 일시 오류는 쿠키를 남긴다. 기억한 실패가 끝나는 30초 뒤 다시 갱신한다.
+    if (!(error instanceof RefreshRejectedError)) return response;
     response = toLogin();
     response.cookies.set(expiredSessionCookie());
     return response;

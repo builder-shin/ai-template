@@ -16,6 +16,17 @@ it("가입 스키마는 필수 속성과 선택 locale을 계약대로 받는다
   );
   expect(registrationCreateDocumentSchema.parse(registration(valid))).toEqual(registration(valid));
 });
+it("가입 스키마는 이메일과 이름의 앞뒤 공백을 검증 전에 지우고 공백뿐인 이름은 거절한다", () => {
+  expect(
+    registrationCreateDocumentSchema.parse(
+      registration({ ...valid, email: " Member@Example.com\u3000", name: "\t민수 " }),
+    ),
+  ).toEqual(registration({ ...valid, email: "Member@Example.com" }));
+  const blank = registrationCreateDocumentSchema.safeParse(registration({ ...valid, name: "   " }));
+  expect(blank.error?.issues).toMatchObject([
+    { code: "too_small", path: ["data", "attributes", "name"] },
+  ]);
+});
 it("비밀번호 길이는 코드 포인트로 세고 짝 없는 서로게이트의 바이트를 보존해 받는다", () => {
   for (const password of ["😀".repeat(8), "abcd\ud800xyz"])
     expect(

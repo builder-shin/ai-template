@@ -37,6 +37,7 @@ describe("골든 모듈 posts (§4.9)", () => {
       "filter[status]",
       "filter[author]",
       "filter[q]",
+      "filter[id]",
     ]);
     expect(list["x-jsonapi-sort"]).toEqual(["createdAt", "publishedAt", "title"]);
     expect(list["x-jsonapi-include"]).toEqual(["author", "coverImage"]);
@@ -140,6 +141,7 @@ describe("감사 로그 (§4.6)", () => {
       "user.deactivated",
       "user.reactivated",
       "user.deleted",
+      "user.created",
       "role.created",
       "role.updated",
       "role.deleted",

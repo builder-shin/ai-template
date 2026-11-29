@@ -1,5 +1,4 @@
 import { afterEach, expect, it } from "vitest";
-import { UsersAdminService } from "../index.js";
 import { adminFixture, admin, uid, otherId, adminId, memberId, customId } from "./admin-fixture.js";
 
 const fixtures: ReturnType<typeof adminFixture>[] = [];
@@ -11,7 +10,7 @@ function setup() {
   fixtures.push(f);
   return {
     f,
-    service: new UsersAdminService(f.unit, f.users, f.roles, f.sessions, f.control, f.includes),
+    service: f.service(),
   };
 }
 const missingId = "01900000-0000-7000-8000-000000000099";

@@ -3,6 +3,7 @@ import { fixupConfigRules } from "@eslint/compat";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import tseslint from "typescript-eslint";
 import { appArchitectureConfig } from "./scripts/lint/app.mjs";
+import { designConfig } from "./scripts/lint/design.mjs";
 
 export default defineConfig(
   globalIgnores([
@@ -14,6 +15,7 @@ export default defineConfig(
     "next-env.d.ts",
     "**/generated/**",
     "src/lib/api/schema.d.ts",
+    "src/astryx-themes.ts",
   ]),
   ...fixupConfigRules([...nextVitals, ...tseslint.configs.recommended]),
   {
@@ -27,4 +29,5 @@ export default defineConfig(
     },
   },
   appArchitectureConfig(import.meta.dirname),
+  ...designConfig(),
 );

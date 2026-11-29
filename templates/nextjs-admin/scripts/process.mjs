@@ -25,12 +25,19 @@ export function binary(name, args, { toolRoot, ...options } = {}) {
     vitest: "vitest",
     tsx: "tsx",
     next: "next",
+    astryx: "@astryxdesign/cli",
   };
   if (!Object.hasOwn(entries, name)) throw new Error(`알 수 없는 명령: ${name}`);
-  const manifest = require.resolve(`${entries[name]}/package.json`);
-  const pkg = require(manifest);
-  const entry = typeof pkg.bin === "string" ? pkg.bin : pkg.bin[name];
-  return spawnSync(process.execPath, [resolve(dirname(manifest), entry), ...args], {
+  let script;
+  if (name === "astryx") {
+    // exports가 package.json을 열지 않고 "."이 바로 bin이다.
+    script = require.resolve(entries[name]);
+  } else {
+    const manifest = require.resolve(`${entries[name]}/package.json`);
+    const pkg = require(manifest);
+    script = resolve(dirname(manifest), typeof pkg.bin === "string" ? pkg.bin : pkg.bin[name]);
+  }
+  return spawnSync(process.execPath, [script, ...args], {
     encoding: "utf8",
     windowsHide: true,
     maxBuffer: 16 * 1024 * 1024,

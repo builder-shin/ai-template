@@ -24,11 +24,13 @@ from app.core.jsonapi.operation import (
     JsonApiRouter,
     Operation,
 )
-from app.core.jsonapi.query import CollectionQuery, NoFilter, ResourceQuery
+from app.core.jsonapi.query import CollectionQuery, ResourceQuery
 from app.core.jsonapi.rendering import pagination, render
 from app.modules.roles.permissions import ROLES_MANAGE, ROLES_READ
 from app.modules.roles.schemas import (
     PermissionCollectionDocument,
+    PermissionDocument,
+    PermissionFilter,
     RoleCollectionDocument,
     RoleCreateDocument,
     RoleDocument,
@@ -79,7 +81,13 @@ PERMISSIONS_LIST = CollectionOperation(
     errors=AUTH_ERRORS + COMMON_ERRORS,
     fields=("permissions",),
     sort=("id",),
-    filter=NoFilter,
+    filter=PermissionFilter,
+)
+PERMISSIONS_GET = Operation(
+    name="get",
+    permission=ROLES_READ.code,
+    errors=AUTH_ERRORS + NOT_FOUND + COMMON_ERRORS,
+    fields=("permissions",),
 )
 RoleId = Annotated[uuid.UUID, Path(alias="id")]
 
@@ -91,8 +99,14 @@ async def list_roles(
     registry: PermissionsDep,
     query: Annotated[CollectionQuery[RoleFilter], Depends(LIST)],
 ) -> Response:
-    name_contains = None if query.filter.q is MISSING else query.filter.q
-    found, total = await service.list_roles(session, name_contains, query.sort, query.page)
+    wanted = query.filter
+    found, total = await service.list_roles(
+        session,
+        None if wanted.q is MISSING else wanted.q,
+        None if wanted.id is MISSING else wanted.id,
+        query.sort,
+        query.page,
+    )
     links, page = pagination(request, query.page, total)
     document = RoleCollectionDocument(
         data=[service.role_resource(role, registry) for role in found],
@@ -166,9 +180,14 @@ async def delete_role(
 async def list_permissions(
     request: Request,
     registry: PermissionsDep,
-    query: Annotated[CollectionQuery[NoFilter], Depends(PERMISSIONS_LIST)],
+    query: Annotated[CollectionQuery[PermissionFilter], Depends(PERMISSIONS_LIST)],
 ) -> Response:
-    found, total = service.list_permissions(registry, query.sort, query.page)
+    found, total = service.list_permissions(
+        registry,
+        None if query.filter.id is MISSING else query.filter.id,
+        query.sort,
+        query.page,
+    )
     links, page = pagination(request, query.page, total)
     document = PermissionCollectionDocument(
         data=[service.permission_resource(permission) for permission in found],
@@ -176,3 +195,15 @@ async def list_permissions(
         meta=CollectionMeta(page=page),
     )
     return render(document, fields=query.fields)
+
+
+@permissions.route("GET", "/{id}", PERMISSIONS_GET, response_model=PermissionDocument)
+async def get_permission(
+    code: Annotated[str, Path(alias="id")],
+    registry: PermissionsDep,
+    query: Annotated[ResourceQuery, Depends(PERMISSIONS_GET)],
+) -> Response:
+    permission = service.get_permission(registry, code)
+    return render(
+        PermissionDocument(data=service.permission_resource(permission)), fields=query.fields
+    )

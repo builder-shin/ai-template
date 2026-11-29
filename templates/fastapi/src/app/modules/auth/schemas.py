@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BeforeValidator, EmailStr, Field, StringConstraints
+from pydantic import Field
 from pydantic.experimental.missing_sentinel import MISSING
 
 from app.core.jsonapi.models import (
@@ -19,7 +19,7 @@ from app.core.jsonapi.models import (
     ResourceWithRelationships,
     ToOne,
 )
-from app.modules.users import Locale
+from app.modules.users import Email, Locale, Password, PersonName
 
 UsersType = Literal["users"]
 
@@ -29,16 +29,6 @@ class OAuthProvider(StrEnum):
     GOOGLE = "google"
     KAKAO = "kakao"
     NAVER = "naver"
-
-
-def _strip(value: object) -> object:
-    return value.strip() if isinstance(value, str) else value
-
-
-# 이메일은 앞뒤 공백을 지운 뒤 형식을 본다. 소문자로 바꾸는 것은 저장할 때(users.normalize_email)다.
-Email = Annotated[EmailStr, BeforeValidator(_strip)]
-Password = Annotated[str, Field(min_length=8, max_length=128)]
-PersonName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 # --- 가입 --------------------------------------------------------------------

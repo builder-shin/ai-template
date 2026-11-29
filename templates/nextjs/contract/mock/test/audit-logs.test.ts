@@ -172,8 +172,8 @@ describe("감사 로그", () => {
       "user.promoted",
       "Input should be 'session.login_succeeded', 'session.login_failed', 'session.all_revoked', " +
         "'user.password_changed', 'user.password_reset', 'user.roles_changed', 'user.deactivated', " +
-        "'user.reactivated', 'user.deleted', 'role.created', 'role.updated', 'role.deleted' or " +
-        "'post.deleted_by_admin'",
+        "'user.reactivated', 'user.deleted', 'user.created', 'role.created', 'role.updated', " +
+        "'role.deleted' or 'post.deleted_by_admin'",
     ],
     ["filter[actor]", "alice", "Input should be a valid UUID, invalid character: found `l` at 2"],
     ["filter[createdFrom]", "2026-01-01T00:00:00", "Input should have timezone info"],

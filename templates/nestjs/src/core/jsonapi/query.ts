@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { ApiError } from "./errors.js";
+import { ID_LIST_PROBLEM } from "./schemas.js";
 import type { ErrorCode } from "./error-codes.js";
 export interface QuerySpec {
   filters?: Readonly<Record<string, z.ZodType>>;
@@ -16,8 +17,18 @@ export interface ParsedQuery {
   fields: Readonly<Record<string, readonly string[]>>;
   page: { number: number; size: number };
 }
-function invalid(parameter: string, code: ErrorCode = "jsonapi.invalid_query"): never {
-  throw new ApiError({ status: 400, code, title: "Invalid query", source: { parameter } });
+function invalid(
+  parameter: string,
+  code: ErrorCode = "jsonapi.invalid_query",
+  detail?: string,
+): never {
+  throw new ApiError({
+    status: 400,
+    code,
+    title: "Invalid query",
+    ...(detail === undefined ? {} : { detail }),
+    source: { parameter },
+  });
 }
 function list(value: string, parameter: string): string[] {
   if (!value) return [];
@@ -71,7 +82,8 @@ export function parseQuery(rawSearch: string, spec: QuerySpec): ParsedQuery {
         const schema = Object.hasOwn(spec.filters ?? {}, name) ? spec.filters?.[name] : undefined;
         if (!schema) invalid(key);
         const parsed = schema.safeParse(value);
-        if (!parsed.success) invalid(key);
+        if (!parsed.success)
+          invalid(key, "jsonapi.invalid_query", name === "id" ? ID_LIST_PROBLEM : undefined);
         Object.defineProperty(filter, name, {
           value: parsed.data,
           enumerable: true,

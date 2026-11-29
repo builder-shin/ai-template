@@ -9,6 +9,7 @@ export const permissions = [
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 ];
@@ -22,6 +23,7 @@ export const actions = [
   "user.deactivated",
   "user.reactivated",
   "user.deleted",
+  "user.created",
   "role.created",
   "role.updated",
   "role.deleted",
@@ -34,6 +36,7 @@ export const descriptions = {
   "roles:read": "Read roles and permissions.",
   "roles:manage": "Create, change and delete roles.",
   "audit-logs:read": "Read audit logs.",
+  "files:read": "Read every user's files.",
   "posts:create": "Write posts.",
   "posts:manage": "Manage every post, including drafts.",
 };

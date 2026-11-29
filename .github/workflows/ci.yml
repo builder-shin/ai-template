@@ -217,6 +217,8 @@ jobs:
       - run: pnpm test:e2e
         env:
           E2E_TARGET: mock
+      - name: Astryx 빌드 진단
+        run: pnpm exec astryx doctor --built .
       - name: Build the admin image
         run: docker build --tag ai-template-nextjs-admin:ci .
 
@@ -678,6 +680,7 @@ jobs:
             fi
           done
       - name: 같은 HEAD의 단독 web으로 R2 숨은 hoist 감사
+        # API가 web의 숨은 hoist를 바꾸지 않는지 본다. web+admin 조합은 apps/admin이 이름 순서로 먼저 hoist되어 비교 대상이 아니다.
         run: |
           pnpm new "$NEST_ROOT/work/standalone-web" --template nextjs --name ci-nest-hoist-web --no-git
           pnpm --dir "$NEST_ROOT/work/standalone-web" install --frozen-lockfile
@@ -688,10 +691,10 @@ jobs:
           const [repository, root] = process.argv.slice(2);
           const { hoistShadows } = await import(pathToFileURL(join(repository, "create/test/ci/hoist-audit.mjs")).href);
           const report = hoistShadows(
-            readFileSync(join(root, "work/both/node_modules/.modules.yaml"), "utf8"),
+            readFileSync(join(root, "work/web/node_modules/.modules.yaml"), "utf8"),
             readFileSync(join(root, "work/standalone-web/node_modules/.modules.yaml"), "utf8"),
             {
-              combo: readFileSync(join(root, "work/both/pnpm-lock.yaml"), "utf8"),
+              combo: readFileSync(join(root, "work/web/pnpm-lock.yaml"), "utf8"),
               standalone: readFileSync(join(root, "work/standalone-web/pnpm-lock.yaml"), "utf8"),
             },
           );

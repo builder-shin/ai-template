@@ -12,6 +12,7 @@ import { smoke, waitForServices } from "./smoke.ts";
 async function main(): Promise<number> {
   const app: App = process.argv[2] === "admin" ? "admin" : "web";
   const args = process.argv.slice(process.argv[2] === "admin" ? 3 : 2);
+  const usage = `사용법: pnpm ${app}-e2e <fastapi|nestjs> [--smoke] [--keep] [--run-id <ID>] [--print|--down]`;
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
@@ -21,16 +22,19 @@ async function main(): Promise<number> {
       print: { type: "boolean" },
       down: { type: "boolean" },
       "run-id": { type: "string" },
+      help: { type: "boolean", short: "h" },
     },
   });
+  if (values.help === true) {
+    console.log(usage);
+    return 0;
+  }
   if (
     positionals.length !== 1 ||
     (positionals[0] !== "fastapi" && positionals[0] !== "nestjs") ||
     (values.down === true && !values["run-id"])
   ) {
-    throw new Error(
-      `사용법: pnpm ${app}-e2e <fastapi|nestjs> [--smoke] [--keep] [--run-id <ID>] [--print|--down]`,
-    );
+    throw new Error(usage);
   }
   const runId = values["run-id"] ?? `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}`;
   const plan = createPlan(runId, undefined, app, positionals[0]);

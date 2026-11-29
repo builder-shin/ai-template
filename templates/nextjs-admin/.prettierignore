@@ -12,6 +12,7 @@ contract/openapi.yaml
 contract/
 docs/conventions/
 # 공식 skill은 고정 원본의 텍스트를 보존한다.
-.claude/skills/shadcn/
 .claude/skills/next-dev-loop/
 .claude/skills/playwright-cli/
+# Astryx CLI가 생성한다.
+src/astryx-themes.ts

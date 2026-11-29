@@ -1,13 +1,16 @@
 # Next.js admin
 
-비밀번호 로그인과 관리 권한을 확인하는 독립 BFF 템플릿이다. `pnpm setup` 뒤 `pnpm dev`로 admin(3001)과 목(4011)을 실행한다.
+ra-core와 Astryx로 관리 화면을 만드는 독립 BFF 템플릿이다. 브라우저는 BFF(`/bff/*`)만 부르고 토큰은 서버의 암호화 쿠키에 둔다. 단독 모드는 목(4011)을 함께 띄운다.
 
-글 골든은 `src/resources/posts/`다. 목록의 검색·상태·작성자 필터, 정렬·페이지와 상세, 발행·발행 취소·삭제를 제공한다. 작성자 옵션은 대상 검색으로 찾고 실시간 변경은 목록·상세에 반영한다. 글 작성·수정 화면은 없다.
+```sh
+pnpm setup
+pnpm dev
+pnpm check
+```
 
-사용자는 `src/resources/users/`에 선언한다. 검색·상태·역할 필터와 상세, 상태·역할 수정 폼을 제공한다. 역할은 대상 검색으로 고르며 탈퇴 사용자는 수정할 수 없다. 사용자 아바타 화면은 제공하지 않는다.
+- 화면층 `src/admin`은 react-admin 5.15.7과 같은 이름·props의 부품을 Astryx로 그린다. 화면은 `@/admin`만 가져오므로 react-admin 문서의 예제를 import만 바꿔 쓸 수 있다.
+- 글 골든은 `src/resources/posts/`다. 목록(검색·상태 필터·정렬·페이지·일괄 삭제), 상세, 생성, 편집, 실행 취소할 수 있는 삭제를 제공한다. 작성자는 `users` 리소스를 참조해 이름으로 보인다. `src/resources/users/`는 사용자 목록·상세·생성·상태와 역할 수정·삭제를 제공한다. `src/resources/roles/`는 역할 목록·상세·생성·편집·삭제(시스템 역할은 삭제 없음)와 권한 고르기를, `src/resources/permissions/`는 권한 코드의 읽기 전용 목록·상세를 제공한다. `src/resources/audit-logs/`·`src/resources/files/`는 감사 로그(행위자·행위·대상·기간 필터, metadata)와 파일(소유자·크기, 내려받기 링크)의 읽기 전용 목록·상세다. 두 목록의 CSV 내보내기에는 metadata와 서명 URL(`meta`)이 들어가지 않는다.
+- 언어는 ko(기본)와 en이다. 테마는 `@astryxdesign/theme-neutral`의 라이트·다크다.
+- 완료 기준은 `pnpm check`다. `pnpm test:e2e`는 실제 목과 Chromium에서 인증·글·실시간·사용자·역할·감사 로그·파일·부품 E2E 26개를 실행한다.
 
-역할은 이름·설명·권한 선택기로 생성·수정하고 확인 뒤 삭제한다. 시스템 역할의 삭제는 숨긴다. 권한은 코드·그룹·설명의 읽기 전용 목록이다. 감사 로그는 행위자·행위·대상 종류·기간 필터와 상세를 제공하며 메타데이터를 키·값으로 표시한다. 선택한 종료 날짜까지 포함하며 설정 시간대의 다음 날 0시를 배타적 종료 시각으로 보낸다. 행위자와 대상은 보기 권한이 있는 상세에만 링크한다. 메뉴 순서는 글, 사용자, 역할, 권한, 감사 로그이며 보기 권한이 있는 항목만 표시한다.
-
-완료 기준은 `pnpm check`다. `pnpm test:e2e`로 실제 목과 Chromium에서 인증·글·사용자·역할·권한·감사 로그·언어 시나리오 18개를 검사한다. 준비된 외부 FastAPI에도 같은 18개를 실행하며 API·실시간·Mailpit 주소, 최근 로그인 창과 시드 관리자 두 변수를 받는다. 계정은 가입·메일 인증으로 준비하고 시드는 API 역할 준비에만 쓴다. [E2E 규칙](e2e/AGENTS.md)을 따른다. [지침](AGENTS.md), [아키텍처](docs/architecture.md), [스택](docs/stack.md)을 따른다.
-
-`pnpm gen:resource <type>`으로 새 선언·ko/en 문구·메뉴 등록 초안을 만든 뒤 [리소스 추가](docs/recipes/add-resource.md)를 따른다. 생성한 권한·필드·문구를 검토하며 기존 리소스는 덮지 않는다. 소셜로만 가입해 비밀번호가 없는 계정은 비밀번호를 설정한 뒤 로그인한다.
+[지침](AGENTS.md), [아키텍처](docs/architecture.md), [스택](docs/stack.md), [E2E 규칙](e2e/AGENTS.md)을 따른다.

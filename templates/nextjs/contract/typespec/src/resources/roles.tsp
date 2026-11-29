@@ -16,6 +16,7 @@ union PermissionCode {
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 }
@@ -59,6 +60,7 @@ model PermissionAttributes {
 }
 
 model PermissionResource is JsonApi.Resource<"permissions", PermissionAttributes>;
+model PermissionDocument is JsonApi.Document<PermissionResource>;
 model PermissionCollectionDocument is JsonApi.CollectionDocument<PermissionResource>;
 
 @route("/api/v1/roles")
@@ -73,6 +75,9 @@ interface Roles {
     @query sort?: string,
     @query("fields[roles]") fieldsRoles?: string,
     @query("filter[q]") filterQ?: string,
+
+    /** 쉼표로 나눈 역할 id 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<RoleCollectionDocument> | AuthErrors | CommonErrors;
 
   @post
@@ -127,5 +132,17 @@ interface Permissions {
     ...JsonApi.PageQuery,
     @query sort?: string,
     @query("fields[permissions]") fieldsPermissions?: string,
+
+    /** 쉼표로 나눈 권한 코드 1~100개. */
+    @query("filter[id]") filterId?: string,
   ): JsonApi.Ok<PermissionCollectionDocument> | AuthErrors | CommonErrors;
+
+  @get
+  @route("{id}")
+  @extension("x-permission", "roles:read")
+  get(@path id: string, @query("fields[permissions]") fieldsPermissions?: string):
+    | JsonApi.Ok<PermissionDocument>
+    | AuthErrors
+    | NotFound
+    | CommonErrors;
 }

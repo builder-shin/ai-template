@@ -123,6 +123,7 @@ async def list_posts(
             status=None if wanted.status is MISSING else wanted.status,
             author=None if wanted.author is MISSING else wanted.author,
             q=None if wanted.q is MISSING else wanted.q,
+            ids=None if wanted.id is MISSING else wanted.id,
             sort=query.sort,
             window=query.page,
         )

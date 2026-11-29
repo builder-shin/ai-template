@@ -8,6 +8,7 @@ const permissionMarkers = [
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 ];
@@ -21,6 +22,7 @@ const actionMarkers = [
   "user.deactivated",
   "user.reactivated",
   "user.deleted",
+  "user.created",
   "role.created",
   "role.updated",
   "role.deleted",

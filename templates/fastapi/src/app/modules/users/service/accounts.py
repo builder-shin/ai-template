@@ -3,6 +3,8 @@
 - 계정을 닫을 때(비활성화, 탈퇴) 다른 모듈의 처리를 부른다. auth가 세션 폐기와 토큰 삭제를
   등록한다(app.modules.registry). users가 auth를 import하면 순환이 되므로 등록으로 뒤집는다.
 - 마지막 활성 admin의 admin 역할 회수, 비활성화, 탈퇴는 422 role.last_admin_protected다.
+- 탈퇴의 익명화(delete_account)는 본인 탈퇴(DELETE /me)와 관리자 삭제(DELETE /users/{id})가
+  같이 쓴다.
 """
 
 import uuid
@@ -15,12 +17,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.modules.users.repository as repository
 from app.core.access import Principal
+from app.core.audit import AuditLogAction, AuditLogTargetType, record_audit
 from app.core.db import utc_now
 from app.core.jsonapi.error_codes import ErrorCode
 from app.core.jsonapi.errors import ApiError
 from app.core.jsonapi.models import ResourceIdentifier, ToOne
 from app.core.security import hash_password_async
-from app.modules import roles
+from app.modules import files, roles
 from app.modules.users.models import Locale, User, UserStatus
 from app.modules.users.schemas import (
     UserPublicAttributes,
@@ -183,6 +186,35 @@ async def protect_last_admin(session: AsyncSession, user: User) -> None:
     if await repository.active_admins_besides(session, user.id) == 0:
         detail = "The last active admin must keep the admin role and stay active."
         raise ApiError(422, ErrorCode.ROLE_LAST_ADMIN_PROTECTED, detail)
+
+
+async def delete_account(
+    session: AsyncSession, user: User, *, actor_id: uuid.UUID, ip_address: str | None
+) -> list[str]:
+    """탈퇴(F3): 개인정보를 지우고 계정을 닫는다. 글처럼 남이 보는 콘텐츠는 남는다.
+
+    이메일·이름·비밀번호·아바타를 지우고 상태를 deleted로 바꾸고, 역할을 빼고, 다른 리소스가
+    가리키지 않는 user의 파일을 지우고, 계정 닫기 처리(세션 폐기, 남은 토큰 삭제)를 부르고, 감사
+    로그 user.deleted(행위자 actor_id)를 남긴다. commit하지 않는다. 돌려준 스토리지 키는 commit한
+    뒤에 files.delete_objects로 지운다.
+    """
+    user.email = None
+    user.name = None
+    user.password_hash = None
+    user.avatar_id = None
+    user.status = UserStatus.DELETED
+    await session.flush()
+    await roles.clear_roles(session, user.id)
+    keys = await files.remove_unreferenced(session, user.id)
+    await close_account(session, user.id, Closure.DELETED)
+    await record_audit(
+        session,
+        AuditLogAction.USER_DELETED,
+        actor_id=actor_id,
+        ip_address=ip_address,
+        target=(AuditLogTargetType.USERS, user.id),
+    )
+    return keys
 
 
 async def avatar_references(session: AsyncSession, file_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:

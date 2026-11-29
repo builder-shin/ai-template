@@ -5,6 +5,10 @@ import {
   jsonInteger,
   dateTimeString,
 } from "../../core/jsonapi/schemas.js";
+import {
+  paginationLinksSchema,
+  collectionMetaSchema,
+} from "../../core/jsonapi/collection-schemas.js";
 const status = registerComponent("FileStatus", z.enum(["pending", "ready"]));
 const attributes = registerComponent(
   "FileAttributes",
@@ -62,6 +66,14 @@ export const fileResourceSchema = registerComponent(
   }),
 );
 registerComponent("FileDocument", z.object({ data: fileResourceSchema }));
+registerComponent(
+  "FileCollectionDocument",
+  z.object({
+    data: z.array(fileResourceSchema),
+    links: paginationLinksSchema,
+    meta: collectionMetaSchema,
+  }),
+);
 export const fileCreateDocumentSchema = registerComponent(
   "FileCreateDocument",
   z.object({ data: z.object({ type: z.enum(["files"]), attributes: createAttributes }) }),

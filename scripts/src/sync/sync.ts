@@ -24,21 +24,28 @@ export function syncSharedAssets(repoRoot: string, manifest: SharedAssetsManifes
     );
   }
   const copied: string[] = [];
+  // 같은 실행 안에서 git 인덱스는 바뀌지 않으므로 항목마다 한 번만 읽는다.
+  const tracked = new Map(
+    manifest.assets.map((asset) => [
+      asset,
+      asset.mode === "overlay" ? overlayFiles(repoRoot, asset) : [],
+    ]),
+  );
   // 복사 중 멈춰도 다음 실행이 관리 파일을 찾도록 새 경로를 먼저 기록한다.
   const updated = {
     ...manifest,
-    assets: manifest.assets.map((asset) =>
-      asset.mode === "overlay"
-        ? {
-            ...asset,
-            managedFiles: managedFiles(repoRoot, asset),
-            targets: asset.targets.map((target) => ({
-              ...target,
-              managedFiles: targetManagedFiles(repoRoot, asset, target),
-            })),
-          }
-        : asset,
-    ),
+    assets: manifest.assets.map((asset) => {
+      if (asset.mode !== "overlay") return asset;
+      const files = tracked.get(asset) ?? [];
+      return {
+        ...asset,
+        managedFiles: managedFiles(repoRoot, asset, files),
+        targets: asset.targets.map((target) => ({
+          ...target,
+          managedFiles: targetManagedFiles(repoRoot, asset, target, files),
+        })),
+      };
+    }),
   };
   if (JSON.stringify(updated) !== JSON.stringify(manifest)) {
     const path = join(repoRoot, "scripts/shared-assets.json");
@@ -47,6 +54,7 @@ export function syncSharedAssets(repoRoot: string, manifest: SharedAssetsManifes
   }
   for (const asset of manifest.assets) {
     const source = sourcePath(repoRoot, asset.source);
+    const files = tracked.get(asset) ?? [];
     for (const target of asset.targets) {
       // 위 검사를 통과했으면 늘 있다. 그래도 지우는 자리에서 가드를 한 번 더 건다.
       const destination = copyPath(
@@ -57,10 +65,10 @@ export function syncSharedAssets(repoRoot: string, manifest: SharedAssetsManifes
       );
       if (source === undefined || destination === undefined) continue;
       if (asset.mode === "overlay") {
-        const files = new Set(overlayFiles(repoRoot, asset));
-        for (const file of targetManagedFiles(repoRoot, asset, target)) {
+        const current = new Set(files);
+        for (const file of targetManagedFiles(repoRoot, asset, target, files)) {
           const copy = join(destination, file);
-          if (files.has(file)) {
+          if (current.has(file)) {
             mkdirSync(dirname(copy), { recursive: true });
             cpSync(join(source, file), copy);
           } else if (existsSync(copy) && statSync(copy).isFile()) {

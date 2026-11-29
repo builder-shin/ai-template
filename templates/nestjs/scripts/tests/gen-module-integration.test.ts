@@ -137,13 +137,14 @@ it("새 enum과 이벤트를 실제 OpenAPI exporter가 숨기지 않고 내보�
     ) => OpenApiDocument;
   };
   const doc = buildOpenApi([], components());
-  expect(baseline.slice(0, 8)).toEqual([
+  expect(baseline.slice(0, 9)).toEqual([
     "admin:access",
     "users:read",
     "users:manage",
     "roles:read",
     "roles:manage",
     "audit-logs:read",
+    "files:read",
     "posts:create",
     "posts:manage",
   ]);

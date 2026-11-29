@@ -2,7 +2,7 @@
 
 저장소 루트에서 `pnpm web-e2e fastapi`를 실행한다. 전용 스택을 준비하고 web 템플릿의 `pnpm test:e2e`에 `E2E_TARGET=fastapi`와 스택 주소를 전달한다. 목과 같은 Chromium E2E 20개를 필터 없이 실행한다. 템플릿은 외부 API 준비 뒤 web만 빌드·기동하며 Docker를 실행하지 않는다.
 
-`pnpm admin-e2e fastapi`도 같은 실행기의 앱 설정을 쓴다. admin 템플릿의 같은 Chromium E2E 18개를 필터 없이 실행한다. 앱별 계획만 다르고 포트 검사·기동·중단·정리 코드는 함께 쓴다.
+`pnpm admin-e2e fastapi`도 같은 실행기의 앱 설정을 쓴다. admin 템플릿의 같은 Chromium E2E 26개를 필터 없이 실행한다. 앱별 계획만 다르고 포트 검사·기동·중단·정리 코드는 함께 쓴다.
 
 | 값             | web                                     | admin                                         |
 | -------------- | --------------------------------------- | --------------------------------------------- |
@@ -29,9 +29,9 @@ admin은 소셜 로그인을 쓰지 않아 모의 OAuth 컨테이너와 readines
 | worker 가입 인증 메일·프론트 Origin     | 3100 | 3101  |
 | 스토리지 PUT preflight                  | 3100 | 3101  |
 
-admin의 --smoke는 같은 항목에서 OAuth를 빼고 admin Origin의 메일 링크와 스토리지 PUT preflight를 확인한다. 프론트 빌드·브라우저 로그인은 실행하지 않는다. 18개 E2E가 관리자 권한·화면 동작을 확인한다.
+admin의 --smoke는 같은 항목에서 OAuth를 빼고 admin Origin의 메일 링크와 스토리지 PUT preflight를 확인한다. 프론트 빌드·브라우저 로그인은 실행하지 않는다. 26개 E2E가 관리자 권한·화면 동작을 확인한다.
 
-`--print`는 Docker를 실행하지 않고 전체 인자 배열을 보여 준다. 실행 ID는 자동으로 만들며 `--run-id <ID>`로 고정할 수 있다. 프로젝트와 이미지 태그는 위 표의 앱별 접두사를 쓴다. 같은 앱을 동시에 두 번 실행하지 않는다. 포트가 이미 사용 중이면 시작하지 않는다.
+`--help`(`-h`)는 사용법만 출력하고 0으로 끝난다. `--print`는 Docker를 실행하지 않고 전체 인자 배열을 보여 준다. 실행 ID는 자동으로 만들며 `--run-id <ID>`로 고정할 수 있다. 프로젝트와 이미지 태그는 위 표의 앱별 접두사를 쓴다. 같은 앱을 동시에 두 번 실행하지 않는다. 포트가 이미 사용 중이면 시작하지 않는다.
 
 같은 프로젝트의 컨테이너나 볼륨이 이미 있으면 기동·정리하지 않는다. 다른 `--run-id`를 쓰거나 해당 ID를 명시한 `--down`으로 먼저 정리한다.
 
@@ -49,7 +49,7 @@ admin 정리 명령은 `pnpm admin-e2e fastapi --run-id <같은 ID> --down`이�
 
 ## NestJS 대상
 
-`pnpm web-e2e nestjs`와 `pnpm admin-e2e nestjs`는 각각 같은 web 20개·admin 18개 E2E를 `E2E_TARGET=nestjs`로 실행한다. 공유 대상은 앱 소유 훅에 `fastapi`를 전달하여 Mailpit·최근 로그인 창·web의 모의 OAuth 어댑터를 재사용한다. admin은 기존 시드 관리자 환경을 받는다.
+`pnpm web-e2e nestjs`와 `pnpm admin-e2e nestjs`는 각각 같은 web 20개·admin 26개 E2E를 `E2E_TARGET=nestjs`로 실행한다. 공유 대상은 앱 소유 훅에 `fastapi`를 전달하여 Mailpit·최근 로그인 창·web의 모의 OAuth 어댑터를 재사용한다. admin은 기존 시드 관리자 환경을 받는다.
 
 | 값       | web                                    | admin                                        |
 | -------- | -------------------------------------- | -------------------------------------------- |

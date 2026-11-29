@@ -17,7 +17,7 @@ from app.core.jsonapi.models import (
     Resource,
     UpdateDocument,
 )
-from app.core.jsonapi.query import FilterModel
+from app.core.jsonapi.query import CodeList, FilterModel, IdList
 
 RoleType = Literal["roles"]
 PermissionType = Literal["permissions"]
@@ -38,6 +38,7 @@ class PermissionCode(StrEnum):
     AUDIT_LOGS_READ = "audit-logs:read"
     POSTS_CREATE = "posts:create"
     POSTS_MANAGE = "posts:manage"
+    FILES_READ = "files:read"
 
 
 def _check_description(value: str | None) -> str | None:
@@ -116,6 +117,11 @@ class RoleUpdateDocument(UpdateDocument[RoleType, RoleUpdateAttributes]):
 
 class RoleFilter(FilterModel):
     q: Omittable[str] = MISSING
+    id: Omittable[IdList] = MISSING
+
+
+class PermissionFilter(FilterModel):
+    id: Omittable[CodeList] = MISSING
 
 
 class PermissionAttributes(JsonApiModel):
@@ -127,6 +133,10 @@ class PermissionAttributes(JsonApiModel):
 
 class PermissionResource(Resource[PermissionType, PermissionAttributes]):
     """관계가 없는 리소스 객체."""
+
+
+class PermissionDocument(Document[PermissionResource]):
+    """권한 단건 문서."""
 
 
 class PermissionCollectionDocument(CollectionDocument[PermissionResource]):

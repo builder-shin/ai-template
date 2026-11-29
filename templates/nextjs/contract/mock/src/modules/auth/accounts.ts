@@ -30,7 +30,7 @@ import { deleteAccountTokens, findAccountToken, invalidToken } from "./tokens.ts
 
 type RegistrationCreateAttributes = components["schemas"]["RegistrationCreateAttributes"];
 
-function emailTaken(): ApiError {
+export function emailTaken(): ApiError {
   const detail = "The email address is already registered.";
   return new ApiError(422, "validation.already_taken", detail, {
     pointer: "/data/attributes/email",

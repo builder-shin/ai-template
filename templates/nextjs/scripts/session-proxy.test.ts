@@ -201,7 +201,7 @@ describe("세션과 로케일 proxy 합성", () => {
     expect((await mockClient(sessions[0]!.accessToken).GET("/me")).response.status).toBe(200);
   });
 
-  it("갱신 실패는 쿠키를 지우고 POST를 GET 로그인으로 보낸다", async () => {
+  it("갱신이 거절되면 쿠키를 지우고 POST를 GET 로그인으로 보낸다", async () => {
     const session = {
       ...(await login()),
       accessTokenExpiresAt: new Date(Date.now() + 1000).toISOString(),
@@ -222,6 +222,22 @@ describe("세션과 로케일 proxy 합성", () => {
       httpOnly: true,
       path: "/",
     });
+  });
+
+  it("갱신이 일시 오류면 로그인으로 보내지 않고 쿠키를 남긴다", async () => {
+    const session = {
+      ...(await login()),
+      accessTokenExpiresAt: new Date(Date.now() + 1000).toISOString(),
+    };
+    // 닫힌 포트라 refresh가 네트워크 오류로 끝난다.
+    vi.stubEnv("API_BASE_URL", "http://127.0.0.1:9/api/v1");
+    const result = await proxy(
+      request("/en/me", `${appSessionCookieName("development")}=${await sealSession(session)}`),
+    );
+    expect(result.headers.get("location")).toBeNull();
+    expect(result.status).toBe(200);
+    expect(result.cookies.get(appSessionCookieName("development"))).toBeUndefined();
+    expect((await mockClient(session.accessToken).GET("/me")).response.status).toBe(200);
   });
 
   it("/en으로 시작하는 한국어 경로는 영어 로케일로 오인하지 않는다", async () => {

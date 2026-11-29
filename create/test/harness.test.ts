@@ -123,6 +123,70 @@ it("비밀 스캔 예외를 앱 안으로 제한하며 수기 코드와 루트�
     expect(ignored(path)).toBe(false);
 });
 
+type Allowlist = Record<string, unknown> & { paths: string[] };
+const leaks = (apps: Record<string, string>) =>
+  (toml(mergeBetterleaks(apps)) as { allowlists: Allowlist[] }).allowlists;
+
+it("조건부 allowlist는 경로만 앱 아래로 옮기고 조건·정규식을 유지한다", () => {
+  const source = template("nextjs-admin", ".betterleaks.toml");
+  const original = (toml(source) as { allowlists: Allowlist[] }).allowlists[1];
+  const label = leaks({ api: "", admin: source }).find((list) => "condition" in list);
+  expect(label).toEqual({ ...original, paths: ["^apps/admin/(?:messages/en\\.json$)"] });
+  expect(label?.regexes).toEqual(original?.regexes);
+  const line = new RegExp((label?.regexes as string[])[0] ?? "");
+  expect(line.test('    "password": "Password",')).toBe(true); // betterleaks:allow 사유: 공개 레이블 예외를 시험하는 입력
+  expect(line.test('    "password": "hunter2-Sup3rS3cret",')).toBe(false); // betterleaks:allow 사유: 예외 밖임을 시험하는 가짜 값
+});
+
+it("실제 admin 설정의 비밀번호 레이블 예외는 조건 없는 경로 목록에 들어가지 않는다", () => {
+  const [unconditional] = leaks({
+    api: template("fastapi", ".betterleaks.toml"),
+    web: template("nextjs", ".betterleaks.toml"),
+    admin: template("nextjs-admin", ".betterleaks.toml"),
+  });
+  expect(Object.keys(unconditional ?? {})).toEqual(["paths"]);
+  expect(unconditional?.paths.some((pattern) => pattern.includes("messages/en"))).toBe(false);
+  expect(
+    unconditional?.paths.some((pattern) => new RegExp(pattern).test("apps/admin/messages/en.json")),
+  ).toBe(false);
+});
+
+it("알려진 조건 키가 아니어도 paths·description 밖의 키가 있으면 조건부로 둔다", () => {
+  const source = '[[allowlists]]\nstopwords = ["x"]\npaths = ["^foo/"]\n';
+  const [plain, scoped] = leaks({ api: "", admin: source });
+  expect(plain?.paths).toEqual([]);
+  expect(scoped).toEqual({ stopwords: ["x"], paths: ["^apps/admin/(?:foo/)"] });
+});
+
+it("paths가 없는 조건부 allowlist는 앱과 description을 담은 오류로 거절한다", () => {
+  const source = "[[allowlists]]\ndescription = \"라벨\"\nregexes = ['''a''']\n";
+  expect(() => mergeBetterleaks({ api: "", admin: source })).toThrow(/admin 라벨/);
+});
+
+it("NestJS·Expo의 조건부 예외도 조건 없는 경로 목록에 섞이지 않는다", () => {
+  for (const app of ["nestjs", "expo"]) {
+    const lists = leaks({ api: "", admin: template(app, ".betterleaks.toml") });
+    expect(lists[0]?.paths).not.toContain("^apps/admin/(?:.*/)?");
+    expect(lists.filter((list) => "targetRules" in list).length).toBeGreaterThan(0);
+    expect(Object.keys(lists[0] ?? {})).toEqual(["paths"]);
+  }
+});
+
+it("조건 없는 경로 목록은 지금처럼 하나로 합친다", () => {
+  const web = template("nextjs", ".betterleaks.toml");
+  const lists = leaks({ api: "", web, admin: template("nextjs-admin", ".betterleaks.toml") });
+  expect(lists).toHaveLength(2);
+  expect(lists[0]?.paths).toEqual([
+    "^contract/",
+    "^apps/web/(?:(?:|.*/)generated/)",
+    "^apps/web/(?:src/lib/api/schema\\.d\\.ts$)",
+    "^apps/admin/(?:(?:|.*/)generated/)",
+    "^apps/admin/(?:src/lib/api/schema\\.d\\.ts$)",
+  ]);
+  // admin이 없는 조합에는 조건부 예외가 없다.
+  expect(leaks({ api: template("fastapi", ".betterleaks.toml"), web })).toHaveLength(1);
+});
+
 it("두 번째 프론트의 권한·hook 작업·예외를 합치며 첫 프론트의 도구를 쓴다", () => {
   const settings = {
     permissions: {

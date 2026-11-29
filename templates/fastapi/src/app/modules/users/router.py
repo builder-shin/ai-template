@@ -23,6 +23,7 @@ from app.core.jsonapi.operation import (
     BODY_ERRORS,
     COMMON_ERRORS,
     CONFLICT,
+    CREATE_ERRORS,
     NOT_FOUND,
     CollectionOperation,
     JsonApiRouter,
@@ -38,6 +39,7 @@ from app.modules.users.permissions import USERS_MANAGE, USERS_READ
 from app.modules.users.schemas import (
     UserAttributes,
     UserCollectionDocument,
+    UserCreateDocument,
     UserDocument,
     UserFilter,
     UserMeDocument,
@@ -79,6 +81,15 @@ LIST = CollectionOperation(
     sort=("createdAt", "name", "email"),
     filter=UserFilter,
 )
+CREATE = Operation(
+    name="create",
+    status_code=201,
+    permission=USERS_MANAGE.code,
+    errors=AUTH_ERRORS + NOT_FOUND + CREATE_ERRORS + BODY_ERRORS + COMMON_ERRORS,
+    description=(
+        "관리자가 사용자를 만든다. 이메일이 인증된 활성 계정이며 인증 메일은 보내지 않는다."
+    ),
+)
 GET = Operation(
     name="get",
     permission=USERS_READ.code,
@@ -91,6 +102,17 @@ UPDATE = Operation(
     permission=USERS_MANAGE.code,
     errors=AUTH_ERRORS + NOT_FOUND + CONFLICT + BODY_ERRORS + COMMON_ERRORS,
     description="상태(비활성화)와 역할을 바꾼다.",
+)
+DELETE = Operation(
+    name="delete",
+    status_code=204,
+    permission=USERS_MANAGE.code,
+    errors=AUTH_ERRORS + NOT_FOUND + CONFLICT + (422,) + COMMON_ERRORS,
+    description=(
+        "관리자가 사용자를 탈퇴시킨다. DELETE /me와 같이 개인정보를 지우고 세션을 폐기하며 행은 "
+        "status deleted로 남는다. 자기 자신, 나보다 권한이 큰 사용자는 403, 마지막 활성 admin은 "
+        "422다."
+    ),
 )
 UserId = Annotated[uuid.UUID, Path(alias="id")]
 Included = roles.RoleResource | files.FileResource
@@ -235,6 +257,7 @@ async def list_users(
         q=None if wanted.q is MISSING else wanted.q,
         status=None if wanted.status is MISSING else wanted.status,
         role_id=None if wanted.role is MISSING else wanted.role,
+        ids=None if wanted.id is MISSING else wanted.id,
         sort=query.sort,
         window=query.page,
     )
@@ -248,6 +271,32 @@ async def list_users(
         meta=CollectionMeta(page=page),
     )
     return render(document, fields=query.fields)
+
+
+@users.route("POST", "", CREATE, response_model=UserDocument)
+async def create_user(
+    request: Request,
+    session: SessionDep,
+    storage: StorageDep,
+    registry: PermissionsDep,
+    actor: PrincipalDep,
+    client: ClientDep,
+    document: JsonApiBody[UserCreateDocument],
+) -> Response:
+    data = document.data
+    role_ids = None
+    if data.relationships is not MISSING and data.relationships.roles is not MISSING:
+        role_ids = [identifier.id for identifier in data.relationships.roles.data]
+    user = await management.create_user(
+        session,
+        registry,
+        actor,
+        client,
+        data.attributes,
+        role_ids,
+        request.headers.get("accept-language"),
+    )
+    return render(await user_document(session, storage, registry, user), status_code=201)
 
 
 @users.route("GET", "/{id}", GET, response_model=UserDocument)
@@ -285,3 +334,16 @@ async def update_user(
         session, registry, actor, client, user_id, status=status, role_ids=role_ids
     )
     return render(await user_document(session, storage, registry, user))
+
+
+@users.route("DELETE", "/{id}", DELETE, response_model=None)
+async def delete_user(
+    user_id: UserId,
+    session: SessionDep,
+    storage: StorageDep,
+    registry: PermissionsDep,
+    actor: PrincipalDep,
+    client: ClientDep,
+) -> Response:
+    await management.delete_user(session, storage, registry, actor, client, user_id)
+    return Response(status_code=204)

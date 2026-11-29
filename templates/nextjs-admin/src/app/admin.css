@@ -1,0 +1,62 @@
+/* 화면층 부품이 Astryx props로 못 그리는 react-admin 배치. 토큰과 em만 쓰고 hex·px를 쓰지 않는다. */
+
+/*
+ * SimpleFormIterator(M2 Task 9): react-admin처럼 hover할 수 있는 기기에서는 항목 버튼을 올렸을 때만 보인다.
+ * 키보드로 항목 입력에 들어가면(focus-within) 버튼도 보여 Tab으로 닿는다(react-admin에는 없다).
+ */
+.RaSimpleFormIterator-action {
+  visibility: hidden;
+}
+
+.RaSimpleFormIterator-line:hover > .RaSimpleFormIterator-action,
+.RaSimpleFormIterator-line:focus-within > .RaSimpleFormIterator-action {
+  visibility: visible;
+}
+
+@media (hover: none) {
+  .RaSimpleFormIterator-action {
+    visibility: visible;
+  }
+}
+
+/* react-admin 중단점(MUI sm 600·md 900, 16 기준 em)과 같다. 작은 화면은 세로로, 중간 아래는 순번을 숨긴다. */
+@media (width < 56.25em) {
+  .RaSimpleFormIterator-index {
+    display: none;
+  }
+}
+
+@media (width < 37.5em) {
+  .RaSimpleFormIterator-line {
+    flex-direction: column;
+  }
+}
+
+/*
+ * Configurable(M2 Task 16): 편집 모드에서 react-admin처럼 영역에 경고색 윤곽을 그린다. 감싸는 요소를 두지 않아
+ * (제목 말줄임·다시 마운트를 지킨다) 편집 버튼 바로 뒤의 형제, 곧 영역의 첫 요소에 그린다. 고른 영역은 진하다.
+ */
+.RaConfigurable-editMode + * {
+  outline: var(--focus-outline-width) solid
+    color-mix(in srgb, var(--color-warning), transparent 30%);
+  transition: outline-color var(--duration-fast);
+}
+
+.RaConfigurable-editMode + *:hover {
+  outline-color: color-mix(in srgb, var(--color-warning), transparent 50%);
+}
+
+.RaConfigurable-editorActive + *,
+.RaConfigurable-editorActive + *:hover {
+  outline-color: var(--color-warning);
+}
+
+/* 앱 바 제목(TitlePortal)은 한 줄 말줄임으로 넘침을 자르므로 윤곽을 안쪽에 그린다. */
+#react-admin-title > .RaConfigurable-editMode + * {
+  outline-offset: calc(-1 * var(--focus-outline-width));
+}
+
+/* 세로 flex 부모(폼·목록 화면) 안에서도 편집 버튼이 줄 너비로 늘어나지 않는다. */
+.RaConfigurable-editMode {
+  align-self: flex-start;
+}

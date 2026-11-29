@@ -36,5 +36,5 @@ RUN mkdir -p apps/admin/.next/cache && chown 10001:10001 apps/admin/.next/cache
 USER 10001:10001
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/', {signal: AbortSignal.timeout(4000)}).then(r => process.exit((r.status === 200 || r.status === 303) ? 0 : 1)).catch(() => process.exit(1))"]
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"]
 CMD ["node", "apps/admin/server.js"]

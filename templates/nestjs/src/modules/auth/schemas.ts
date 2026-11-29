@@ -3,6 +3,7 @@ import {
   codePointString,
   dateTimeString,
   emailString,
+  passwordString,
   registerComponent,
   jsonInteger,
 } from "../../core/jsonapi/schemas.js";
@@ -122,34 +123,12 @@ export const sessionRevocationCreateDocumentSchema = registerComponent(
     }),
   }),
 );
-const password = z
-  .string()
-  .check((ctx) => {
-    const length = Array.from(ctx.value).length;
-    if (length < 8)
-      ctx.issues.push({
-        code: "too_small",
-        origin: "string",
-        minimum: 8,
-        inclusive: true,
-        input: ctx.value,
-      });
-    if (length > 128)
-      ctx.issues.push({
-        code: "too_big",
-        origin: "string",
-        maximum: 128,
-        inclusive: true,
-        input: ctx.value,
-      });
-  })
-  .meta({ minLength: 8, maxLength: 128 });
 export const registrationCreateAttributesSchema = registerComponent(
   "RegistrationCreateAttributes",
   z.object({
-    email: emailString(),
-    password,
-    name: codePointString({ min: 1, max: 100 }),
+    email: emailString({ trim: true }),
+    password: passwordString,
+    name: codePointString({ min: 1, max: 100, trim: true }),
     locale: localeSchema.optional(),
   }),
 );
@@ -242,7 +221,7 @@ export const passwordResetRequestCreateDocumentSchema = registerComponent(
 );
 const passwordResetCreateAttributes = registerComponent(
   "PasswordResetCreateAttributes",
-  z.object({ token: z.string(), password }),
+  z.object({ token: z.string(), password: passwordString }),
 );
 export const passwordResetCreateDocumentSchema = registerComponent(
   "PasswordResetCreateDocument",
@@ -255,7 +234,7 @@ export const passwordResetCreateDocumentSchema = registerComponent(
 );
 const passwordChangeCreateAttributes = registerComponent(
   "PasswordChangeCreateAttributes",
-  z.object({ currentPassword: z.string(), newPassword: password }),
+  z.object({ currentPassword: z.string(), newPassword: passwordString }),
 );
 export const passwordChangeCreateDocumentSchema = registerComponent(
   "PasswordChangeCreateDocument",

@@ -299,6 +299,7 @@ it.each(["web", "admin"] as const)(
     expect(Object.keys(jobs)).toHaveLength(21);
     expect(Object.keys(jobs)).toEqual(
       expect.arrayContaining([
+        "nextjs-admin",
         "expo",
         "expo-android",
         "expo-ios",

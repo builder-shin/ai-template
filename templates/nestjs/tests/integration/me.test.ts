@@ -125,6 +125,19 @@ it("탈퇴 뒤 로그인은 401이고 공개 사용자와 남은 세션과 토�
   const f = await meFixture();
   const second = await f.login();
   expect(second.status).toBe(201);
+  // 어디에도 붙지 않은 ready 파일도 탈퇴와 함께 지워진다.
+  await f.unit.run((tx) =>
+    tx.file.create({
+      data: {
+        ownerId: f.user.id,
+        key: "me-delete-loose-" + f.user.id,
+        filename: "남은.png",
+        contentType: "image/png",
+        size: 1n,
+        status: "ready",
+      },
+    }),
+  );
   expect(
     (
       await f.http
@@ -144,6 +157,7 @@ it("탈퇴 뒤 로그인은 401이고 공개 사용자와 남은 세션과 토�
     user: await tx.user.findUniqueOrThrow({ where: { id: f.user.id } }),
     sessions: await tx.session.findMany({ where: { userId: f.user.id } }),
     tokens: await tx.refreshToken.count({ where: { session: { userId: f.user.id } } }),
+    files: await tx.file.count({ where: { ownerId: f.user.id } }),
     publicUsers: await new UsersRepository().load(tx, [f.user.id]),
     audit: await tx.auditLog.findMany({
       where: { action: "user.deleted", actorUserId: f.user.id },
@@ -156,6 +170,7 @@ it("탈퇴 뒤 로그인은 401이고 공개 사용자와 남은 세션과 토�
     passwordHash: null,
   });
   expect(state.tokens).toBe(0);
+  expect(state.files).toBe(0);
   expect(state.sessions.map((s) => s.revokedReason)).toEqual([
     "account_deleted",
     "account_deleted",

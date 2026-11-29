@@ -1,188 +1,136 @@
 {
-  "home": {
-    "title": "Admin",
-    "description": "Manage your service.",
-    "empty": "No admin resources are registered."
-  },
-  "layout": {
-    "skipToContent": "Skip to content",
-    "brand": "Admin",
-    "menu": "Admin menu",
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
-    "logout": "Log out",
-    "unnamedUser": "User"
-  },
-  "notFound": {
-    "title": "Page not found",
-    "description": "Check the address.",
-    "home": "Go to admin home"
+  "app": {
+    "title": "Admin"
   },
   "auth": {
-    "login": "Log in",
-    "email": "Email",
-    "passwordLabel": "Password",
-    "noAccess": "You do not have access to the admin app.",
-    "retryAfter": "Try again in {seconds} seconds."
+    "noAdminAccess": "This account does not have admin access.",
+    "originMismatch": "The request origin does not match the app address. Check the server's APP_URL setting."
   },
-  "forbidden": {
-    "title": "Access denied",
-    "description": "Check your admin permissions or log in with another account."
-  },
-  "resource": {
-    "create": "Create",
-    "actions": "Actions",
-    "empty": "No results.",
-    "pagination": "Pagination",
-    "previous": "Previous",
-    "next": "Next",
-    "page": "Page {number} / {totalPages} · {total} items",
-    "sort": "Sort",
-    "ascending": "{field} ascending",
-    "descending": "{field} descending",
-    "apply": "Apply",
-    "choose": "Choose",
-    "all": "All",
-    "search": "Search",
-    "searchRelation": "Search records",
-    "optionsError": "Could not read options. Search again.",
-    "yes": "Yes",
-    "no": "No",
-    "edit": "Edit",
-    "delete": "Delete",
-    "save": "Save",
-    "cancel": "Cancel",
-    "confirm": "Confirm",
-    "deleteDescription": "Delete this record?",
-    "actionDescription": "Run this action?",
-    "retryAfter": "Try again in {seconds} seconds.",
-    "none": "None"
+  "ra": {
+    "auth": {
+      "username": "Email"
+    }
   },
   "resources": {
     "posts": {
-      "title": "Posts",
+      "name": "Post |||| Posts",
       "fields": {
         "title": "Title",
-        "author": "Author",
-        "status": "Status",
-        "publishedAt": "Published at",
-        "createdAt": "Created at",
         "body": "Body",
-        "coverImage": "Cover image",
-        "q": "Search"
+        "status": "Status",
+        "authorId": "Author",
+        "createdAt": "Created",
+        "coverImageId": "Cover image",
+        "publishedAt": "Published"
       },
-      "enums": {
-        "status": {
-          "draft": "Draft",
-          "published": "Published"
-        }
-      },
-      "actions": {
-        "publish": "Publish",
-        "unpublish": "Unpublish"
+      "status": {
+        "draft": "Draft",
+        "published": "Published"
       }
     },
     "users": {
-      "title": "Users",
+      "name": "User |||| Users",
       "fields": {
-        "name": "Name",
         "email": "Email",
+        "password": "Password",
+        "name": "Name",
         "locale": "Language",
         "status": "Status",
-        "emailVerifiedAt": "Email verified at",
-        "roles": "Roles",
-        "createdAt": "Created at",
-        "updatedAt": "Updated at",
-        "q": "Search",
-        "role": "Role"
+        "role": "Role",
+        "roleIds": "Roles",
+        "emailVerifiedAt": "Email verified",
+        "createdAt": "Joined",
+        "updatedAt": "Updated"
       },
-      "enums": {
-        "locale": {
-          "ko": "Korean",
-          "en": "English"
-        },
-        "status": {
-          "active": "Active",
-          "deactivated": "Deactivated",
-          "deleted": "Deleted"
-        }
+      "status": {
+        "active": "Active",
+        "deactivated": "Deactivated",
+        "deleted": "Deleted"
+      },
+      "helpers": {
+        "roleIds": "Leave empty to give the default role (member)."
       }
     },
     "roles": {
-      "title": "Roles",
+      "name": "Role |||| Roles",
       "fields": {
         "name": "Name",
         "description": "Description",
         "permissions": "Permissions",
         "isSystem": "System role",
-        "createdAt": "Created at",
-        "updatedAt": "Updated at",
-        "q": "Search"
-      },
-      "enums": {
-        "permissions": {
-          "admin:access": "Access admin app",
-          "users:read": "Read users",
-          "users:manage": "Manage users",
-          "roles:read": "Read roles and permissions",
-          "roles:manage": "Manage roles",
-          "audit-logs:read": "Read audit logs",
-          "posts:create": "Write posts",
-          "posts:manage": "Manage all posts"
-        }
+        "createdAt": "Created"
       }
     },
     "permissions": {
-      "title": "Permissions",
+      "name": "Permission |||| Permissions",
       "fields": {
         "id": "Code",
         "group": "Group",
         "description": "Description"
       }
     },
-    "audit-logs": {
-      "title": "Audit logs",
+    "files": {
+      "name": "File |||| Files",
       "fields": {
-        "action": "Action",
-        "targetType": "Target type",
-        "targetId": "Target ID",
-        "metadata": "Metadata",
-        "ipAddress": "IP address",
-        "createdAt": "Recorded at",
-        "actor": "Actor",
-        "createdFrom": "Start date",
-        "createdTo": "End date"
-      },
-      "enums": {
-        "action": {
-          "session": {
-            "login_succeeded": "Login succeeded",
-            "login_failed": "Login failed",
-            "all_revoked": "All sessions revoked"
-          },
-          "user": {
-            "password_changed": "Password changed",
-            "password_reset": "Password reset",
-            "roles_changed": "User roles changed",
-            "deactivated": "User deactivated",
-            "reactivated": "User reactivated",
-            "deleted": "User deleted"
-          },
-          "role": {
-            "created": "Role created",
-            "updated": "Role updated",
-            "deleted": "Role deleted"
-          },
-          "post": {
-            "deleted_by_admin": "Post deleted by admin"
-          }
+        "filename": "Filename",
+        "contentType": "Type",
+        "size": "Size",
+        "status": "Status",
+        "ownerId": "Owner",
+        "createdAt": "Uploaded at",
+        "meta": {
+          "downloadUrl": "Download"
         },
-        "targetType": {
-          "users": "Users",
-          "roles": "Roles",
-          "posts": "Posts"
-        }
+        "preview": "Preview"
+      },
+      "status": {
+        "pending": "Pending",
+        "ready": "Ready"
       }
+    },
+    "audit-logs": {
+      "name": "Audit log |||| Audit logs",
+      "fields": {
+        "createdAt": "Time",
+        "action": "Action",
+        "actorId": "Actor",
+        "targetType": "Target type",
+        "targetId": "Target",
+        "ipAddress": "IP address",
+        "metadata": "Details",
+        "createdFrom": "From",
+        "createdTo": "Until"
+      },
+      "action": {
+        "session": {
+          "login_succeeded": "Signed in",
+          "login_failed": "Sign-in failed",
+          "all_revoked": "All sessions ended"
+        },
+        "user": {
+          "password_changed": "Password changed",
+          "password_reset": "Password reset",
+          "roles_changed": "Roles changed",
+          "deactivated": "Deactivated",
+          "reactivated": "Reactivated",
+          "deleted": "Deleted",
+          "created": "User created"
+        },
+        "role": {
+          "created": "Role created",
+          "updated": "Role updated",
+          "deleted": "Role deleted"
+        },
+        "post": {
+          "deleted_by_admin": "Post deleted by admin"
+        }
+      },
+      "targetType": {
+        "users": "User",
+        "roles": "Role",
+        "posts": "Post"
+      },
+      "noTarget": "No target"
     }
   }
 }

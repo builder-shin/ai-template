@@ -10,3 +10,13 @@ paths = [
   '''(^|/)generated/''',
   '''^src/lib/api/schema\.d\.ts$''',
 ]
+
+# users 화면의 공개 비밀번호 필드 레이블 한 줄. 값이 바뀌면 다시 검사한다.
+# 줄 단위로 맞추므로 messages/en.json의 이 키는 한 줄에 따로 둔다(한 줄로 접으면 다시 걸린다).
+[[allowlists]]
+description = "admin users 화면의 공개 비밀번호 필드 레이블 한 줄"
+condition = "AND"
+targetRules = ["generic-password"]
+paths = ['''^messages/en\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"password": "Password",?\s*$'''] # betterleaks:allow 사유: 공개 레이블 예외의 정규식

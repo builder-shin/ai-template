@@ -57,14 +57,22 @@ export function RealtimeProvider({
     let checking: Promise<void> | undefined;
     let signingOut = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // 실패가 이어지면(예: 계속 거부되는 티켓) 1초부터 두 배씩 30초까지 늦춘다. 연결되면 처음으로 돌아간다.
+    let failures = 0;
     const retry = () => {
       if (!active || signingOut || retryTimer) return;
       authGeneration++;
       socket.disconnect();
-      retryTimer = setTimeout(() => {
-        retryTimer = undefined;
-        if (active && !signingOut) socket.connect();
-      }, 1000);
+      retryTimer = setTimeout(
+        () => {
+          retryTimer = undefined;
+          if (active && !signingOut) socket.connect();
+        },
+        Math.min(1000 * 2 ** failures++, 30000),
+      );
+    };
+    const connected = () => {
+      failures = 0;
     };
     setSocketAuthentication(socket, (answer) => {
       // 같은 effect 안에서도 새 인증 시도가 이전 응답·실패를 무효화한다.
@@ -139,6 +147,7 @@ export function RealtimeProvider({
         if (active) refresh();
       });
     };
+    socket.on("connect", connected);
     socket.on("session.revoked", revoked);
     socket.on("me.updated", updated);
     socket.on("disconnect", disconnected);
@@ -148,6 +157,7 @@ export function RealtimeProvider({
       active = false;
       authGeneration++;
       if (retryTimer) clearTimeout(retryTimer);
+      socket.off("connect", connected);
       socket.off("session.revoked", revoked);
       socket.off("me.updated", updated);
       socket.off("disconnect", disconnected);

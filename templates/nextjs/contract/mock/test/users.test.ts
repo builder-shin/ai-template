@@ -11,15 +11,19 @@ import { findRoleByName } from "../src/modules/roles/service.ts";
 import type { MockState } from "../src/state.ts";
 import {
   newAccount,
+  newEmail,
   newRole,
   newUser,
+  PASSWORD,
   passwordGrant,
+  registration,
   send,
   type SignedIn,
   signIn,
   userWith,
 } from "./accounts.ts";
 import { codesOf, errorsOf, realtimeLog, testApp } from "./support.ts";
+import { uploadFile } from "./uploads.ts";
 
 type App = ReturnType<typeof testApp>["app"];
 
@@ -404,5 +408,192 @@ describe("막는 변경", () => {
     newAccount(state, { roleNames: ["admin"] });
     const response = await update(app, superuser, admin.userId, { status: "deactivated" });
     expect(response.status).toBe(200);
+  });
+});
+
+describe("사용자 만들기", () => {
+  function create(
+    app: App,
+    actor: SignedIn,
+    attributes: Record<string, unknown>,
+    relationships?: unknown,
+  ) {
+    const data = { type: "users", attributes, ...(relationships ? { relationships } : {}) };
+    return send(app, "POST", USERS, { document: { data }, token: actor.accessToken });
+  }
+
+  it("관리자가 만든 사용자는 바로 로그인하고 member 역할을 가진다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const fresh = `new-${randomUUID()}@example.com`;
+    const response = await create(app, manager, { email: fresh, password: PASSWORD, name: "만듦" });
+    expect(response.status, await response.clone().text()).toBe(201);
+    const body = (await response.json()) as {
+      data: { id: string; attributes: Record<string, unknown> };
+    };
+    expect(body.data.attributes.status).toBe("active");
+    expect(body.data.attributes.emailVerifiedAt).not.toBeNull();
+    expect((await signIn(app, fresh)).accessToken).toBeTruthy();
+    const held = await listed(app, manager, `?filter[id]=${body.data.id}&include=roles`);
+    expect(held.included?.map((role) => role.attributes.name)).toEqual(["member"]);
+    expect(
+      state.store.auditLogs
+        .filter((row) => row.action === "user.created")
+        .map((row) => [row.actorId, row.targetId]),
+    ).toEqual([[manager.userId, body.data.id]]);
+  });
+
+  it("이메일은 정규화하고 대소문자만 다른 이메일은 중복이다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const local = `foo-${randomUUID()}`;
+    const first = await create(app, manager, {
+      email: ` ${local.replace("foo", "Foo")}@Example.com `,
+      password: PASSWORD,
+      name: "  만듦  ",
+    });
+    expect(first.status, await first.clone().text()).toBe(201);
+    const body = (await first.json()) as { data: { attributes: Record<string, unknown> } };
+    expect(body.data.attributes.email).toBe(`${local}@example.com`);
+    expect(body.data.attributes.name).toBe("만듦");
+    const again = await create(app, manager, {
+      email: `${local.toUpperCase()}@EXAMPLE.COM`,
+      password: PASSWORD,
+    });
+    const errors = await errorsOf(again, 422);
+    expect(errors.map((error) => [error.code, error.source?.pointer])).toEqual([
+      ["validation.already_taken", "/data/attributes/email"],
+    ]);
+  });
+
+  it("공백뿐인 이름은 가입과 같게 거절한다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const attributes = { password: PASSWORD, name: "   " };
+    const registered = await send(app, "POST", "/api/v1/registrations", {
+      document: registration(newEmail(), attributes),
+    });
+    const created = await create(app, manager, { email: newEmail(), ...attributes });
+    expect(created.status).toBe(registered.status);
+    expect(registered.status).toBeGreaterThanOrEqual(400);
+    expect(await codesOf(created, created.status)).toEqual(
+      await codesOf(registered, registered.status),
+    );
+  });
+
+  it("역할을 지정하면 그 역할만 갖고, 내 권한을 넘는 역할은 주지 못한다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const identifier = (id: string) => ({ roles: { data: [{ type: "roles", id }] } });
+    const none = await create(
+      app,
+      manager,
+      { email: newEmail(), password: PASSWORD },
+      { roles: { data: [] } },
+    );
+    const created = (await none.json()) as {
+      data: { relationships: { roles: { data: unknown[] } } };
+    };
+    expect(none.status).toBe(201);
+    expect(created.data.relationships.roles.data).toEqual([]);
+    const admin = identifier(roleId(state, "admin"));
+    const beyond = await create(app, manager, { email: newEmail(), password: PASSWORD }, admin);
+    expect(await codesOf(beyond, 403)).toEqual(["permission.denied"]);
+    const missing = await create(
+      app,
+      manager,
+      { email: newEmail(), password: PASSWORD },
+      identifier(randomUUID()),
+    );
+    expect(await codesOf(missing, 404)).toEqual(["resource.not_found"]);
+    expect(state.store.auditLogs.filter((row) => row.action === "user.created")).toHaveLength(1);
+  });
+
+  it("users:manage가 없으면 사용자를 만들지 못한다", async () => {
+    const { app, state } = testApp();
+    const reader = await userWith(app, state, ["users:read"]);
+    const response = await create(app, reader, { email: newEmail(), password: PASSWORD });
+    expect(await codesOf(response, 403)).toEqual(["permission.denied"]);
+  });
+});
+
+describe("사용자 삭제", () => {
+  function remove(app: App, actor: SignedIn, userId: string) {
+    return send(app, "DELETE", `${USERS}/${userId}`, { token: actor.accessToken });
+  }
+
+  it("관리자가 지우면 익명화되고 세션이 사라지며 감사 로그의 행위자는 관리자다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const target = await newUser(app, state);
+    const file = await uploadFile(app, target);
+    const relationships = { avatar: { data: { type: "files", id: file.id } } };
+    const document = { data: { type: "users", id: target.userId, relationships } };
+    const token = target.accessToken;
+    expect((await send(app, "PATCH", "/api/v1/me", { document, token })).status).toBe(200);
+    expect(state.store.files.has(file.id)).toBe(true);
+    expect((await remove(app, manager, target.userId)).status).toBe(204);
+    expect(state.store.files.has(file.id)).toBe(false);
+    const row = state.store.users.get(target.userId);
+    expect([row?.status, row?.email, row?.name, row?.passwordHash]).toEqual([
+      "deleted",
+      null,
+      null,
+      null,
+    ]);
+    expect(state.store.userRoles.get(target.userId)?.size ?? 0).toBe(0);
+    expect((await send(app, "GET", "/api/v1/me", { token })).status).toBe(401);
+    const logs = state.store.auditLogs.filter((log) => log.action === "user.deleted");
+    expect(logs.map((log) => [log.actorId, log.targetId])).toEqual([
+      [manager.userId, target.userId],
+    ]);
+  });
+
+  it("탈퇴한 사용자를 다시 지우면 409, 없는 사용자는 404다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const target = await newUser(app, state);
+    await remove(app, manager, target.userId);
+    const again = await errorsOf(await remove(app, manager, target.userId), 409);
+    expect(again.map((error) => [error.code, error.detail])).toEqual([
+      ["resource.conflict", `User ${target.userId} has left and cannot be changed.`],
+    ]);
+    expect(await codesOf(await remove(app, manager, randomUUID()), 404)).toEqual([
+      "resource.not_found",
+    ]);
+  });
+
+  it("자기 자신과 나보다 권한이 큰 사용자는 지우지 못한다", async () => {
+    const { app, state } = testApp();
+    const manager = await userWith(app, state, [...MANAGER]);
+    const stronger = await userWith(app, state, [...MANAGER, "roles:read"]);
+    for (const id of [manager.userId, stronger.userId]) {
+      expect(await codesOf(await remove(app, manager, id), 403)).toEqual(["permission.denied"]);
+    }
+    expect(state.store.users.get(stronger.userId)?.status).toBe("active");
+    expect(state.store.auditLogs.filter((log) => log.action === "user.deleted")).toEqual([]);
+  });
+
+  it("users:manage가 없으면 사용자를 지우지 못한다", async () => {
+    const { app, state } = testApp();
+    const reader = await userWith(app, state, ["users:read"]);
+    const target = await newUser(app, state);
+    expect(await codesOf(await remove(app, reader, target.userId), 403)).toEqual([
+      "permission.denied",
+    ]);
+  });
+
+  it("마지막 활성 admin은 다른 관리자가 지우지 못한다", async () => {
+    const { app, state, config } = testApp();
+    const seeded = await signIn(app, config.seedAdmin.email, config.seedAdmin.password);
+    const equal = await userWith(
+      app,
+      state,
+      PERMISSIONS.map((permission) => permission.code),
+    );
+    expect(await codesOf(await remove(app, equal, seeded.userId), 422)).toEqual([
+      "role.last_admin_protected",
+    ]);
+    expect(state.store.users.get(seeded.userId)?.status).toBe("active");
   });
 });

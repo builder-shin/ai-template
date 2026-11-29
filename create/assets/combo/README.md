@@ -35,6 +35,4 @@ BuildKit이 필요하며 프로젝트 루트를 빌드 문맥으로 쓴다. 루�
 | `TIME_ZONE`                | 시간대(예: `Asia/Seoul`)                     |
 | `SESSION_SECRET`           | 32바이트 이상의 난수 비밀                    |
 
-{{FRONTEND_HEALTHCHECK}}
-
-루트·각 프론트 사본의 공통 파일을 함께 맞춘다: `tsconfig.base.json`, `docs/conventions/`.
+{{FRONTEND_HEALTHCHECK}}루트·각 프론트 사본의 공통 파일을 함께 맞춘다: `tsconfig.base.json`, `docs/conventions/`.

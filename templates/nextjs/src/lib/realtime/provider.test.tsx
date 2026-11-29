@@ -141,13 +141,35 @@ it("티켓 발급·연결 거부는 새 티켓으로 재시도하고 해제 때 
   expect(socket.connect).toHaveBeenCalledTimes(2);
   expect(await handshake()).toHaveBeenCalledWith({ ticket: "first-ticket" });
   act(() => socket.fire("connect_error", new Error("auth.token_invalid")));
-  act(() => vi.advanceTimersByTime(1000));
+  // 연결되지 않은 채 실패가 이어지면 간격이 두 배가 된다.
+  act(() => vi.advanceTimersByTime(1999));
+  expect(socket.connect).toHaveBeenCalledTimes(2);
+  act(() => vi.advanceTimersByTime(1));
   expect(socket.connect).toHaveBeenCalledTimes(3);
   act(() => socket.fire("connect_error", new Error("auth.token_invalid")));
   view.unmount();
-  act(() => vi.advanceTimersByTime(1000));
+  act(() => vi.advanceTimersByTime(30000));
   expect(socket.connect).toHaveBeenCalledTimes(3);
   expect(router.replace).not.toHaveBeenCalled();
+  warning.mockRestore();
+});
+it("재시도 간격은 30초에서 멈추고 연결되면 1초로 돌아간다", () => {
+  vi.useFakeTimers();
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+  show();
+  for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) {
+    const before = vi.mocked(socket.connect).mock.calls.length;
+    act(() => socket.fire("connect_error", new Error("auth.token_invalid")));
+    act(() => vi.advanceTimersByTime(delay - 1));
+    expect(socket.connect).toHaveBeenCalledTimes(before);
+    act(() => vi.advanceTimersByTime(1));
+    expect(socket.connect).toHaveBeenCalledTimes(before + 1);
+  }
+  act(() => socket.fire("connect"));
+  act(() => socket.fire("connect_error", new Error("auth.token_invalid")));
+  const before = vi.mocked(socket.connect).mock.calls.length;
+  act(() => vi.advanceTimersByTime(1000));
+  expect(socket.connect).toHaveBeenCalledTimes(before + 1);
   warning.mockRestore();
 });
 

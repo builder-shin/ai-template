@@ -217,9 +217,16 @@ export function overlayFiles(repoRoot: string, asset: SharedAsset): string[] {
     .sort();
 }
 
-/** 원본 파일과 삭제 기록을 합친 관리 범위. 기록은 템플릿에 복사하지 않는다. */
-export function managedFiles(repoRoot: string, asset: SharedAsset): string[] {
-  return [...new Set([...overlayFiles(repoRoot, asset), ...(asset.managedFiles ?? [])])].sort();
+/**
+ * 원본 파일과 삭제 기록을 합친 관리 범위. 기록은 템플릿에 복사하지 않는다.
+ * `files`는 같은 작업에서 이미 읽은 overlayFiles다. 넘기면 git을 다시 부르지 않는다.
+ */
+export function managedFiles(
+  repoRoot: string,
+  asset: SharedAsset,
+  files: readonly string[] = overlayFiles(repoRoot, asset),
+): string[] {
+  return [...new Set([...files, ...(asset.managedFiles ?? [])])].sort();
 }
 
 /** 항목의 관리 범위 안에서 이 대상이 받은 경로만 누적한다. */
@@ -227,10 +234,11 @@ export function targetManagedFiles(
   repoRoot: string,
   asset: SharedAsset,
   target: SharedAssetTarget,
+  files: readonly string[] = overlayFiles(repoRoot, asset),
 ): string[] {
   return [
     ...new Set([
-      ...overlayFiles(repoRoot, asset),
+      ...files,
       ...(target.managedFiles ?? []).filter((file) => asset.managedFiles?.includes(file)),
     ]),
   ].sort();
@@ -284,8 +292,9 @@ function writeProblems(repoRoot: string, manifest: SharedAssetsManifest): string
   const problems: string[] = [];
   const writes: { path: string; owner: string }[] = [];
   for (const [index, asset] of manifest.assets.entries()) {
-    const files = asset.mode === "overlay" ? managedFiles(repoRoot, asset) : [""];
-    const current = new Set(asset.mode === "overlay" ? overlayFiles(repoRoot, asset) : []);
+    const tracked = asset.mode === "overlay" ? overlayFiles(repoRoot, asset) : [];
+    const files = asset.mode === "overlay" ? managedFiles(repoRoot, asset, tracked) : [""];
+    const current = new Set(tracked);
     const byCase = new Map<string, string>();
     for (const file of files) {
       const previous = byCase.get(file.toLowerCase());
@@ -317,7 +326,7 @@ function writeProblems(repoRoot: string, manifest: SharedAssetsManifest): string
         (target.managedFiles ?? []).filter((file) => asset.managedFiles?.includes(file)),
       );
       for (const file of asset.mode === "overlay"
-        ? targetManagedFiles(repoRoot, asset, target)
+        ? targetManagedFiles(repoRoot, asset, target, tracked)
         : files) {
         const path = resolve(base, file);
         for (const previous of writes) {

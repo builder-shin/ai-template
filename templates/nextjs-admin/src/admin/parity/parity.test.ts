@@ -1,0 +1,57 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as admin from "../index";
+import list from "./react-admin-5.15.7.json";
+
+const entry = admin as Record<string, unknown>;
+const listed = [...list.components, ...list.hooks, ...list.exports];
+const adminDir = join(import.meta.dirname, "..");
+const testSources = readdirSync(adminDir, { recursive: true, encoding: "utf8" })
+  .filter((file) => file.endsWith(".test.tsx"))
+  .map((file) => readFileSync(join(adminDir, file), "utf8"));
+
+const hasExample = (name: string, sources: string[]) =>
+  sources.some((source) => source.includes(`"${name} 문서 예제`));
+const missingExamples = (names: string[], sources = testSources) =>
+  names.filter((name) => !hasExample(name, sources));
+
+describe("react-admin 5.15.7 1:1 목록", () => {
+  it("1:1 목록의 이름은 모두 @/admin에서 나온다", () => {
+    for (const name of listed) expect(entry[name], name).toBeDefined();
+  });
+
+  it("제외한 이름은 목록에 없고 이유가 비어 있지 않다", () => {
+    for (const [name, reason] of Object.entries(list.excluded)) {
+      expect(listed, name).not.toContain(name);
+      expect(reason.trim(), name).not.toBe("");
+    }
+  });
+
+  it("목록에는 중복이 없고 정렬돼 있다", () => {
+    expect(new Set(listed).size).toBe(listed.length);
+    for (const names of [list.components, list.hooks, list.exports, Object.keys(list.excluded)]) {
+      expect(names).toEqual([...names].sort());
+    }
+  });
+
+  it("목록 개수는 react-admin 5.15.7 원본에서 뽑은 수와 같다", () => {
+    expect([
+      list.components.length,
+      list.hooks.length,
+      list.exports.length,
+      Object.keys(list.excluded).length,
+    ]).toEqual([130, 60, 135, 98]);
+  });
+
+  it("문서 색인 컴포넌트는 모두 문서 예제 테스트가 있다(D4)", () => {
+    expect(testSources.length).toBeGreaterThan(0);
+    expect(missingExamples(list.components)).toEqual([]);
+  });
+
+  it("대조: 예제가 없는 이름은 찾지 못하고, 정확한 제목만 찾는다", () => {
+    expect(missingExamples(["__ParityControl__"])).toEqual(["__ParityControl__"]);
+    expect(missingExamples(["X"], ['it("X 문서 예제: 보인다")'])).toEqual([]);
+    expect(missingExamples(["X"], ['it("XY 문서 예제: 보인다")'])).toEqual(["X"]);
+  });
+});

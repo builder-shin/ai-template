@@ -177,11 +177,11 @@ FastAPI 패키지 이름 `app`, 계약 사본의 `@ai-template/*`, API 제목은
 
 ### 5.3 workspace와 잠금 파일
 
-- `pnpm-workspace.yaml`의 패키지는 `apps/api`, 선택한 프론트의 `apps/<앱>`, 루트 `contract/*`다. 프론트들의 minimumReleaseAge·allowBuilds·overrides는 의미적으로 같아야 하며 일치한 값을 계승한다. 저장소 verify-templates도 이 세 설정과 공통 의존성 pin을 검사한다.
+- `pnpm-workspace.yaml`의 패키지는 `apps/api`, 선택한 프론트의 `apps/<앱>`, 루트 `contract/*`다. 프론트들의 minimumReleaseAge·overrides는 의미적으로 같아야 하며 일치한 값을 계승한다. allowBuilds는 같은 키의 값이 같아야 하며(합집합) 한 프론트에만 있는 키는 더하고 같은 키의 값이 다르면 거절한다. 저장소 verify-templates도 이 세 설정과 공통 의존성 pin을 검사한다.
 - overrides.typescript는 정확한 프론트 TypeScript 버전 6.0.3이다. 루트에 TypeScript 직접 의존성을 더하지 않는다.
 - 루트 잠금 파일은 선택한 프론트 잠금 파일들을 합쳐 만든다.
   1. 각 프론트 importer `.`만 `apps/<앱>`으로 옮기고 `contract/<패키지>`는 루트에 유지한다.
-  2. 계약 importer의 목록과 중복 값, 같은 package·snapshot 키의 전체 값이 같아야 한다. 고유 키는 합집합으로 더한다. pnpm 12의 도구 설치 문서와 의존성 문서의 공통 메타데이터도 같아야 한다.
+  2. 계약 importer의 목록과 중복 값, 같은 package·snapshot 키의 전체 값이 같아야 한다. 고유 키는 합집합으로 더한다. snapshot의 `optional`은 pnpm이 그래프에서 다시 계산하는 표시라 비교(5단계 포함)에서 빼고, 그 snapshot을 가진 모든 프론트가 optional일 때만 합친 snapshot에 남긴다. pnpm 12의 도구 설치 문서와 의존성 문서의 공통 메타데이터도 같아야 한다.
   3. 다르면 섹션·키와 같은 계약·패키지·도구 해석으로 잠금 파일을 맞추고 커밋하라는 안내로 거절한다. 먼저 또는 마지막 값을 선택해 덮지 않는다.
   4. `pnpm install --lockfile-only`로 루트와 apps/api를 더 푼다.
   5. 모든 프론트 importer와 기존 package resolution·snapshot 의존성 해석이 각 템플릿과 같은지 검사한다. TypeScript override의 peer 선언 문구 변화와 실제 버전 해석은 구분한다.

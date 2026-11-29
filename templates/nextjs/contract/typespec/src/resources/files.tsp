@@ -67,6 +67,7 @@ model FileResource is JsonApi.ResourceWithRelationships<
 }
 
 model FileDocument is JsonApi.Document<FileResource>;
+model FileCollectionDocument is JsonApi.CollectionDocument<FileResource>;
 model FileCreateDocument is JsonApi.CreateDocument<"files", FileCreateAttributes>;
 model FileUpdateDocument is JsonApi.UpdateDocument<"files", FileUpdateAttributes>;
 
@@ -74,6 +75,27 @@ model FileUpdateDocument is JsonApi.UpdateDocument<"files", FileUpdateAttributes
 @tag("files")
 @useAuth(BearerAuth)
 interface Files {
+  /** files:read 보유자가 모든 사용자의 파일을 본다. 소유자가 GET /files/{id}로 200을 받는 파일만 들어간다. ready 파일은 행마다 meta.downloadUrl이 있다. */
+  @get
+  @extension("x-permission", "files:read")
+  @extension("x-jsonapi-sort", #["createdAt", "filename", "size"])
+  list(
+    ...JsonApi.PageQuery,
+    @query sort?: string,
+    @query("fields[files]") fieldsFiles?: string,
+
+    /** 파일 이름의 부분 일치(대소문자 무시). */
+    @query("filter[q]") filterQ?: string,
+
+    @query("filter[status]") filterStatus?: FileStatus,
+
+    /** 소유자 id. */
+    @query("filter[owner]") @format("uuid") filterOwner?: string,
+
+    /** 쉼표로 나눈 파일 id 1~100개. */
+    @query("filter[id]") filterId?: string,
+  ): JsonApi.Ok<FileCollectionDocument> | AuthErrors | CommonErrors;
+
   /** 크기와 MIME, 사용자별 한도(가진 파일 크기의 합)를 검사한 뒤 pending 파일을 만들고 meta.upload에 presigned URL을 담는다. 한도를 넘으면 422 file.quota_exceeded다. */
   @post
   create(...JsonApi.Body<FileCreateDocument>):
@@ -83,7 +105,7 @@ interface Files {
     | BodyErrors
     | CommonErrors;
 
-  /** 소유자, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 조회한다(예: 발행된 글의 커버 이미지는 누구나). */
+  /** 소유자, files:read를 가진 사람, 또는 이 파일을 참조하는 리소스를 읽을 수 있는 사람만 조회한다(예: 발행된 글의 커버 이미지는 누구나). */
   @get
   @route("{id}")
   @useAuth(BearerAuth | NoAuth)

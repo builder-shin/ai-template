@@ -48,11 +48,13 @@ export function onMembersChanged(hooks: MembersChanged[], hook: MembersChanged):
 /** 역할 한 페이지와 전체 개수. q가 있으면 이름의 부분 일치(대소문자를 가리지 않는다)로 거른다. */
 export function listRoles(
   store: Store,
-  q: string | undefined,
+  { q, id }: { q?: string | undefined; id?: readonly string[] | undefined },
   sort: readonly SortField[],
   page: Page,
 ): { rows: RoleRow[]; total: number } {
-  const found = [...store.roles.values()].filter((role) => !q || containsText(role.name, q));
+  const found = [...store.roles.values()].filter(
+    (role) => (!q || containsText(role.name, q)) && (id === undefined || id.includes(role.id)),
+  );
   return pageOf(ordered(found, sort, SORT_COLUMNS, DEFAULT_SORT), page);
 }
 

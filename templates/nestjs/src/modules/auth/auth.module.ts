@@ -98,7 +98,7 @@ export class AuthModule {
         VerificationService,
         SessionsService,
         PasswordsService,
-        ...(infrastructure ? [AuthMails, JwtPrincipalResolver] : []),
+        ...(infrastructure ? [AuthMails, JwtPrincipalResolver, AuthRepository] : []),
       ],
     };
   }

@@ -1,188 +1,136 @@
 {
-  "home": {
-    "title": "관리",
-    "description": "서비스 관리 화면입니다.",
-    "empty": "등록된 관리 메뉴가 없습니다."
-  },
-  "layout": {
-    "skipToContent": "본문으로 이동",
-    "brand": "관리",
-    "menu": "관리 메뉴",
-    "openMenu": "메뉴 열기",
-    "closeMenu": "메뉴 닫기",
-    "logout": "로그아웃",
-    "unnamedUser": "사용자"
-  },
-  "notFound": {
-    "title": "화면을 찾을 수 없습니다",
-    "description": "주소를 확인하세요.",
-    "home": "관리 홈으로 이동"
+  "app": {
+    "title": "관리"
   },
   "auth": {
-    "login": "로그인",
-    "email": "이메일",
-    "passwordLabel": "비밀번호",
-    "noAccess": "관리 화면에 접근할 권한이 없습니다.",
-    "retryAfter": "{seconds}초 뒤에 다시 시도하세요."
+    "noAdminAccess": "관리 권한이 없는 계정입니다.",
+    "originMismatch": "요청 출처가 앱 주소와 다릅니다. 서버의 APP_URL 설정을 확인하세요."
   },
-  "forbidden": {
-    "title": "접근 권한이 없습니다",
-    "description": "관리 권한을 확인하거나 다른 계정으로 로그인하세요."
-  },
-  "resource": {
-    "create": "생성",
-    "actions": "동작",
-    "empty": "결과가 없습니다.",
-    "pagination": "페이지",
-    "previous": "이전",
-    "next": "다음",
-    "page": "{number} / {totalPages} 페이지 · {total}개",
-    "sort": "정렬",
-    "ascending": "{field} 오름차순",
-    "descending": "{field} 내림차순",
-    "apply": "적용",
-    "choose": "선택하세요",
-    "all": "전체",
-    "search": "검색",
-    "searchRelation": "대상 검색",
-    "optionsError": "목록을 읽지 못했습니다. 다시 검색하세요.",
-    "yes": "예",
-    "no": "아니요",
-    "edit": "수정",
-    "delete": "삭제",
-    "save": "저장",
-    "cancel": "취소",
-    "confirm": "확인",
-    "deleteDescription": "이 항목을 삭제할까요?",
-    "actionDescription": "이 동작을 실행할까요?",
-    "retryAfter": "{seconds}초 뒤에 다시 시도하세요.",
-    "none": "선택 안 함"
+  "ra": {
+    "auth": {
+      "username": "이메일"
+    }
   },
   "resources": {
     "posts": {
-      "title": "글",
+      "name": "글",
       "fields": {
         "title": "제목",
-        "author": "작성자",
-        "status": "상태",
-        "publishedAt": "발행 시각",
-        "createdAt": "작성 시각",
         "body": "본문",
-        "coverImage": "표지 이미지",
-        "q": "검색"
+        "status": "상태",
+        "authorId": "작성자",
+        "createdAt": "작성일",
+        "coverImageId": "커버 이미지",
+        "publishedAt": "발행일"
       },
-      "enums": {
-        "status": {
-          "draft": "초안",
-          "published": "발행됨"
-        }
-      },
-      "actions": {
-        "publish": "발행",
-        "unpublish": "발행 취소"
+      "status": {
+        "draft": "초안",
+        "published": "발행됨"
       }
     },
     "users": {
-      "title": "사용자",
+      "name": "사용자",
       "fields": {
-        "name": "이름",
         "email": "이메일",
+        "password": "비밀번호",
+        "name": "이름",
         "locale": "언어",
         "status": "상태",
-        "emailVerifiedAt": "이메일 인증 시각",
-        "roles": "역할",
-        "createdAt": "생성 시각",
-        "updatedAt": "수정 시각",
-        "q": "검색",
-        "role": "역할"
+        "role": "역할",
+        "roleIds": "역할",
+        "emailVerifiedAt": "이메일 인증일",
+        "createdAt": "가입일",
+        "updatedAt": "수정일"
       },
-      "enums": {
-        "locale": {
-          "ko": "한국어",
-          "en": "영어"
-        },
-        "status": {
-          "active": "활성",
-          "deactivated": "비활성",
-          "deleted": "탈퇴"
-        }
+      "status": {
+        "active": "활성",
+        "deactivated": "비활성",
+        "deleted": "탈퇴"
+      },
+      "helpers": {
+        "roleIds": "역할을 고르지 않으면 기본 역할(member)이 주어집니다."
       }
     },
     "roles": {
-      "title": "역할",
+      "name": "역할",
       "fields": {
         "name": "이름",
         "description": "설명",
         "permissions": "권한",
         "isSystem": "시스템 역할",
-        "createdAt": "생성 시각",
-        "updatedAt": "수정 시각",
-        "q": "검색"
-      },
-      "enums": {
-        "permissions": {
-          "admin:access": "관리 앱 접근",
-          "users:read": "사용자 조회",
-          "users:manage": "사용자 관리",
-          "roles:read": "역할과 권한 조회",
-          "roles:manage": "역할 관리",
-          "audit-logs:read": "감사 로그 조회",
-          "posts:create": "글 작성",
-          "posts:manage": "전체 글 관리"
-        }
+        "createdAt": "만든 날"
       }
     },
     "permissions": {
-      "title": "권한",
+      "name": "권한",
       "fields": {
         "id": "코드",
         "group": "그룹",
         "description": "설명"
       }
     },
-    "audit-logs": {
-      "title": "감사 로그",
+    "files": {
+      "name": "파일",
       "fields": {
-        "action": "행위",
-        "targetType": "대상 종류",
-        "targetId": "대상 ID",
-        "metadata": "메타데이터",
-        "ipAddress": "IP 주소",
-        "createdAt": "기록 시각",
-        "actor": "행위자",
-        "createdFrom": "시작 날짜",
-        "createdTo": "종료 날짜"
-      },
-      "enums": {
-        "action": {
-          "session": {
-            "login_succeeded": "로그인 성공",
-            "login_failed": "로그인 실패",
-            "all_revoked": "전체 세션 종료"
-          },
-          "user": {
-            "password_changed": "비밀번호 변경",
-            "password_reset": "비밀번호 재설정",
-            "roles_changed": "사용자 역할 변경",
-            "deactivated": "사용자 비활성화",
-            "reactivated": "사용자 재활성화",
-            "deleted": "사용자 탈퇴"
-          },
-          "role": {
-            "created": "역할 생성",
-            "updated": "역할 수정",
-            "deleted": "역할 삭제"
-          },
-          "post": {
-            "deleted_by_admin": "관리자 글 삭제"
-          }
+        "filename": "파일 이름",
+        "contentType": "형식",
+        "size": "크기",
+        "status": "상태",
+        "ownerId": "소유자",
+        "createdAt": "올린 날",
+        "meta": {
+          "downloadUrl": "내려받기"
         },
-        "targetType": {
-          "users": "사용자",
-          "roles": "역할",
-          "posts": "글"
-        }
+        "preview": "미리보기"
+      },
+      "status": {
+        "pending": "올리는 중",
+        "ready": "준비됨"
       }
+    },
+    "audit-logs": {
+      "name": "감사 로그",
+      "fields": {
+        "createdAt": "시각",
+        "action": "행위",
+        "actorId": "행위자",
+        "targetType": "대상 종류",
+        "targetId": "대상",
+        "ipAddress": "IP 주소",
+        "metadata": "세부 정보",
+        "createdFrom": "시작 시각",
+        "createdTo": "끝 시각"
+      },
+      "action": {
+        "session": {
+          "login_succeeded": "로그인 성공",
+          "login_failed": "로그인 실패",
+          "all_revoked": "모든 세션 종료"
+        },
+        "user": {
+          "password_changed": "비밀번호 변경",
+          "password_reset": "비밀번호 재설정",
+          "roles_changed": "역할 변경",
+          "deactivated": "비활성화",
+          "reactivated": "다시 활성화",
+          "deleted": "탈퇴",
+          "created": "사용자 생성"
+        },
+        "role": {
+          "created": "역할 생성",
+          "updated": "역할 수정",
+          "deleted": "역할 삭제"
+        },
+        "post": {
+          "deleted_by_admin": "관리자의 글 삭제"
+        }
+      },
+      "targetType": {
+        "users": "사용자",
+        "roles": "역할",
+        "posts": "글"
+      },
+      "noTarget": "대상 없음"
     }
   }
 }

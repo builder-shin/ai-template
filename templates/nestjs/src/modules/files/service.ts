@@ -6,6 +6,8 @@ import { UnitOfWork, type Tx, type AfterCommit } from "../../core/db/unit-of-wor
 import type { Principal } from "../../core/security/principal.js";
 import { ApiError } from "../../core/jsonapi/errors.js";
 import { STORAGE_CLIENTS, type StorageClients } from "../../core/storage/client.js";
+import { collectionDocument, sparseResource } from "../../core/jsonapi/document.js";
+import type { ParsedQuery } from "../../core/jsonapi/query.js";
 import { presignUpload, presignDownload } from "../../core/storage/presign.js";
 import { storageFailure } from "../../core/storage/diagnostics.js";
 import { FilesRepository, type FileRecord } from "./repository.js";
@@ -119,6 +121,17 @@ export class FilesService {
       if (head.ContentLength !== Number(file.size) || head.ContentType !== file.contentType)
         throw incomplete();
       return { data: await this.downloadResource(await this.repository.ready(tx, id)) };
+    });
+  }
+  list(query: ParsedQuery, search: string) {
+    return this.unit.run(async (tx) => {
+      const { rows, total } = await this.repository.list(tx, query);
+      const data = await Promise.all(
+        rows.map(async (file) =>
+          sparseResource(await this.downloadResource(file), query.fields.files),
+        ),
+      );
+      return collectionDocument(data, { total, page: query.page, path: "/api/v1/files", search });
     });
   }
   get(principal: Principal | undefined, id: string, fields?: readonly string[]) {

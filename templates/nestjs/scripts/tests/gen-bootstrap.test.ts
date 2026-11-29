@@ -141,6 +141,7 @@ it("Prisma 생성이 끝난 뒤 앱을 가져와 실제 오류와 권한 enum을
     "roles:read",
     "roles:manage",
     "audit-logs:read",
+    "files:read",
     "posts:create",
     "posts:manage",
   ]);

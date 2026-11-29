@@ -3,10 +3,12 @@
 - 업로드: 만들면 pending이고 meta.upload에 presigned PUT(15분)을 준다. 브라우저가 올린 뒤 소유자가
   status를 ready로 보내면, 스토리지의 객체 크기(HEAD)를 선언과 비교해 ready로 바꾼다. 객체가 없거나
   크기가 다르면 422 file.upload_incomplete이고, 크기가 다른 객체는 지운다.
-- 읽기: 소유자, 또는 다른 모듈이 등록한 읽기 규칙 하나라도 허용하는 사람(예: 볼 수 있는 글의 커버
-  이미지, 사용자의 아바타). 그 밖에는 파일이 있는지도 알리지 않고 404다. 규칙은 등록부
-  (app.modules.registry)가 건다. files가 다른 모듈을 import하면 순환이 되므로 등록으로 뒤집는다.
-- 쓰기(PATCH, 삭제)는 소유자만 한다. 읽을 수 있지만 소유자가 아니면 403, 읽을 수 없으면 404다.
+- 읽기: 소유자, files:read를 가진 사람(남의 파일도), 또는 다른 모듈이 등록한 읽기 규칙 하나라도
+  허용하는 사람(예: 볼 수 있는 글의 커버 이미지, 사용자의 아바타). 그 밖에는 파일이 있는지도
+  알리지 않고 404다. 규칙은 등록부(app.modules.registry)가 건다. files가 다른 모듈을 import하면
+  순환이 되므로 등록으로 뒤집는다.
+- 쓰기(PATCH, 삭제)는 소유자만 한다(files:read도 403).
+  읽을 수 있지만 소유자가 아니면 403, 읽을 수 없으면 404다.
   고칠 속성이 없는 PATCH도 같다.
 - ready 파일은 meta.downloadUrl에 presigned GET(10분)을 담는다. 포함 리소스(included)에도 채운다.
 - 다른 리소스에 거는 파일(아바타, 커버 이미지)은 요청한 사람 소유의 ready 이미지여야 한다
@@ -18,7 +20,7 @@
 - 24시간이 넘도록 pending인 파일은 잡(files.purge_pending, 매시간)이 지운다.
 - 탈퇴한 사용자의 파일 중 다른 리소스가 가리키지 않는 것은 지운다(remove_unreferenced).
 - 관계에서 풀린 파일(바꾸거나 뺀 아바타·커버, 지운 글의 커버)은 다른 리소스가 가리키지 않으면
-  지운다(release). 파일 목록 API가 없어 풀린 파일은 쓸 곳이 없다. 소유자가 탈퇴했어도 같다.
+  지운다(release). 풀린 파일은 쓸 곳이 없다. 소유자가 탈퇴했어도 같다.
   무엇이 파일을 가리키는지는 다른 모듈이 등록한 참조 확인(add_reference_check)으로 안다.
 """
 
@@ -38,8 +40,10 @@ from app.core.config import Settings
 from app.core.jsonapi.error_codes import ErrorCode
 from app.core.jsonapi.errors import ApiError
 from app.core.jsonapi.models import ResourceIdentifier, ToOne
+from app.core.jsonapi.query import Page, SortField
 from app.core.storage import PresignedRequest, Storage
 from app.modules.files.models import File, FileStatus
+from app.modules.files.permissions import FILES_READ
 from app.modules.files.schemas import (
     FileAttributes,
     FileCreateAttributes,
@@ -79,7 +83,9 @@ def add_reference_check(check: ReferenceCheck) -> None:
 
 
 async def can_read(session: AsyncSession, file: File, viewer: Principal | None) -> bool:
-    if viewer is not None and viewer.user_id == file.owner_id:
+    if viewer is not None and (
+        viewer.user_id == file.owner_id or FILES_READ.code in viewer.permissions
+    ):
         return True
     for rule in _read_rules:
         if await rule(session, file.id, viewer):
@@ -137,6 +143,22 @@ async def file_resources(
     부모 리소스를 볼 수 있으면 그 파일도 볼 수 있다.
     """
     return [file_resource(file, storage) for file in await repository.get_many(session, file_ids)]
+
+
+async def list_files(
+    session: AsyncSession,
+    *,
+    q: str | None,
+    status: FileStatus | None,
+    owner_id: uuid.UUID | None,
+    ids: Sequence[uuid.UUID] | None,
+    sort: Sequence[SortField],
+    window: Page,
+) -> tuple[list[File], int]:
+    """모든 파일의 한 페이지와 전체 개수(files:read). 호출하는 쪽이 권한을 본다."""
+    return await repository.page(
+        session, q=q, status=status, owner_id=owner_id, ids=ids, sort=sort, window=window
+    )
 
 
 async def create_file(

@@ -7,6 +7,7 @@ export const PERMISSION_CODES = [
   "roles:read",
   "roles:manage",
   "audit-logs:read",
+  "files:read",
   "posts:create",
   "posts:manage",
 ] as const;

@@ -25,10 +25,11 @@ export class RolesRepository {
     return tx.role.findMany({ where: { id: { in: [...ids] } } });
   }
   async list(tx: Tx, query: ParsedQuery) {
-    const where: Prisma.RoleWhereInput =
-      typeof query.filter.q === "string"
-        ? { name: { contains: query.filter.q, mode: "insensitive" } }
-        : {};
+    const { q, id } = query.filter;
+    const where: Prisma.RoleWhereInput = {
+      ...(typeof q === "string" ? { name: { contains: q, mode: "insensitive" } } : {}),
+      ...(Array.isArray(id) ? { id: { in: id as string[] } } : {}),
+    };
     const total = await tx.role.count({ where });
     const rows = await tx.role.findMany({
       where,
@@ -99,6 +100,14 @@ export class RolesRepository {
     if (missing.length) throw new Error("요청한 역할이 없다: " + missing.join(", "));
     await tx.userRole.createMany({
       data: roles.map((role) => ({ userId, roleId: role.id })),
+      skipDuplicates: true,
+    });
+  }
+  /** 검사한 역할을 id로 준다(이름으로 다시 찾지 않는다). */
+  async assignIds(tx: Tx, userId: string, roleIds: readonly string[]): Promise<void> {
+    if (!roleIds.length) return;
+    await tx.userRole.createMany({
+      data: roleIds.map((roleId) => ({ userId, roleId })),
       skipDuplicates: true,
     });
   }

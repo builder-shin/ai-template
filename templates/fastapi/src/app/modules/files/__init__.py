@@ -2,6 +2,7 @@
 
 from app.modules.files.jobs import JOBS
 from app.modules.files.models import File, FileStatus
+from app.modules.files.permissions import PERMISSIONS
 from app.modules.files.router import files
 from app.modules.files.schemas import FileResource
 from app.modules.files.service import (
@@ -20,6 +21,7 @@ ROUTERS = (files,)
 
 __all__ = [
     "JOBS",
+    "PERMISSIONS",
     "ROUTERS",
     "File",
     "FileResource",

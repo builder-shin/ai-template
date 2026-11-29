@@ -1,24 +1,17 @@
-import "server-only";
-import { defineResource } from "../../lib/resources/definition";
-import { publish, unpublish } from "./actions";
+import { defineResource } from "@/providers/resource";
 
-export default defineResource({
-  type: "posts",
-  permission: "posts:manage",
-  fields: {
-    body: { kind: "textarea" },
-    status: { kind: "enum", values: ["draft", "published"] },
-    author: { kind: "relation", relation: { type: "users", label: "name", search: true } },
-    coverImage: { kind: "file" },
+export const postsDeclaration = defineResource({
+  name: "posts",
+  sort: ["createdAt", "publishedAt", "title"],
+  filters: { q: "q", status: "status", authorId: "author", id: "id" },
+  relationships: { author: { type: "users" }, coverImage: { type: "files" } },
+  writable: ["title", "body", "status", "coverImageId"],
+  // gen:resource: 고칠 곳 — 권한 코드를 확인한다
+  access: {
+    list: [],
+    show: [],
+    create: ["posts:create"],
+    edit: ["posts:manage"],
+    delete: ["posts:manage"],
   },
-  list: {
-    columns: ["title", "author", "status", "publishedAt", "createdAt"],
-    filters: { "filter[q]": "text", "filter[status]": "enum", "filter[author]": "relation" },
-    sort: { fields: ["createdAt", "publishedAt", "title"], default: "-createdAt" },
-    include: ["author", "coverImage"],
-  },
-  detail: { fields: ["title", "body", "status", "author", "coverImage", "publishedAt"] },
-  actions: [publish, unpublish],
-  delete: { permission: "posts:manage" },
-  realtime: { channel: "posts:all" },
 });

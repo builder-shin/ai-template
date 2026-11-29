@@ -56,16 +56,6 @@ export function assembleSteps(
       ...(inputError ? { inputError: inputError.message } : {}),
     },
   ];
-  steps.push({
-    name: "resource-messages",
-    args: [
-      "tsx",
-      "--import",
-      "./scripts/check/register-resources.mjs",
-      "scripts/check/resource-messages.ts",
-    ],
-    key: key(/^src\/resources\/|^src\/lib\/resources\/|^messages\//),
-  });
   if (!fast) {
     steps.push({
       name: "i18n",
@@ -85,6 +75,11 @@ export function assembleSteps(
         ...(contract instanceof Error ? { inputError: contract.message } : {}),
       });
     }
+    steps.push({
+      name: "doctor",
+      args: ["astryx", "doctor"],
+      key: key(/^src\/|^package\.json$|astryx/),
+    });
     steps.push({
       name: "harness",
       args: [],

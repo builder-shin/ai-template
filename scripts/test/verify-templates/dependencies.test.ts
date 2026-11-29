@@ -74,7 +74,7 @@ it("두 앱의 같은 override가 원래 선언 버전과 달라도 허용한다
   expect(verifyFrontendDependencies(fixture(pkg, pkg))).toEqual([]);
 });
 
-it.each(["minimumReleaseAge", "allowBuilds", "overrides"])(
+it.each(["minimumReleaseAge", "overrides"])(
   "workspace 설정의 차이에 두 값과 수정 방법을 알린다: %s",
   (key) => {
     const root = fixture({}, {});
@@ -109,4 +109,24 @@ it("workspace의 키 순서는 해석을 바꾸지 않는다", () => {
     "allowBuilds: { esbuild: true, sharp: true }\n",
   );
   expect(verifyFrontendDependencies(root)).toEqual([]);
+});
+
+it("allowBuilds는 한 프론트에만 있는 키를 허용하고 같은 키의 값이 다르면 거절한다", () => {
+  const root = fixture({}, {});
+  const policy = { minimumReleaseAge: 1440, overrides: { typescript: "6.0.3" } };
+  writeFileSync(
+    join(root, "templates/nextjs/pnpm-workspace.yaml"),
+    stringify({ ...policy, allowBuilds: { sharp: true, esbuild: true } }),
+  );
+  writeFileSync(
+    join(root, "templates/nextjs-admin/pnpm-workspace.yaml"),
+    stringify({ ...policy, allowBuilds: { sharp: false, "@astryxdesign/core": false } }),
+  );
+  expect(verifyFrontendDependencies(root)).toEqual([
+    "allowBuilds.sharp: nextjs=true, nextjs-admin=false — 같은 키의 빌드 허용 값을 맞춘다",
+  ]);
+});
+
+it("실제 저장소의 두 프론트는 공통 의존성과 workspace 정책이 맞는다", () => {
+  expect(verifyFrontendDependencies(join(import.meta.dirname, "../../.."))).toEqual([]);
 });

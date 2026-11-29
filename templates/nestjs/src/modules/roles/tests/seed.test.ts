@@ -21,7 +21,7 @@ it("시드를 두 번 실행해도 시스템 역할 둘과 관리자 하나다",
     permissions: ["posts:create"],
     description: "Given to everyone who signs up.",
   });
-  expect(db.roles.find((r) => r.name === "admin")?.permissions).toHaveLength(8);
+  expect(db.roles.find((r) => r.name === "admin")?.permissions).toHaveLength(9);
 });
 it("시드 관리자의 이메일은 정규화하고 비밀번호는 surrogatepass로 해시한다", async () => {
   const db = databaseFixture();
@@ -60,6 +60,7 @@ it("반복 시드는 기존 관리자와 수정한 시스템 역할 설정을 �
       "roles:read",
       "roles:manage",
       "audit-logs:read",
+      "files:read",
       "posts:create",
       "posts:manage",
     ]),

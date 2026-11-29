@@ -42,6 +42,30 @@ describe("admin 전용 스택", () => {
     ]);
   });
 
+  it("admin 계획의 앱 명령은 templates/nextjs-admin의 test:e2e이고 시드 두 변수를 준다", () => {
+    const nestjs = createPlan("offline-admin", root, "admin", "nestjs");
+    expect(appCommand(nestjs, "pnpm")).toEqual([
+      "pnpm",
+      "--dir",
+      resolve(root, "templates/nextjs-admin"),
+      "test:e2e",
+    ]);
+    expect(nestjs.appEnv).toMatchObject({
+      E2E_TARGET: "nestjs",
+      E2E_SEED_ADMIN_EMAIL: "admin-e2e-admin@example.com",
+      E2E_SEED_ADMIN_PASSWORD: "admin-e2e-only-admin-password", // betterleaks:allow 전용 스택의 가짜 비밀번호
+    });
+    expect(nestjs.appEnv).not.toHaveProperty("E2E_OAUTH_URL");
+    // 실행기는 E2E_FIXTURES를 따로 주지 않는다. test:e2e의 webServer가 고정 화면 빌드를 켠다.
+    const pkg = record(
+      JSON.parse(readFileSync(resolve(root, "templates/nextjs-admin/package.json"), "utf8")),
+    );
+    expect(record(pkg.scripts)["test:e2e"]).toBe("playwright test");
+    expect(
+      readFileSync(resolve(root, "templates/nextjs-admin/playwright.config.ts"), "utf8"),
+    ).toMatch(/webServer: \{[\s\S]*NODE_ENV: "production",\s*E2E_FIXTURES: "1",/);
+  });
+
   it("독립 compose를 검증하고 OAuth 서비스 없이 모든 설정을 명시한다", () => {
     expect(() => {
       validateCompose(compose(), plan);

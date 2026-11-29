@@ -24,12 +24,14 @@ import type { MockConfig } from "../../config.ts";
 import type { Principal } from "../../core/access.ts";
 import { HOUR, MINUTE } from "../../core/clock.ts";
 import { parsePythonUuid, uuid7 } from "../../core/ids.ts";
+import { containsText, ordered, pageOf, type SortColumns } from "../../core/listing.ts";
 import { compareText } from "../../core/permissions.ts";
 import type { components } from "../../generated/api.ts";
 import { ApiError } from "../../jsonapi/errors.ts";
+import type { Page, SortField } from "../../jsonapi/query.ts";
 import type { MockState } from "../../state.ts";
 import type { PresignedRequest } from "../../storage/bucket.ts";
-import { type FileRow, objectKey } from "./model.ts";
+import { type FileRow, type FileStatus, objectKey } from "./model.ts";
 
 type FileCreateAttributes = components["schemas"]["FileCreateAttributes"];
 
@@ -42,9 +44,11 @@ function notFound(fileId: string): ApiError {
   return new ApiError(404, "resource.not_found", `File ${fileId} does not exist.`);
 }
 
-/** 소유자이거나 등록된 읽기 규칙 하나라도 허용하면 읽는다. */
+/** 소유자이거나 files:read 보유자이거나 등록된 읽기 규칙 하나라도 허용하면 읽는다. */
 export function canRead(state: MockState, file: FileRow, viewer: Principal | undefined): boolean {
-  if (viewer?.userId === file.ownerId) return true;
+  if (viewer?.userId === file.ownerId || viewer?.permissions.has("files:read") === true) {
+    return true;
+  }
   return state.fileRegistry.readRules.some((rule) => rule(state.store, file.id, viewer));
 }
 
@@ -57,6 +61,41 @@ export function readableFile(
   const file = state.store.files.get(fileId);
   if (file === undefined || !canRead(state, file, viewer)) throw notFound(fileId);
   return file;
+}
+
+const SORT_COLUMNS: SortColumns<FileRow> = {
+  createdAt: (file) => file.createdAt,
+  filename: (file) => file.filename,
+  size: (file) => file.size,
+};
+const DEFAULT_SORT: readonly SortField[] = [{ name: "createdAt", descending: true }];
+
+export interface FileFilter {
+  /** 파일 이름의 부분 일치. 비었으면 거르지 않는다. */
+  readonly q?: string;
+  readonly status?: FileStatus;
+  /** 이 소유자(id)의 파일만 남긴다. */
+  readonly owner?: string;
+  /** 이 id의 파일만 남긴다. */
+  readonly id?: readonly string[];
+}
+
+/** 파일 한 페이지와 전체 개수(files:read). 목에는 소유자가 읽을 수 있는 파일만 있다(detached 개념이 없다). */
+export function listFiles(
+  state: MockState,
+  filter: FileFilter,
+  sort: readonly SortField[],
+  page: Page,
+): { rows: FileRow[]; total: number } {
+  const { q, status, owner, id } = filter;
+  const found = [...state.store.files.values()].filter(
+    (file) =>
+      (id === undefined || id.includes(file.id)) &&
+      (!q || containsText(file.filename, q)) &&
+      (status === undefined || file.status === status) &&
+      (owner === undefined || file.ownerId === owner),
+  );
+  return pageOf(ordered(found, sort, SORT_COLUMNS, DEFAULT_SORT), page);
 }
 
 /** 고칠 수 있는 파일: 읽을 수 없으면 404, 읽을 수 있지만 소유자가 아니면 403이다. */

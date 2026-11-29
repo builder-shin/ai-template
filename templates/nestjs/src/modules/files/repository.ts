@@ -1,5 +1,7 @@
 import type { Tx } from "../../core/db/unit-of-work.js";
 import { Injectable } from "@nestjs/common";
+import type { Prisma } from "../../generated/prisma/client.js";
+import type { ParsedQuery } from "../../core/jsonapi/query.js";
 import { advisoryXactLock } from "../../core/db/locks.js";
 export interface FileRecord {
   id: string;
@@ -41,6 +43,30 @@ export class FilesRepository {
   }
   findMany(tx: Tx, ids: readonly string[]): Promise<FileRecord[]> {
     return tx.file.findMany({ where: { id: { in: [...ids] } } });
+  }
+  async list(tx: Tx, query: ParsedQuery) {
+    const { q, status, owner, id } = query.filter;
+    const where: Prisma.FileWhereInput = {
+      // detached 파일은 곧 지워질 것이라 목과 FastAPI처럼 목록에서 뺀다.
+      detachedAt: null,
+      ...(typeof q === "string" ? { filename: { contains: q, mode: "insensitive" } } : {}),
+      ...(typeof status === "string" ? { status: status as FileRecord["status"] } : {}),
+      ...(typeof owner === "string" ? { ownerId: owner } : {}),
+      ...(Array.isArray(id) ? { id: { in: id as string[] } } : {}),
+    };
+    const total = await tx.file.count({ where });
+    const rows = await tx.file.findMany({
+      where,
+      orderBy: [
+        ...query.sort.map((s) => ({
+          [s.field]: s.descending ? ("desc" as const) : ("asc" as const),
+        })),
+        { id: "asc" },
+      ],
+      skip: (query.page.number - 1) * query.page.size,
+      take: query.page.size,
+    });
+    return { total, rows };
   }
   ready(tx: Tx, id: string): Promise<FileRecord> {
     return tx.file.update({ where: { id }, data: { status: "ready" } });

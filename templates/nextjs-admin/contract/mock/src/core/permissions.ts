@@ -26,6 +26,7 @@ const DECLARED: Readonly<Record<PermissionCode, Omit<Permission, "code">>> = {
   "users:read": { description: "Read every user's full profile.", group: "users" },
   "users:manage": { description: "Change a user's status and roles.", group: "users" },
   "audit-logs:read": { description: "Read audit logs.", group: "audit-logs" },
+  "files:read": { description: "Read every user's files.", group: "files" },
   "posts:create": { description: "Write posts.", group: "posts" },
   "posts:manage": { description: "Manage every post, including drafts.", group: "posts" },
 };

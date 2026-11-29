@@ -14,7 +14,7 @@ import {
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { generateFeature } from "./generate";
-import { GenerateError } from "./names";
+import { GenerateError } from "../generator/names";
 
 const temporaryRoot = tmpdir();
 let temporary: string;

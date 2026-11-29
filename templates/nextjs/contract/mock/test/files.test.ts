@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { addReadRule } from "../src/modules/files/registry.ts";
-import { newUser, send } from "./accounts.ts";
+import { newUser, send, userWith } from "./accounts.ts";
 import { codesOf, errorsOf, TIMESTAMP, testApp, testClock } from "./support.ts";
 import { createDocument, createFile, FILES, readyDocument, uploadFile } from "./uploads.ts";
 
@@ -289,5 +289,61 @@ describe("읽기와 쓰기", () => {
     const { data } = (await response.json()) as { data: Record<string, unknown> };
     expect(data.attributes).toEqual({ filename: "image.png" });
     expect(data.relationships).toEqual({});
+  });
+});
+
+describe("관리자 목록(files:read)", () => {
+  interface Row {
+    id: string;
+    attributes: { filename: string };
+    meta?: { downloadUrl?: string };
+  }
+  const listOf = async (response: Response) => ((await response.json()) as { data: Row[] }).data;
+
+  it("files:read가 있으면 모든 사용자의 파일을 찾고 남의 파일을 조회한다", async () => {
+    const { app, state } = testApp();
+    const [owner, reader] = [await newUser(app, state), await userWith(app, state, ["files:read"])];
+    const file = await uploadFile(app, owner);
+    const query = `filter%5Bowner%5D=${owner.userId}&filter%5Bid%5D=${file.id}`;
+    const listed = await send(app, "GET", `${FILES}?${query}`, { token: reader.accessToken });
+    const rows = await listOf(listed);
+    expect(rows.map((row) => row.id)).toEqual([file.id]);
+    expect(rows[0]?.meta?.downloadUrl).toBeDefined();
+    const path = `${FILES}/${file.id}`;
+    const got = await send(app, "GET", path, { token: reader.accessToken });
+    expect(got.status).toBe(200);
+    const patched = await send(app, "PATCH", path, {
+      document: readyDocument(file.id),
+      token: reader.accessToken,
+    });
+    expect(await codesOf(patched, 403)).toEqual(["permission.denied"]);
+  });
+
+  it("파일 목록은 filter[status]·filter[q]·sort를 따르고 pending에는 downloadUrl이 없다", async () => {
+    const { app, state } = testApp();
+    const [owner, reader] = [await newUser(app, state), await userWith(app, state, ["files:read"])];
+    await createFile(app, owner, { filename: "zeta-1.png" });
+    await uploadFile(app, owner, { filename: "alpha-1.png" });
+    const names = async (query: string) => {
+      const base = `filter%5Bowner%5D=${owner.userId}`;
+      const response = await send(app, "GET", `${FILES}?${base}&${query}`, {
+        token: reader.accessToken,
+      });
+      return listOf(response);
+    };
+    const pending = await names("filter%5Bstatus%5D=pending");
+    expect(pending.map((row) => row.attributes.filename)).toEqual(["zeta-1.png"]);
+    expect(pending[0]?.meta?.downloadUrl).toBeUndefined();
+    const sorted = await names("sort=filename");
+    expect(sorted.map((row) => row.attributes.filename)).toEqual(["alpha-1.png", "zeta-1.png"]);
+    const found = await names("filter%5Bq%5D=ZETA-1");
+    expect(found.map((row) => row.attributes.filename)).toEqual(["zeta-1.png"]);
+  });
+
+  it("files:read가 없으면 파일 목록을 보지 못한다", async () => {
+    const { app, state } = testApp();
+    const user = await newUser(app, state);
+    const response = await send(app, "GET", FILES, { token: user.accessToken });
+    expect(await codesOf(response, 403)).toEqual(["permission.denied"]);
   });
 });

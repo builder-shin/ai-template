@@ -1,142 +1,60 @@
 import { randomUUID } from "node:crypto";
-import { admin, expect, login, test } from "./fixtures";
+import { admin, expect, login, test, translator } from "./fixtures";
 
-const codes = ["admin:access", "roles:read", "roles:manage", "posts:create"] as const;
-async function role(account: Awaited<ReturnType<typeof admin>>, name: string) {
-  const { data } = await account.seed.client.POST("/roles", {
-    body: { data: { type: "roles", attributes: { name, permissions: ["posts:create"] } } },
-  });
-  return data!.data;
-}
-test("역할 생성의 권한 선택기와 수정은 상세에 저장한 값을 표시한다", async ({ request, page }) => {
-  const account = await admin(request, "ko", codes);
-  const name = `생성역할-${randomUUID()}`;
-  await login(page, account.account);
-  await expect(page).toHaveURL("/roles");
-  await page.getByRole("link", { name: "생성", exact: true }).click();
-  await page.getByRole("textbox", { name: "이름", exact: true }).fill(name);
-  await page.getByRole("textbox", { name: "설명", exact: true }).fill("첫 설명\n다음 줄");
+const permissions = ["admin:access", "roles:read", "roles:manage"] as const;
+
+test("역할을 만들고 권한을 고르면 상세에 권한 설명이 보인다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request, "ko", permissions);
+  const name = `역할-${randomUUID()}`;
+  await login(page, account);
+  await page.goto("/roles/create");
+  await page.getByRole("textbox", { name: t("resources.roles.fields.name") }).fill(name);
   await page
-    .getByRole("group", { name: "posts", exact: true })
-    .getByRole("checkbox", { name: "글 작성", exact: true })
-    .check();
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page).toHaveURL(/\/roles\/[\da-f-]+$/);
-  const id = new URL(page.url()).pathname.split("/").at(-1)!;
-  await expect(page.getByText("글 작성", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "수정", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "글 작성", exact: true })).toBeChecked();
-  await page.getByRole("textbox", { name: "이름", exact: true }).fill(`${name}-수정`);
-  await page.getByRole("textbox", { name: "설명", exact: true }).fill("수정 설명");
-  await page.getByRole("checkbox", { name: "글 작성", exact: true }).uncheck();
-  await page.getByRole("checkbox", { name: "역할과 권한 조회", exact: true }).check();
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page).toHaveURL(`/roles/${id}`);
-  await expect(page.getByText("역할과 권한 조회", { exact: true })).toBeVisible();
-  await expect(page.getByText("글 작성", { exact: true })).toHaveCount(0);
-  const { data } = await account.owner.client.GET("/roles/{id}", { params: { path: { id } } });
-  expect(data!.data.attributes).toMatchObject({
-    name: `${name}-수정`,
-    description: "수정 설명",
-    permissions: ["roles:read"],
-  });
+    .getByRole("textbox", { name: t("resources.roles.fields.description") })
+    .fill("읽기 전용");
+  // 목의 권한 설명이다. 내 권한(roles:read) 안의 것만 줄 수 있다.
+  await page.getByRole("checkbox", { name: "Read roles and permissions." }).check();
+  await page.getByRole("button", { name: t("ra.action.save"), exact: true }).click();
+  await expect(page).toHaveURL(/\/roles\/[0-9a-f-]{36}$/);
+
+  await page.goto(`${new URL(page.url()).pathname}/show`);
+  const main = page.getByRole("main");
+  await expect(main.getByText(name, { exact: true })).toBeVisible();
+  await expect(main.getByText("Read roles and permissions.", { exact: true })).toBeVisible();
+  await expect(main.getByText("roles:read", { exact: true })).toBeVisible();
 });
-test("사용자 역할 삭제는 dialog를 거치고 시스템 역할은 삭제 없이 이름 변경을 거절한다", async ({
-  request,
-  page,
-}) => {
-  const account = await admin(request, "ko", codes);
-  const record = await role(account, `삭제역할-${randomUUID()}`);
-  await login(page, account.account);
-  await expect(page).toHaveURL("/roles");
-  await page.goto(`/roles/${record.id}`);
-  await page.getByRole("button", { name: "삭제", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "삭제", exact: true })
-    .getByRole("button", { name: "취소", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "삭제", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "삭제", exact: true })
-    .getByRole("button", { name: "확인", exact: true })
-    .click();
-  await expect(page).toHaveURL("/roles");
-  await expect(
-    account.owner.client.GET("/roles/{id}", { params: { path: { id: record.id } } }),
-  ).rejects.toMatchObject({ status: 404 });
-  const { data } = await account.owner.client.GET("/roles", {
+
+test("시스템 역할 상세에는 삭제 버튼이 없다", async ({ request, page }) => {
+  const t = await translator();
+  const { account, seed } = await admin(request, "ko", permissions);
+  const remove = page.getByRole("button", { name: t("ra.action.delete"), exact: true });
+  const save = page.getByRole("button", { name: t("ra.action.save"), exact: true });
+  const { data } = await seed.client.GET("/roles", {
     params: { query: { "filter[q]": "member" } },
   });
-  const system = data!.data.find((item) => item.attributes.name === "member")!;
-  await page.goto("/roles?filter%5Bq%5D=member");
-  const row = page.getByRole("row", { name: /member/ });
-  await expect(row).toBeVisible();
-  await expect(row.getByRole("button", { name: "삭제", exact: true })).toHaveCount(0);
+  const system = data!.data.find((role) => role.attributes.name === "member")!;
+  expect(system.attributes.isSystem).toBe(true);
+  await login(page, account);
+
   await page.goto(`/roles/${system.id}`);
-  await expect(page.getByRole("button", { name: "삭제", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "수정", exact: true }).click();
-  await page.getByRole("textbox", { name: "이름", exact: true }).fill("바꿀 시스템 이름");
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page.locator("form").getByRole("alert")).toHaveText(
-    "시스템 역할은 변경할 수 없습니다.",
-  );
-  await expect(page).toHaveURL(`/roles/${system.id}/edit`);
-});
-test("권한 목록은 모든 코드·그룹·설명을 보이며 쓰기와 상세 링크가 없다", async ({
-  request,
-  page,
-}) => {
-  const account = await admin(request, "en", ["admin:access", "roles:read"]);
-  await login(page, account.account);
-  await expect(page).toHaveURL("/en/roles");
-  await page
-    .getByRole("navigation", { name: "Admin menu" })
-    .getByRole("link", { name: "Permissions", exact: true })
-    .click();
-  await expect(page).toHaveURL("/en/permissions");
-  const all = [
-    "admin:access",
-    "audit-logs:read",
-    "posts:create",
-    "posts:manage",
-    "roles:manage",
-    "roles:read",
-    "users:manage",
-    "users:read",
-  ];
-  await expect(page.getByRole("row")).toHaveCount(9);
-  for (const code of all)
-    await expect(page.getByRole("cell", { name: code, exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("cell", { name: "Sign in to the admin app.", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("table").getByRole("link")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Create", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
-});
-test("역할 폼의 중복 이름 오류는 이름·설명·권한 선택을 유지한다", async ({ request, page }) => {
-  const account = await admin(request, "ko", codes);
-  const name = `중복역할-${randomUUID()}`;
-  await role(account, name);
-  await login(page, account.account);
+  await expect(save).toBeVisible();
+  // 같은 canAccess 경로의 보기 링크와 권한 목록까지 그린 뒤에 본다. member는 posts:create를 가진다.
+  await expect(page.getByRole("link", { name: t("ra.action.show"), exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Write posts." })).toBeChecked();
+  await expect(remove).toHaveCount(0);
+
+  // 대조: 일반 역할은 편집 화면에 삭제 버튼이 있고 지우면 목록으로 간다.
+  const created = await seed.client.POST("/roles", {
+    body: {
+      data: {
+        type: "roles",
+        attributes: { name: `삭제-${randomUUID()}`, permissions: ["roles:read"] },
+      },
+    },
+  });
+  await page.goto(`/roles/${created.data!.data.id}`);
+  await remove.click();
+  await page.getByRole("button", { name: t("ra.action.confirm"), exact: true }).click();
   await expect(page).toHaveURL("/roles");
-  await page.goto("/roles/new");
-  await page.getByRole("textbox", { name: "이름", exact: true }).fill(name);
-  await page.getByRole("textbox", { name: "설명", exact: true }).fill("입력을 유지할 설명");
-  await page.getByRole("checkbox", { name: "글 작성", exact: true }).check();
-  await page.getByRole("checkbox", { name: "역할과 권한 조회", exact: true }).check();
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page.getByText("이미 사용 중인 값입니다.", { exact: true })).toBeVisible();
-  await expect(page).toHaveURL("/roles/new");
-  await expect(page.getByRole("textbox", { name: "이름", exact: true })).toHaveValue(name);
-  await expect(page.getByRole("textbox", { name: "이름", exact: true })).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(page.getByRole("textbox", { name: "설명", exact: true })).toHaveValue(
-    "입력을 유지할 설명",
-  );
-  await expect(page.getByRole("checkbox", { name: "글 작성", exact: true })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "역할과 권한 조회", exact: true })).toBeChecked();
 });

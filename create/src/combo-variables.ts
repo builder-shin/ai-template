@@ -77,8 +77,9 @@ export function comboVariables(
       ...(hasAdmin ? ["admin은 E2E_SEED_ADMIN_EMAIL·E2E_SEED_ADMIN_PASSWORD를 요구한다."] : []),
       ...(hasWeb ? ["web은 E2E_OAUTH_URL을 요구한다."] : []),
     ].join(" "),
+    // 다음 제목·문단 앞에 끼우는 문단이므로 admin이 없으면 빈 줄도 남기지 않는다.
     FRONTEND_HEALTHCHECK: hasAdmin
-      ? "admin은 로그인 화면으로 이동한다. healthcheck는 이동을 따라가며 200 또는 303을 받아들인다."
+      ? "admin은 로그인 화면으로 이동한다. healthcheck는 이동을 따라가 200을 받으면 건강하다.\n\n"
       : "",
     FRONTEND_PORT_ROWS: frontends
       .map(

@@ -21,7 +21,7 @@ const PASSWORD = "conformance-password"; // betterleaks:allow 테스트용 가�
 const REGISTRATION = { email: "someone@example.com", password: PASSWORD, name: "누군가" };
 const PERMISSIONS =
   "'admin:access', 'users:read', 'users:manage', 'roles:read', 'roles:manage', " +
-  "'audit-logs:read', 'posts:create' or 'posts:manage'";
+  "'audit-logs:read', 'files:read', 'posts:create' or 'posts:manage'";
 const DICT = "Input should be a valid dictionary or object to extract fields from";
 const STRING = "Input should be a valid string";
 const INTEGER = "Input should be a valid integer";
@@ -522,7 +522,7 @@ describe("FastAPI 모델처럼 값을 바꾼다", () => {
 
 describe("계약과 다른 검사", () => {
   it("시작할 때 계약의 요청 문서 스키마를 모두 컴파일한다", () => {
-    expect(REQUEST_DOCUMENT_NAMES).toHaveLength(17);
+    expect(REQUEST_DOCUMENT_NAMES).toHaveLength(18);
     expect(REQUEST_DOCUMENT_NAMES).toContain("SessionCreateDocument");
     expect(isRequestDocumentName("ErrorDocument")).toBe(false);
   });

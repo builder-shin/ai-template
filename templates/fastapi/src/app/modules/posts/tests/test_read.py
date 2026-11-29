@@ -66,6 +66,18 @@ async def test_the_default_list_shows_published_posts_only(
     assert titles(await api.get(POSTS, headers=mine)) == ["발행"]
 
 
+async def test_list_posts_by_ids_hides_others_drafts(
+    api: httpx.AsyncClient, accounts: Accounts, db: Sessions
+) -> None:
+    author = await accounts.create()
+    published = await add_post(db, author.id, title="발행")
+    draft = await add_post(db, author.id, status=PostStatus.DRAFT, title="초안")
+    params = {"filter[id]": f"{published.id},{draft.id},{uuid.uuid4()}"}
+    assert titles(await api.get(POSTS, params=params)) == ["발행"]
+    mine = await accounts.sign_in(author)
+    assert sorted(titles(await api.get(POSTS, params=params, headers=mine))) == ["발행"]
+
+
 async def test_authors_see_their_drafts_when_listing_their_own_posts(
     api: httpx.AsyncClient, accounts: Accounts, db: Sessions
 ) -> None:

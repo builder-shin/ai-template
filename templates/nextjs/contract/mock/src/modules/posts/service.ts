@@ -58,10 +58,13 @@ export interface PostFilter {
   readonly author?: string;
   /** 제목과 본문의 부분 일치. 비었으면 거르지 않는다. */
   readonly q?: string;
+  /** 이 id의 글만 남긴다. */
+  readonly id?: readonly string[];
 }
 
 function matches(post: PostRow, filter: PostFilter, drafts: boolean): boolean {
-  const { status, author, q } = filter;
+  const { status, author, q, id } = filter;
+  if (id !== undefined && !id.includes(post.id)) return false;
   if (!drafts && post.status !== "published") return false;
   if (status !== undefined && post.status !== status) return false;
   if (author !== undefined && post.authorId !== author) return false;

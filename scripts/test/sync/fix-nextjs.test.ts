@@ -15,6 +15,7 @@ function fixture(): string {
   repos.push(repo);
   for (const [path, content] of Object.entries({
     "shared/nextjs/scripts/example.mjs": "let value=1;export {value};\n",
+    "shared/nextjs-web/src/lib/utils.ts": "let value=1;export {value};\n",
     "shared/nextjs/messages/shared/ko.json": '{"ok":"완료"}\n',
     "templates/nextjs/scripts/example.mjs": "// 사본은 고치지 않음\n",
     "templates/nextjs/eslint.config.mjs":
@@ -64,4 +65,14 @@ it("공유 원본 밖의 인자와 미추적 파일은 고치기 전에 거절�
     expect(result.stderr).toContain("추적한 공유 원본");
     expect(read(repo, "shared/nextjs/scripts/example.mjs")).toBe("let value=1;export {value};\n");
   }
+});
+
+it("web 전용 원본도 web 문맥으로 고친다", () => {
+  const repo = fixture();
+  const result = run(repo, ["shared/nextjs-web/src/lib/utils.ts"]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(read(repo, "shared/nextjs-web/src/lib/utils.ts")).toBe(
+    "let value = 1;\nexport { value };\n",
+  );
+  expect(read(repo, "shared/nextjs/scripts/example.mjs")).toBe("let value=1;export {value};\n");
 });

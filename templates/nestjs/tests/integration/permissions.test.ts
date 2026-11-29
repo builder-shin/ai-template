@@ -50,6 +50,7 @@ it("시드 관리자의 실제 DB 권한으로 목록과 역순을 조회한다"
   const ascending = [
     "admin:access",
     "audit-logs:read",
+    "files:read",
     "posts:create",
     "posts:manage",
     "roles:manage",

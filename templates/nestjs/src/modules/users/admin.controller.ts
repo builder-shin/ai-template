@@ -1,9 +1,9 @@
-import { Controller, Inject, Req } from "@nestjs/common";
+import { Controller, HttpCode, Inject, Req } from "@nestjs/common";
 import type { Request } from "express";
 import { Operation, JsonApiRequest } from "../../core/jsonapi/decorators.js";
 import type { ValidatedRequest } from "../../core/jsonapi/validation.js";
 import type { Principal } from "../../core/security/principal.js";
-import { listUsers, getUser, updateUser } from "./admin.operations.js";
+import { listUsers, getUser, updateUser, createUser, deleteUser } from "./admin.operations.js";
 import { UsersAdminService } from "./admin.service.js";
 @Controller()
 export class UsersAdminController {
@@ -23,5 +23,19 @@ export class UsersAdminController {
   @Operation(updateUser)
   update(@JsonApiRequest() input: ValidatedRequest<typeof updateUser>) {
     return this.service.update(input.principal as Principal, input.params.id, input.body.data);
+  }
+  @Operation(createUser)
+  @HttpCode(201)
+  create(@JsonApiRequest() input: ValidatedRequest<typeof createUser>, @Req() req: Request) {
+    return this.service.create(
+      input.principal as Principal,
+      input.body.data,
+      req.headers["accept-language"],
+    );
+  }
+  @Operation(deleteUser)
+  @HttpCode(204)
+  delete(@JsonApiRequest() input: ValidatedRequest<typeof deleteUser>) {
+    return this.service.delete(input.principal as Principal, input.params.id);
   }
 }

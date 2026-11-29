@@ -6,6 +6,8 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   lefthook: false
+  "@astryxdesign/cli": false
+  "@astryxdesign/core": false
   "@parcel/watcher": true
   "@swc/core": true
 overrides:

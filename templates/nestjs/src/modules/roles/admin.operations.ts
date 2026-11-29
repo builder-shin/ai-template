@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineOperation } from "../../core/jsonapi/operation.js";
-import { jsonInteger, uuidString } from "../../core/jsonapi/schemas.js";
+import { idList, jsonInteger, uuidString } from "../../core/jsonapi/schemas.js";
 import { roleCreateDocumentSchema, roleUpdateDocumentSchema } from "./schemas.js";
 const failure = { schema: "ErrorDocument", description: "요청에 실패했다" };
 const failures = {
@@ -52,7 +52,7 @@ export const listRoles = defineOperation({
   summary: "역할 목록을 조회한다",
   query: {
     fields,
-    filters: { q: z.string() },
+    filters: { q: z.string(), id: idList(uuidString()) },
     sort: ["name", "createdAt"],
     defaultSort: "name",
     page: { defaultSize: 20, maxSize: 100 },

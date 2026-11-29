@@ -1,8 +1,9 @@
-import { Controller, HttpCode, Inject } from "@nestjs/common";
+import { Controller, HttpCode, Inject, Req } from "@nestjs/common";
+import type { Request } from "express";
 import { Operation, JsonApiRequest } from "../../core/jsonapi/decorators.js";
 import type { ValidatedRequest } from "../../core/jsonapi/validation.js";
 import type { Principal } from "../../core/security/principal.js";
-import { createFile, getFile, updateFile, deleteFile } from "./operations.js";
+import { createFile, listFiles, getFile, updateFile, deleteFile } from "./operations.js";
 import { FilesService } from "./service.js";
 @Controller()
 export class FilesController {
@@ -10,6 +11,10 @@ export class FilesController {
   @Operation(createFile)
   create(@JsonApiRequest() input: ValidatedRequest<typeof createFile>) {
     return this.files.create(input.principal as Principal, input.body.data.attributes);
+  }
+  @Operation(listFiles)
+  list(@JsonApiRequest() input: ValidatedRequest<typeof listFiles>, @Req() req: Request) {
+    return this.files.list(input.query, req.originalUrl.split("?")[1] ?? "");
   }
   @Operation(getFile)
   get(@JsonApiRequest() input: ValidatedRequest<typeof getFile>) {

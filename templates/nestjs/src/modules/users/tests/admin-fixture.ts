@@ -8,7 +8,9 @@ import type { RealtimePublisher } from "../../../core/realtime/publisher.js";
 import { SessionsService, SessionsRepository, AuthRepository } from "../../auth/index.js";
 import { SessionRealtimeBridge } from "../../realtime/index.js";
 import { RolesRepository } from "../../roles/index.js";
-import { MeRealtimeBridge, UsersRepository } from "../index.js";
+import type { Settings } from "../../../core/config/settings.js";
+import { FilesRepository, FilesService } from "../../files/index.js";
+import { MeRealtimeBridge, MeService, UsersAdminService, UsersRepository } from "../index.js";
 import { z } from "zod";
 export const at = new Date("2026-10-15T00:00:00Z");
 export const uid = "01900000-0000-7000-8000-000000000001";
@@ -30,6 +32,9 @@ function matches(row: Row, where: Row): boolean {
     if (key === "OR") return (value as Row[]).some((part) => matches(row, part));
     if (key === "AND") return (value as Row[]).every((part) => matches(row, part));
     const actual = row[key];
+    // PostgreSQL uuid 열처럼 UUID 문자열은 대소문자를 가리지 않고 비교한다.
+    if (typeof actual === "string" && typeof value === "string" && z.regexes.uuid().test(value))
+      return actual.toLowerCase() === value.toLowerCase();
     if (value === null || typeof value !== "object" || value instanceof Date)
       return actual === value;
     const rule = record(value);
@@ -112,6 +117,11 @@ export function adminFixture() {
       userAgent: null,
     })),
     audits: [] as Row[],
+    files: [] as Row[],
+    posts: [] as Row[],
+    oauth: [] as Row[],
+    tokens: [] as Row[],
+    refresh: [] as Row[],
   };
   let active: typeof state | undefined;
   let failCommit = false;
@@ -119,7 +129,18 @@ export function adminFixture() {
   const trace: unknown[] = [];
   const events: { name: string; userId?: string; payload?: unknown; rooms?: readonly string[] }[] =
     [];
-  function rows(table: "users" | "roles" | "assignments" | "sessions" | "audits"): Row[] {
+  type Table =
+    | "users"
+    | "roles"
+    | "assignments"
+    | "sessions"
+    | "audits"
+    | "files"
+    | "posts"
+    | "oauth"
+    | "tokens"
+    | "refresh";
+  function rows(table: Table): Row[] {
     return db()[table].map((r) => {
       if (table === "assignments")
         return {
@@ -132,7 +153,7 @@ export function adminFixture() {
       return r;
     });
   }
-  function delegate(table: "users" | "roles" | "assignments" | "sessions" | "audits") {
+  function delegate(table: Table) {
     const findMany = (
       input: { where?: Row; orderBy?: Row | Row[]; skip?: number; take?: number } = {},
     ) => {
@@ -202,7 +223,13 @@ export function adminFixture() {
             code: "P2002",
             meta: { target: ["name"] },
           });
+        if (table === "users" && db().users.some((u) => u.email === data.email))
+          throw Object.assign(new Error("이메일이 중복된다"), {
+            code: "P2002",
+            meta: { target: ["email"] },
+          });
         const row = {
+          ...(table === "users" ? { status: "active", avatarFileId: null } : {}),
           id: customId + "-new",
           system: false,
           description: null,
@@ -227,6 +254,11 @@ export function adminFixture() {
     userRole: delegate("assignments"),
     session: delegate("sessions"),
     auditLog: delegate("audits"),
+    file: delegate("files"),
+    post: delegate("posts"),
+    oAuthAccount: delegate("oauth"),
+    verificationToken: delegate("tokens"),
+    refreshToken: delegate("refresh"),
     $executeRaw: (sql: TemplateStringsArray, ...values: unknown[]) => {
       trace.push({ sql: sql.join("?"), values });
       return Promise.resolve(1);
@@ -286,6 +318,24 @@ export function adminFixture() {
   const includes = new IncludeRegistry();
   includes.register("roles", (tx, ids) => roles.load(tx, ids));
   includes.register("users", (tx, ids) => users.load(tx, ids));
+  // 탈퇴는 소유 파일 detach만 파일 서비스에 맡긴다. 스토리지는 commit 뒤 객체 삭제에서만 쓴다.
+  const removedObjects: unknown[] = [];
+  const storage = {
+    send: (command: { input: { Key?: string } }) => {
+      removedObjects.push(command.input.Key);
+      return Promise.resolve({});
+    },
+  };
+  const files = new FilesService(
+    unit,
+    new FilesRepository(),
+    { internal: storage, public: storage } as never,
+    {} as Settings,
+  );
+  const auth = new AuthRepository();
+  const me = new MeService(unit, users, roles, files, sessions, {} as Settings, includes);
+  const service = () =>
+    new UsersAdminService(unit, users, roles, sessions, control, includes, auth, me);
   return {
     unit,
     tx,
@@ -294,8 +344,10 @@ export function adminFixture() {
     sessions,
     includes,
     control,
+    service,
     trace,
     events,
+    removedObjects,
     get state() {
       return state;
     },

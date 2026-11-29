@@ -113,8 +113,9 @@ function sharedAssetProblems(
         const source = join(repoRoot, asset.source);
         const copy = join(repoRoot, "templates", templateName, target.path);
         if (asset.mode === "overlay") {
-          const files = new Set(overlayFiles(repoRoot, asset));
-          return targetManagedFiles(repoRoot, asset, target).flatMap((file) => {
+          const tracked = overlayFiles(repoRoot, asset);
+          const files = new Set(tracked);
+          return targetManagedFiles(repoRoot, asset, target, tracked).flatMap((file) => {
             const destination = join(copy, file);
             const differs = files.has(file)
               ? !sameFile(join(source, file), destination)
