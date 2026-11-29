@@ -89,11 +89,19 @@ export function verifyAppResolutions(
   for (const { app, before } of originals)
     if (app === "api" && !Object.hasOwn(before.importers, "."))
       resolutionFailure(app, "원본 importer . 누락");
-  const frontendSnapshots = new Map(
-    originals
-      .filter(({ app }) => app !== "api")
-      .flatMap(({ before }) => Object.entries(before.snapshots)),
-  );
+  // 합친 프론트 잠금처럼 같은 snapshot은 모든 프론트가 optional일 때만 optional이다.
+  const frontendSnapshots = new Map<string, Record<string, unknown>>();
+  for (const { app, before } of originals)
+    if (app !== "api")
+      for (const [key, value] of Object.entries(before.snapshots)) {
+        const seen = frontendSnapshots.get(key);
+        frontendSnapshots.set(
+          key,
+          seen && !(isOptional(seen) && isOptional(value))
+            ? (withoutOptional(value) as Record<string, unknown>)
+            : value,
+        );
+      }
   // 원본 간선의 필수 경로만 증거로 쓴다. 정렬한 node optional 표시는 전제가 아니다.
   const originalReachability = originals.map(({ before }) =>
     optionalReachability(before, Object.keys(before.importers)),
@@ -132,7 +140,9 @@ export function verifyAppResolutions(
         )
       )
         expected = frontend;
-      if (!isDeepStrictEqual(expected, after.snapshots[key]))
+      // 프론트 snapshot의 optional은 합칠 때 다시 정하므로 비교하지 않는다.
+      const comparable = (entry: unknown) => (app === "api" ? entry : withoutOptional(entry));
+      if (!isDeepStrictEqual(comparable(expected), comparable(after.snapshots[key])))
         resolutionFailure(app, `snapshots.${key}`);
     }
   }
@@ -263,6 +273,13 @@ export function rewriteImporters(source: string, app = "web"): string {
     .join("\n");
 }
 
+// pnpm이 그래프에서 다시 계산하는 optional 표시는 해석이 아니므로 snapshot 비교에서 뺀다.
+function withoutOptional(snapshot: unknown): unknown {
+  if (!snapshot || typeof snapshot !== "object") return snapshot;
+  return Object.fromEntries(Object.entries(snapshot).filter(([key]) => key !== "optional"));
+}
+const isOptional = (snapshot: unknown) => (snapshot as { optional?: unknown }).optional === true;
+
 export interface FrontendLock {
   readonly app: string;
   readonly source: string;
@@ -309,7 +326,15 @@ export function mergeFrontendLocks(sources: readonly FrontendLock[]): string {
       initial[section] = existing;
       for (const [key, value] of Object.entries(entries ?? {})) {
         if (Object.hasOwn(existing, key)) {
-          if (!isDeepStrictEqual(existing[key], value)) fail(`${section}.${key}`);
+          const comparable = (entry: unknown) =>
+            section === "snapshots" ? withoutOptional(entry) : entry;
+          if (!isDeepStrictEqual(comparable(existing[key]), comparable(value)))
+            fail(`${section}.${key}`);
+          // 한 프론트라도 필수로 쓰면 합친 snapshot도 필수다.
+          if (section === "snapshots" && isOptional(existing[key]) && !isOptional(value)) {
+            existing[key] = withoutOptional(existing[key]);
+            target.deleteIn([section, key, "optional"]);
+          }
         } else {
           existing[key] = value;
           target.setIn([section, key], value);
@@ -345,7 +370,9 @@ export function verifyFrontendResolutions(original: string, combined: string, ap
         section === "packages"
           ? (after[section]?.[key] as Record<string, unknown> | undefined)?.resolution
           : after[section]?.[key];
-      if (!isDeepStrictEqual(resolved, actual))
+      const comparable = (entry: unknown) =>
+        section === "snapshots" ? withoutOptional(entry) : entry;
+      if (!isDeepStrictEqual(comparable(resolved), comparable(actual)))
         throw new CreateError(
           `${app}: ${key}: 해석 결과가 바뀌었다`,
           "프론트 잠금 파일의 의존성 해석을 보존한다.",

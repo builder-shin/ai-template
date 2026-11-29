@@ -118,3 +118,52 @@ it("다른 계약 importer 목록과 앱 밖 importer를 거절한다", () => {
   );
   expect(() => merge(lock.replace("contract/mock:", "other:"))).toThrow(/importer 경로.*—/);
 });
+
+const optional = (source: string) =>
+  source.replace("react@19.3.0: {}", "react@19.3.0: {optional: true}");
+const snapshot = (merged: string) =>
+  (parseAllDocuments(merged).at(-1)?.toJS() as { snapshots: Record<string, unknown> }).snapshots[
+    "react@19.3.0"
+  ];
+
+it.each([
+  {
+    label: "뒤 프론트만 optional이면 필수로 합친다",
+    web: lock,
+    admin: optional(lock),
+    expected: {},
+  },
+  {
+    label: "앞 프론트만 optional이면 필수로 합친다",
+    web: optional(lock),
+    admin: lock,
+    expected: {},
+  },
+  {
+    label: "모두 optional이면 optional로 남긴다",
+    web: optional(lock),
+    admin: optional(lock),
+    expected: { optional: true },
+  },
+])("snapshot의 파생 optional 표시는 충돌로 보지 않는다: $label", ({ web, admin, expected }) => {
+  const merged = mergeFrontendLocks([
+    { app: "web", source: web },
+    { app: "admin", source: admin },
+  ]);
+  expect(snapshot(merged)).toEqual(expected);
+  for (const source of [web, admin])
+    expect(() => {
+      verifyFrontendResolutions(source, merged);
+    }).not.toThrow();
+});
+
+it("optional 말고 다른 snapshot 값이 다르면 계속 거절한다", () => {
+  const changed = lock.replace(
+    "react@19.3.0: {}",
+    "react@19.3.0: {optional: true, dependencies: {other: 1.0.0}}",
+  );
+  expect(() => merge(changed)).toThrow(/snapshots\.react@19\.3\.0.*—/);
+  expect(() => {
+    verifyFrontendResolutions(changed, merge());
+  }).toThrow(/react@19\.3\.0.*해석/);
+});
