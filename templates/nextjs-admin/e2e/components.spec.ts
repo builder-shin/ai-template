@@ -12,11 +12,11 @@ async function fieldLabel(source: string) {
   return t(...getFieldLabelTranslationArgs({ source, resource: "widgets" }));
 }
 
-// Astryx List 끌기 손잡이의 이름은 "순서 바꾸기" 동사 뒤에 항목 이름이 붙는다(aria-labelledby).
 // 실제 크기(120×80)가 있는 이미지. 앱 자산을 더하지 않는다.
 const image120x80 =
   "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80'><rect width='120' height='80'/></svg>";
 
+// Astryx List 끌기 손잡이의 이름은 "순서 바꾸기" 동사 뒤에 항목 이름이 붙는다(aria-labelledby).
 const reorderHandle = (scope: Locator, label: string) =>
   scope.getByRole("button", {
     name: `${listReorderKo["@astryx.list.reorderHandleVerb"]} ${label}`,
@@ -94,11 +94,13 @@ test("RichTextInput 툴바는 방향키로 초점을 옮기고 이미지 손잡�
     image120x80,
   );
   await editor.getByText("본문").click();
+  let dialogType: string | undefined;
   page.once("dialog", (dialog) => {
-    expect(dialog.type()).toBe("prompt");
+    dialogType = dialog.type();
     void dialog.accept(source);
   });
   await toolbar.getByRole("button", { name: t("ra.tiptap.image") }).click();
+  expect(dialogType).toBe("prompt");
   const image = editor.getByRole("img");
   await expect(image).toBeVisible();
   const width = async () => (await image.boundingBox())!.width;

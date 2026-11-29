@@ -43,20 +43,30 @@ const records: RaRecord[] = [
   },
 ];
 
-const dataProvider = {
-  getList: async () => ({ data: records, total: records.length }),
-  getOne: async (_resource: string, { id }: { id: RaRecord["id"] }) => ({
-    data: records.find((record) => record.id === id)!,
+type Row = any; // 사유: ra-core 메서드는 호출자가 고르는 RecordType 제네릭으로 돌려준다
+// 화면이 쓰지 않는 메서드는 조용히 비지 않고 호출되면 실패한다.
+const unsupported = async (): Promise<never> => {
+  throw new Error("고정 화면의 dataProvider가 지원하지 않는 메서드다");
+};
+const dataProvider: DataProvider = {
+  getList: async () => ({ data: records as Row[], total: records.length }),
+  getOne: async (_resource, { id }) => ({
+    data: records.find((record) => record.id === id)! as Row,
   }),
-  getMany: async (_resource: string, { ids }: { ids: RaRecord["id"][] }) => ({
-    data: records.filter((record) => ids.includes(record.id)),
+  getMany: async (_resource, { ids }) => ({
+    data: records.filter((record) => ids.includes(record.id)) as Row[],
   }),
-  update: async (_resource: string, { id, data }: { id: RaRecord["id"]; data: object }) => {
+  getManyReference: unsupported,
+  create: unsupported,
+  update: async (_resource, { id, data }) => {
     const index = records.findIndex((record) => record.id === id);
     records[index] = { ...records[index]!, ...data };
-    return { data: records[index]! };
+    return { data: records[index]! as Row };
   },
-} as unknown as DataProvider;
+  updateMany: unsupported,
+  delete: unsupported,
+  deleteMany: unsupported,
+};
 
 const FixtureAppBar = () => (
   <AppBar>
