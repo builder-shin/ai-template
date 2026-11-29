@@ -124,23 +124,36 @@ export function mergeLefthook(apps: Record<string, string>): string {
 }
 
 export function mergeBetterleaks(apps: Record<string, string>): string {
+  const conditional: Record<string, unknown>[] = [];
   const paths = Object.entries(apps).flatMap(([app, source]) => {
-    const config = parseToml(source) as { prefilter?: string; allowlists?: { paths: string[] }[] };
-    const patterns = [
-      ...[...(config.prefilter ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
-      ...(config.allowlists ?? []).flatMap((list) => list.paths),
-    ];
-    return patterns.map((pattern) => {
+    const config = parseToml(source) as {
+      prefilter?: string;
+      allowlists?: (Record<string, unknown> & { paths: string[] })[];
+    };
+    const move = (pattern: string) => {
       if (app !== "api" && pattern.startsWith("^contract/")) return pattern;
       // 루트 앵커와 경로 경계를 앱의 상대 경로 기준으로 옮긴다.
       const local = pattern.replace(/^\^/, "").replace(/\(\^\|\/\)/g, "(?:|.*/)");
       const anchored = pattern.startsWith("^") || pattern.startsWith("(^|/)");
       return `^apps/${app}/${anchored ? "" : ".*"}(?:${local})`;
-    });
+    };
+    const lists = config.allowlists ?? [];
+    // 규칙·정규식이 붙은 예외를 경로 전체 제외로 넓히지 않게 따로 옮긴다.
+    const scoped = (list: Record<string, unknown>) =>
+      ["condition", "targetRules", "regexTarget", "regexes"].some((key) => key in list);
+    for (const list of lists.filter(scoped))
+      conditional.push({ ...list, paths: list.paths.map(move) });
+    return [
+      ...[...(config.prefilter ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
+      ...lists.filter((list) => !scoped(list)).flatMap((list) => list.paths),
+    ].map(move);
   });
   return (
     "# 앱의 생성물과 루트 계약 예외만 합친다. 나머지 수기 코드는 계속 검사한다.\n" +
-    stringifyToml({ extend: { useDefault: true }, allowlists: [{ paths: [...new Set(paths)] }] })
+    stringifyToml({
+      extend: { useDefault: true },
+      allowlists: [{ paths: [...new Set(paths)] }, ...conditional],
+    })
   );
 }
 
