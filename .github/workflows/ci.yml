@@ -217,6 +217,8 @@ jobs:
       - run: pnpm test:e2e
         env:
           E2E_TARGET: mock
+      - name: Astryx 빌드 진단
+        run: pnpm exec astryx doctor --built .
       - name: Build the admin image
         run: docker build --tag ai-template-nextjs-admin:ci .
 

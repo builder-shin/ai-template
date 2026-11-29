@@ -76,6 +76,11 @@ export function assembleSteps(
       });
     }
     steps.push({
+      name: "doctor",
+      args: ["astryx", "doctor"],
+      key: key(/^src\/|^package\.json$|astryx/),
+    });
+    steps.push({
       name: "harness",
       args: [],
       key: fingerprint(files) + fingerprint(installedSkills),
