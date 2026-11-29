@@ -81,7 +81,7 @@ it.each([
   const dockerfile = readFileSync(join(target, "apps/admin/Dockerfile"), "utf8");
   expect(dockerfile).toContain("PORT=3001");
   expect(dockerfile).toContain('"apps/admin/server.js"');
-  expect(dockerfile).toContain("r.status === 200 || r.status === 303");
+  expect(dockerfile).toContain("r.status === 200 ? 0 : 1");
   expect(dockerfile).toContain("COPY contract ./contract");
   const ignored = readFileSync(join(target, "apps/admin/Dockerfile.dockerignore"), "utf8")
     .trim()
