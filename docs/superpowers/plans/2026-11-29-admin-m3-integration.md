@@ -282,7 +282,7 @@
   - `pnpm sync` → `pnpm fix:shared <새 원본...>` → `pnpm sync`
   - 두 앱의 import를 `../generator/names`·`../generator/transform`·`./style`로 바꾼다. 두 생성기 시험이 `copyGeneratorProject`를 쓰게 한다.
 - [ ] **Step 4: 확인한다.**
-  - `pnpm --dir templates/nextjs exec vitest run scripts/gen-feature.test.ts scripts/generator`와 `pnpm --dir templates/nextjs-admin exec vitest run scripts/gen-resource.test.ts scripts/gen-resource scripts/generator`가 PASS다.
+  - `pnpm --dir templates/nextjs test scripts/gen-feature.test.ts scripts/generator`와 `pnpm --dir templates/nextjs-admin test scripts/gen-resource.test.ts scripts/gen-resource scripts/generator`가 PASS다. 생성기 사본 시험은 `npm_execpath`가 필요하므로 `exec vitest run`으로 돌리지 않는다.
   - 두 템플릿 check, 루트 `pnpm check`가 PASS다.
   - `pnpm --dir templates/nextjs-admin test:e2e -g "역할의 권한을 빼면"`이 1 passed다(옮긴 `e2e/realtime.ts`).
 - [ ] **Step 5: 커밋한다.** `refactor(nextjs): 생성기 이름·표시 변환과 사본 시험을 공유 원본으로`

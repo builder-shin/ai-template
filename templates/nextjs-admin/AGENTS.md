@@ -79,7 +79,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 
 ## 완료 기준
 
-`pnpm check`를 통과해야 끝난다. 실행 코드 변경은 `pnpm build`, 사용자 흐름은 `pnpm test:e2e`도 확인한다. E2E·build·check는 차례로 실행하고 시작한 서버는 모두 종료한다.
+`pnpm check`를 통과해야 끝난다. 실행 코드 변경은 `pnpm build`, 사용자 흐름은 `pnpm test:e2e`도 확인한다. E2E·build·check는 차례로 실행하고 시작한 서버는 모두 종료한다. `test:e2e`가 남긴 `.next`에는 `/e2e-fixtures`가 있으므로 `pnpm start` 전에 `pnpm build`한다.
 
 <!-- prettier-ignore-start -->
 <!-- ASTRYX:START -->
