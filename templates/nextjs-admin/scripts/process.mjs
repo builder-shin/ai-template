@@ -25,6 +25,7 @@ export function binary(name, args, { toolRoot, ...options } = {}) {
     vitest: "vitest",
     tsx: "tsx",
     next: "next",
+    astryx: "@astryxdesign/cli",
   };
   if (!Object.hasOwn(entries, name)) throw new Error(`알 수 없는 명령: ${name}`);
   const manifest = require.resolve(`${entries[name]}/package.json`);

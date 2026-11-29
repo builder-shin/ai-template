@@ -74,13 +74,9 @@ const result = await runChecks(steps, previous, async (step) => {
   }
   const [command, ...args] = step.args;
   if (!command) throw new Error(`검사 실행 파일이 없다: ${step.name}`);
-  const run =
-    step.name.startsWith("contract-") || step.name === "doctor"
-      ? pnpm(step.name === "doctor" ? ["exec", ...step.args] : step.args, {
-          cwd: root,
-          maxBuffer: 16 * 1024 * 1024,
-        })
-      : binary(command, args, { cwd: root });
+  const run = step.name.startsWith("contract-")
+    ? pnpm(step.args, { cwd: root, maxBuffer: 16 * 1024 * 1024 })
+    : binary(command, args, { cwd: root });
   return {
     ok: run.status === 0,
     output: `${run.stdout ?? ""}${run.stderr ?? ""}${run.error?.message ?? ""}`,
