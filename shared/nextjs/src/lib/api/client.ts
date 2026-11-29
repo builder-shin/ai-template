@@ -61,7 +61,9 @@ export function createApiClient(options: ApiClientOptions) {
       if (options.accessToken)
         request.headers.set("Authorization", `Bearer ${options.accessToken}`);
       else request.headers.delete("Authorization");
-      return new Request(request, { cache: "no-store" });
+      // 다시 감싸지 않는다. 감싼 Request의 signal은 원본을 약하게 따라가 GC 뒤 시간 초과 중단이 끊긴다.
+      // cache: "no-store"는 createClient 옵션으로 이미 원본 요청에 들어 있다.
+      return request;
     },
     async onResponse({ request, response, schemaPath, id }) {
       finish(id, request.method, schemaPath, response.status);
