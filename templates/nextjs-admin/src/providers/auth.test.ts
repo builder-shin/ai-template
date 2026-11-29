@@ -282,7 +282,7 @@ describe("authProvider", () => {
     },
   );
 
-  it.each([
+  it.each<[string, Response | "logout", Response, boolean]>([
     ["성공 뒤 늦은 401", json(200, admin), failure(401, "auth.unauthenticated"), true],
     ["성공 뒤 늦은 403", json(200, admin), failure(403, "permission.denied"), true],
     [
@@ -297,15 +297,18 @@ describe("authProvider", () => {
       failure(401, "auth.unauthenticated"),
       false,
     ],
+    ["로그아웃 뒤 늦은 옛 200", "logout", json(200, admin), false],
   ])(
     "늦게 끝난 옛 읽기는 더 새 읽기가 정한 사용자만 덮지 않는다(%s)",
     async (_name, newer, older, allowed) => {
       const pending: ((response: Response) => void)[] = [];
       let down = false;
-      const fetch = vi.fn(async () =>
-        down
-          ? failure(503, "service.unavailable")
-          : new Promise<Response>((resolve) => pending.push(resolve)),
+      const fetch = vi.fn(async (_input: unknown, init?: RequestInit) =>
+        init?.method === "DELETE"
+          ? json(200, {})
+          : down
+            ? failure(503, "service.unavailable")
+            : new Promise<Response>((resolve) => pending.push(resolve)),
       );
       const raced = createAuthProvider({
         declarations: [posts],
@@ -317,14 +320,19 @@ describe("authProvider", () => {
       await vi.waitFor(() => expect(pending).toHaveLength(1));
       pending[0]!(json(200, admin));
       expect(await warm).toBe(true);
-      // 읽기 #1이 끝나기 전에 me.updated가 와서 읽기 #2를 시작한다.
+      // 읽기 #1이 끝나기 전에 me.updated가 와서 읽기 #2를 시작하거나, 로그아웃이 사용자를 지운다.
       raced.invalidate();
       const first = can();
-      raced.invalidate();
-      const second = can();
-      await vi.waitFor(() => expect(pending).toHaveLength(3));
-      pending[2]!(newer);
-      await second;
+      if (newer === "logout") {
+        await vi.waitFor(() => expect(pending).toHaveLength(2));
+        await raced.logout({});
+      } else {
+        raced.invalidate();
+        const second = can();
+        await vi.waitFor(() => expect(pending).toHaveLength(3));
+        pending[2]!(newer);
+        await second;
+      }
       pending[1]!(older);
       await first;
       // 다음 다시 읽기가 중단되면 기억한 사용자로 판단한다.
