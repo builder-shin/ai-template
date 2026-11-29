@@ -1,4 +1,10 @@
-import type { DataProvider, Identifier, RaRecord, TranslateFunction } from "ra-core";
+import {
+  HttpError,
+  type DataProvider,
+  type Identifier,
+  type RaRecord,
+  type TranslateFunction,
+} from "ra-core";
 import { relationKey, type ResourceDeclaration } from "../resource";
 import { fetchOrHttpError, toHttpError } from "./errors";
 import { listQuery, toDocument, toRecord, type JsonApiResource } from "./jsonapi";
@@ -14,6 +20,7 @@ const contractMax = 100;
 /**
  * 올린 File의 파일 id. 리소스 저장이 실패해 같은 File로 다시 저장할 때 또 올리지 않는다.
  * 리소스 저장이 성공하면 그 File을 지운다. 업로드가 실패한 File은 넣지 않는다.
+ * File 객체가 키라 모듈 전체(모든 dataProvider 인스턴스)가 하나를 쓴다. 폼이 File을 들고 있는 동안만 산다.
  */
 const savedUploads = new WeakMap<File, string>();
 
@@ -78,11 +85,11 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
 
   /**
    * files 관계의 새 파일({ rawFile })을 먼저 올려 id로 바꾼다(D8). 실패하면 리소스 요청 전에 던진다.
-   * 쓴 File도 돌려준다. 리소스 저장이 성공하면 saved(files)로 기억을 지운다.
+   * 쓴 File을 관계 키와 함께 돌려준다. 저장 결과에 따라 persist가 기억을 지운다.
    */
   async function withUploads(declaration: ResourceDeclaration, data: Partial<RaRecord>) {
     const result = { ...data };
-    const files: File[] = [];
+    const files: { key: string; file: File }[] = [];
     for (const [name, { type, many }] of Object.entries(declaration.relationships ?? {})) {
       const key = relationKey(name, many === true);
       if (type !== "files") continue;
@@ -103,11 +110,29 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
         savedUploads.set(file, id);
       }
       result[key] = id;
-      files.push(file);
+      files.push({ key, file });
     }
     return { data: result, files };
   }
-  const saved = (files: File[]) => files.forEach((file) => savedUploads.delete(file));
+  const forgetUploads = (files: { file: File }[]) =>
+    files.forEach(({ file }) => savedUploads.delete(file));
+  /**
+   * 저장이 성공하면 쓴 File의 기억을 지운다. 백엔드가 files 관계의 id를 거절하면(422·404의 필드 오류)
+   * 그 File만 지워 다시 저장할 때 새로 올리게 한다. 막다른 길을 피한다.
+   */
+  async function persist<T>(files: { key: string; file: File }[], save: () => Promise<T>) {
+    try {
+      const result = await save();
+      forgetUploads(files);
+      return result;
+    } catch (error) {
+      if (error instanceof HttpError && (error.status === 422 || error.status === 404)) {
+        const fields = (error.body as { errors?: Record<string, unknown> } | null)?.errors;
+        forgetUploads(files.filter(({ key }) => fields !== undefined && key in fields));
+      }
+      throw error;
+    }
+  }
 
   const getList = async (
     declaration: ResourceDeclaration,
@@ -180,27 +205,29 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     async create(resource, params) {
       const declaration = declare(resource);
       const { data, files } = await withUploads(declaration, params.data);
-      const document = await request<ResourceDocument>(
-        declaration,
-        "POST",
-        undefined,
-        undefined,
-        toDocument(declaration, data),
+      const document = await persist(files, () =>
+        request<ResourceDocument>(
+          declaration,
+          "POST",
+          undefined,
+          undefined,
+          toDocument(declaration, data),
+        ),
       );
-      saved(files);
       return { data: toRecord(document!.data) as ResultRecord };
     },
     async update(resource, params) {
       const declaration = declare(resource);
       const { data, files } = await withUploads(declaration, params.data);
-      const document = await request<ResourceDocument>(
-        declaration,
-        "PATCH",
-        params.id,
-        undefined,
-        toDocument(declaration, data, params.previousData, params.id),
+      const document = await persist(files, () =>
+        request<ResourceDocument>(
+          declaration,
+          "PATCH",
+          params.id,
+          undefined,
+          toDocument(declaration, data, params.previousData, params.id),
+        ),
       );
-      saved(files);
       return { data: toRecord(document!.data) as ResultRecord };
     },
     async delete(resource, params) {
@@ -211,15 +238,16 @@ export function createDataProvider(options: DataProviderOptions): DataProvider {
     async updateMany(resource, params) {
       const declaration = declare(resource);
       const { data, files } = await withUploads(declaration, params.data);
-      for (const id of params.ids)
-        await request(
-          declaration,
-          "PATCH",
-          id,
-          undefined,
-          toDocument(declaration, data, undefined, id),
-        );
-      saved(files);
+      await persist(files, async () => {
+        for (const id of params.ids)
+          await request(
+            declaration,
+            "PATCH",
+            id,
+            undefined,
+            toDocument(declaration, data, undefined, id),
+          );
+      });
       return { data: params.ids };
     },
     async deleteMany(resource, params) {

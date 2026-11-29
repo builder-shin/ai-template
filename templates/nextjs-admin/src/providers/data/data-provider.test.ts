@@ -387,20 +387,15 @@ describe("dataProvider", () => {
 
 describe("저장 재시도의 파일 업로드", () => {
   const png = () => new File([new Uint8Array([137, 80, 78, 71])], "cover.png");
-  const invalid = () =>
-    json(422, {
+  const invalid = (status = 422, pointer = "/data/attributes/title") =>
+    json(status, {
       errors: [
-        {
-          status: "422",
-          code: "validation.too_short",
-          title: "Too short",
-          source: { pointer: "/data/attributes/title" },
-        },
+        { status: String(status), code: "validation.too_short", title: "x", source: { pointer } },
       ],
     });
 
   /** 파일 POST마다 새 id(f1, f2…)를 주고 PUT·ready PATCH에 답한다. 글 저장은 saves 상태로 차례로 답한다. */
-  function server(saves: number[], puts: number[] = []) {
+  function server(saves: number[], puts: number[] = [], pointer?: string) {
     let next = 0;
     const { provider, fetch } = setup((url, init) => {
       if (url.pathname === "/bff/api/files" && init.method === "POST") {
@@ -418,8 +413,8 @@ describe("저장 재시도의 파일 업로드", () => {
       if (url.pathname.startsWith("/bff/api/files/"))
         return json(200, { data: { type: "files", id: "f", attributes: { status: "ready" } } });
       const status = saves.shift() ?? 200;
-      return status === 422
-        ? invalid()
+      return status === 422 || status === 404
+        ? invalid(status, pointer)
         : json(status, { data: { id: "p1", type: "posts", attributes: {} } });
     });
     /** 보낸 요청을 "메서드 경로"로, 글 저장에는 보낸 커버 id를 붙여 돌려준다. */
@@ -496,4 +491,45 @@ describe("저장 재시도의 파일 업로드", () => {
       "POST /bff/api/posts f2",
     ]);
   });
+
+  it("updateMany는 한 File을 올려 모든 id에 보내고 성공하면 기억을 지운다", async () => {
+    const { provider, sent } = server([200, 200, 200, 200]);
+    const file = png();
+    const data = { coverImageId: { rawFile: file } };
+    await provider.updateMany("posts", { ids: ["p1", "p2"], data });
+    await provider.updateMany("posts", { ids: ["p1"], data });
+    expect(sent()).toEqual([
+      ...uploaded(1),
+      "PATCH /bff/api/posts/p1 f1",
+      "PATCH /bff/api/posts/p2 f1",
+      ...uploaded(2),
+      "PATCH /bff/api/posts/p1 f2",
+    ]);
+  });
+
+  it("updateMany가 도중에 실패하면 올린 id를 기억해 다시 올리지 않는다", async () => {
+    const { provider, sent } = server([200, 422, 200, 200]);
+    const data = { coverImageId: { rawFile: png() } };
+    await expect(provider.updateMany("posts", { ids: ["p1", "p2"], data })).rejects.toMatchObject({
+      status: 422,
+    });
+    await provider.updateMany("posts", { ids: ["p1", "p2"], data });
+    expect(sent().filter((line) => line.startsWith("POST /bff/api/files"))).toHaveLength(1);
+  });
+
+  it.each([422, 404])(
+    "백엔드가 기억한 업로드 id를 %i로 거절하면 기억을 지워 다시 올린다",
+    async (status) => {
+      const { provider, sent } = server([status, 201], [], "/data/relationships/coverImage");
+      const data = { title: "t", coverImageId: { rawFile: png() } };
+      await expect(provider.create("posts", { data })).rejects.toMatchObject({ status });
+      await provider.create("posts", { data });
+      expect(sent()).toEqual([
+        ...uploaded(1),
+        "POST /bff/api/posts f1",
+        ...uploaded(2),
+        "POST /bff/api/posts f2",
+      ]);
+    },
+  );
 });
