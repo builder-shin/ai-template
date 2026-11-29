@@ -121,6 +121,8 @@ if (typeof window !== "undefined") {
   const { configure } = await import("@testing-library/react");
   configure({
     defaultIgnore: "script, style, [data-astryx-live-region], [data-astryx-modal-live-region]",
+    // 조합 check는 web·api와 동시에 돌아 CPU가 붐빈다. 기본 1초로는 권한 확인 뒤 그리는 화면을 놓쳤다.
+    asyncUtilTimeout: 5000,
   });
 }
 
