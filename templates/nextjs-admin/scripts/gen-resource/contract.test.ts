@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { postsDeclaration } from "../../src/resources/posts/resource";
@@ -6,9 +7,10 @@ import { usersDeclaration } from "../../src/resources/users/resource";
 import { bffOwnedRoutes } from "../../src/bff/routes";
 import { bffOwned, declarationFromContract, type OpenApi } from "./contract";
 import { GenerateError } from "../generator/names";
+import { resolveContractPaths } from "../gen-config.mjs";
 
 const contract = parse(
-  readFileSync(new URL("../../contract/openapi.yaml", import.meta.url), "utf8"),
+  readFileSync(resolveContractPaths(resolve(import.meta.dirname, "../..")).openapi, "utf8"),
 ) as OpenApi;
 
 describe("계약에서 리소스 선언 만들기", () => {

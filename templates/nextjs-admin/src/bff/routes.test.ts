@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { parse } from "yaml";
-import { expect, it } from "vitest";
+import { expect, inject, it } from "vitest";
 import { bffOwnedRoutes, matchProxyRoute, proxyRoutes } from "./routes";
 
 it("계약 경로와 메서드만 통과시킨다", () => {
@@ -42,9 +42,9 @@ it.each([
 });
 
 it("허용 목록의 모든 경로·메서드가 계약에 있다", () => {
-  const contract = parse(
-    readFileSync(new URL("../../contract/openapi.yaml", import.meta.url), "utf8"),
-  ) as { paths: Record<string, Record<string, unknown>> };
+  const contract = parse(readFileSync(inject("contractOpenapi"), "utf8")) as {
+    paths: Record<string, Record<string, unknown>>;
+  };
   for (const [route, methods] of Object.entries(proxyRoutes))
     for (const method of methods)
       expect(

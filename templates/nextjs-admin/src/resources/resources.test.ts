@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, inject, it } from "vitest";
 import { parse } from "yaml";
 import { relationKey } from "@/providers/resource";
 import en from "../../messages/en.json";
@@ -15,7 +15,7 @@ type Operation = {
   "x-jsonapi-sort"?: string[];
   requestBody?: { content: Record<string, { schema: Schema }> };
 };
-const contract = parse(readFileSync("contract/openapi.yaml", "utf8")) as {
+const contract = parse(readFileSync(inject("contractOpenapi"), "utf8")) as {
   paths: Record<string, Record<string, Operation>>;
   components: { schemas: Record<string, Schema> };
 };
