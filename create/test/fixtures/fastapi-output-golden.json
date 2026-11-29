@@ -526,8 +526,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 9763,
-      "sha256": "b0e836f4a597e23fea08c1f6b44c90e6126951665049a6dd1e962ec6bcdd1b10",
+      "bytes": 9756,
+      "sha256": "9a2224249a33f61ccabc14b417230cdf7ed47e1793323b8e8b5792ddba25326e",
       "mode": "100644"
     },
     {
@@ -574,8 +574,8 @@
     },
     {
       "path": "apps/admin/Dockerfile",
-      "bytes": 2011,
-      "sha256": "5f3422aab77de936785d820aee75087c6501416d8f618059af9bed72e0607c1e",
+      "bytes": 1989,
+      "sha256": "3ffeb34281e2dbb2d212ba5222a137090ed848c45556d12f3b7e2e4537891535",
       "mode": "100644"
     },
     {
@@ -742,8 +742,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2768,
-      "sha256": "78033be78bc1ef2ef44a3dcb795984aef48e6cbea78db334bfb8dcc43d0ae786",
+      "bytes": 2761,
+      "sha256": "2b635cf2631b71b4fee830af9cee01514b4a7b2d9a6897e7663328a593af1108",
       "mode": "100644"
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 10399,
-      "sha256": "7f26437b1eb7870f68a2781970b7d4d6f98ad7181ab391e832ba9324cb98313e",
+      "bytes": 10392,
+      "sha256": "4b92c0e730cd2d738369a70c072e09a6d765e43ba3735c8949546973f1c86a08",
       "mode": "100644"
     },
     {
@@ -984,8 +984,8 @@
     },
     {
       "path": "apps/admin/Dockerfile",
-      "bytes": 2011,
-      "sha256": "5f3422aab77de936785d820aee75087c6501416d8f618059af9bed72e0607c1e",
+      "bytes": 1989,
+      "sha256": "3ffeb34281e2dbb2d212ba5222a137090ed848c45556d12f3b7e2e4537891535",
       "mode": "100644"
     },
     {
@@ -1254,8 +1254,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3148,
-      "sha256": "3c4ffedd4671623e29ed067aa53f2c1ec22923f74b00785d0e89cb8ff2b28b59",
+      "bytes": 3141,
+      "sha256": "64773c35145ac7ac8b7d1cfb0d7d7735c240eed3439787e682f550160d931ec7",
       "mode": "100644"
     },
     {
