@@ -1,5 +1,5 @@
 import { generateFeature } from "./gen-feature/generate";
-import { GenerateError } from "./gen-feature/names";
+import { GenerateError } from "./generator/names";
 
 const [name, ...args] = process.argv.slice(2);
 try {

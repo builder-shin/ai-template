@@ -1,16 +1,15 @@
 import ts from "typescript";
-import { GenerateError, rename, type Names } from "./names";
+import { GenerateError, rename, type GeneratorStyle, type Names } from "./names";
 
-const marker = /gen:feature:\s*(.*?)(?:\s*\*\/)?$/;
-export function directive(line: string) {
-  return line.match(marker)?.[1]?.trim();
+export function directive(line: string, style: GeneratorStyle) {
+  return line.match(new RegExp(`${style.tag}:\\s*(.*?)(?:\\s*\\*\\/)?$`))?.[1]?.trim();
 }
 
 /** FastAPI gen:module과 같은 빼기·그대로·고칠 곳 표시를 따른다. */
-function prepare(source: string) {
+function prepare(source: string, style: GeneratorStyle) {
   let inside = false;
   const lines = source.split(/\r?\n/).filter((line) => {
-    const said = directive(line);
+    const said = directive(line, style);
     if (said === "빼기 시작") {
       if (inside) throw new GenerateError("빼기 표시는 중첩하지 않는다.");
       inside = true;
@@ -43,14 +42,21 @@ function contractString(node: ts.Node) {
   return false;
 }
 
-export function transform(source: string, names: Names, filename = "feature.tsx") {
-  const lines = prepare(source);
+export function transform(
+  source: string,
+  names: Names,
+  style: GeneratorStyle,
+  filename = style.defaultFilename,
+) {
+  const lines = prepare(source, style);
   const text = lines.join("\n");
   const kept = new Set(
-    lines.flatMap((line, index) => (directive(line) === "그대로" ? [index] : [])),
+    lines.flatMap((line, index) => (directive(line, style) === "그대로" ? [index] : [])),
   );
   if (!/\.[cm]?tsx?$/.test(filename))
-    return lines.map((line, index) => (kept.has(index) ? line : rename(line, names))).join("\n");
+    return lines
+      .map((line, index) => (kept.has(index) ? line : rename(line, names, style)))
+      .join("\n");
   const tree = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true);
   const edits: { start: number; end: number; value: string }[] = [];
   function visit(node: ts.Node) {
@@ -70,7 +76,7 @@ export function transform(source: string, names: Names, filename = "feature.tsx"
         ts.isPropertyAccessExpression(node.parent);
       if (!method && !(literal && contractString(node))) {
         const original = node.getText(tree);
-        const value = rename(original, names, identifier ? "identifier" : "text");
+        const value = rename(original, names, style, identifier ? "identifier" : "text");
         if (value !== original) edits.push({ start, end: node.end, value });
       }
     }
@@ -89,7 +95,7 @@ export function transform(source: string, names: Names, filename = "feature.tsx"
     const line = tree.getLineAndCharacterOfPosition(start).line;
     if (kept.has(line)) continue;
     const original = scanner.getTokenText();
-    const value = rename(original, names);
+    const value = rename(original, names, style);
     // 템플릿 본문을 scanner가 주석으로 읽어도 AST의 편집과 겹치면 무시한다.
     if (value !== original && !edits.some((edit) => edit.start <= start && edit.end > start))
       edits.push({ start, end: scanner.getTextPos(), value });

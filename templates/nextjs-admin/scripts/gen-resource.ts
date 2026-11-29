@@ -1,5 +1,5 @@
 import { generateResource } from "./gen-resource/generate";
-import { GenerateError } from "./gen-resource/names";
+import { GenerateError } from "./generator/names";
 
 const [name, ...args] = process.argv.slice(2);
 try {

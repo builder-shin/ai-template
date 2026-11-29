@@ -5,7 +5,7 @@ import { postsDeclaration } from "../../src/resources/posts/resource";
 import { usersDeclaration } from "../../src/resources/users/resource";
 import { bffOwnedRoutes } from "../../src/bff/routes";
 import { bffOwned, declarationFromContract, type OpenApi } from "./contract";
-import { GenerateError } from "./names";
+import { GenerateError } from "../generator/names";
 
 const contract = parse(
   readFileSync(new URL("../../contract/openapi.yaml", import.meta.url), "utf8"),

@@ -13,8 +13,9 @@ import { parse } from "yaml";
 import { format, resolveConfig } from "prettier";
 import { resolveContractPaths } from "../gen-config.mjs";
 import { declarationFromContract, type ContractDeclaration, type OpenApi } from "./contract";
-import { GenerateError, namesFor, rename, type Names } from "./names";
-import { directive, transform } from "./transform";
+import { GenerateError, namesFor, rename, type Names } from "../generator/names";
+import { directive, transform } from "../generator/transform";
+import { style } from "./style";
 
 function rejectLinks(root: string, path: string) {
   let input = root;
@@ -47,8 +48,8 @@ type Catalog = { [key: string]: string | Catalog };
 function catalogCopy(catalog: Catalog, names: Names): Catalog {
   return Object.fromEntries(
     Object.entries(catalog).map(([key, value]) => [
-      rename(key, names, "identifier"),
-      typeof value === "string" ? rename(value, names) : catalogCopy(value, names),
+      rename(key, names, style, "identifier"),
+      typeof value === "string" ? rename(value, names, style) : catalogCopy(value, names),
     ]),
   );
 }
@@ -129,7 +130,7 @@ const append = (list: string, item: string) =>
   list.trim() ? `${list.trimEnd().replace(/,$/, "")}, ${item}` : item;
 
 export async function generateResource(root: string, name: string, singular?: string) {
-  const names = namesFor(name, singular);
+  const names = namesFor(name, style, singular);
   const openapi = resolveContractPaths(root).openapi;
   const contractPath = relative(root, openapi).replaceAll("\\", "/");
   const declaration = declarationFromContract(parse(read(root, contractPath)) as OpenApi, name);
@@ -167,9 +168,9 @@ export async function generateResource(root: string, name: string, singular?: st
     if (/\.test\.tsx?$/.test(path)) continue;
     if (!/\.tsx?$/.test(path))
       throw new GenerateError(`${path}: 골든 리소스는 TS·TSX 텍스트만 둔다.`);
-    const content = transform(read(root, path), names, path);
+    const content = transform(read(root, path), names, style, path);
     writes.set(
-      target + rename(path.slice(golden.length), names),
+      target + rename(path.slice(golden.length), names, style),
       path === `${golden}/resource.ts` ? declarationSource(content, declaration) : content,
     );
   }
@@ -223,7 +224,7 @@ export async function generateResource(root: string, name: string, singular?: st
   for (const [path, content] of formatted) {
     if (!path.startsWith(target)) continue;
     content.split("\n").forEach((line, index) => {
-      if (/^(고칠 곳|그대로)/.test(directive(line) ?? ""))
+      if (/^(고칠 곳|그대로)/.test(directive(line, style) ?? ""))
         review.push(`${path}:${index + 1} ${line.trim()}`);
     });
   }

@@ -1,18 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { pnpm } from "./process.mjs";
+import { copyGeneratorProject } from "./test/generator-copy";
 
 const root = resolve(import.meta.dirname, "..");
 let temporary: string;
@@ -33,35 +23,7 @@ const registrations = [
 const snapshot = () => registrations.map(file);
 
 async function copyProject() {
-  mkdirSync(join(root, ".cache"), { recursive: true });
-  temporary = mkdtempSync(join(root, ".cache/gen-resource-"));
-  project = join(temporary, "project");
-  mkdirSync(project);
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (
-      ["src", "scripts", "messages", "docs", "contract", "e2e", ".claude"].includes(entry.name) ||
-      (!entry.isDirectory() &&
-        /^(package\.json|.*config\.(ts|mjs|json)|tsconfig.*\.json|next-env\.d\.ts|\.prettierignore)$/.test(
-          entry.name,
-        )) ||
-      [".prettierrc.json", ".gitignore", "pnpm-lock.yaml", "pnpm-workspace.yaml"].includes(
-        entry.name,
-      )
-    ) {
-      // 환경 파일(.env*)은 읽지도 복사하지도 않는다.
-      cpSync(join(root, entry.name), join(project, entry.name), {
-        recursive: true,
-        filter: (path) =>
-          !/(^|[/\\])(node_modules|\.cache|\.next|\.env[^/\\]*)([/\\]|$)/.test(
-            relative(root, path),
-          ),
-      });
-    }
-  }
-  const installed = pnpm(["install", "--offline", "--frozen-lockfile", "--ignore-scripts"], {
-    cwd: project,
-  });
-  expect(installed.status, installed.stdout + installed.stderr).toBe(0);
+  ({ temporary, project } = await copyGeneratorProject(root, "gen-resource"));
   copiedTools = await import(pathToFileURL(join(project, "scripts/process.mjs")).href);
   // 이 사본의 CLI가 실행됐는지 결과로 확인한다.
   writeFileSync(

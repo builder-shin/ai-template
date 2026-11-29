@@ -9,8 +9,9 @@ import {
 import { dirname, join } from "node:path";
 import { isUtf8 } from "node:buffer";
 import { format, resolveConfig } from "prettier";
-import { GenerateError, namesFor, rename, type Names } from "./names";
-import { directive, transform } from "./transform";
+import { GenerateError, namesFor, rename, type Names } from "../generator/names";
+import { directive, transform } from "../generator/transform";
+import { style } from "./style";
 
 function rejectLinks(root: string, path: string) {
   let input = root;
@@ -43,14 +44,14 @@ type Catalog = { [key: string]: string | Catalog };
 function catalogCopy(catalog: Catalog, names: Names): Catalog {
   return Object.fromEntries(
     Object.entries(catalog).map(([key, value]) => [
-      rename(key, names, "identifier"),
-      typeof value === "string" ? rename(value, names) : catalogCopy(value, names),
+      rename(key, names, style, "identifier"),
+      typeof value === "string" ? rename(value, names, style) : catalogCopy(value, names),
     ]),
   );
 }
 
 export async function generateFeature(root: string, name: string, singular?: string) {
-  const names = namesFor(name, singular);
+  const names = namesFor(name, style, singular);
   const copies = [
     ["src/features/posts", `src/features/${name}`],
     ["src/app/[locale]/posts", `src/app/[locale]/${name}`],
@@ -71,8 +72,8 @@ export async function generateFeature(root: string, name: string, singular?: str
     for (const path of files(root, source)) {
       if (!/\.(tsx?|md)$/.test(path))
         throw new GenerateError(`${path}: 골든 기능은 TS·TSX·Markdown 텍스트만 둔다.`);
-      const output = target + rename(path.slice(source.length), names);
-      register(path, output, transform(read(root, path), names, path));
+      const output = target + rename(path.slice(source.length), names, style);
+      register(path, output, transform(read(root, path), names, style, path));
     }
   }
   for (const prefix of ["", "my-"]) {
@@ -80,7 +81,7 @@ export async function generateFeature(root: string, name: string, singular?: str
     const output = `scripts/http/${prefix}${name}.integration.test.ts`;
     if (existsSync(join(root, output)))
       throw new GenerateError(`${output}이 이미 있다. 다른 이름을 쓴다.`);
-    register(source, output, transform(read(root, source), names, source));
+    register(source, output, transform(read(root, source), names, style, source));
   }
   for (const locale of ["ko", "en"]) {
     const path = `messages/${locale}.json`;
@@ -122,7 +123,7 @@ export async function generateFeature(root: string, name: string, singular?: str
   for (const [path, content] of formatted) {
     if (path.startsWith("messages/") || path === protectedFile) continue;
     content.split("\n").forEach((line, index) => {
-      if (/^(고칠 곳|그대로)/.test(directive(line) ?? ""))
+      if (/^(고칠 곳|그대로)/.test(directive(line, style) ?? ""))
         review.push(`${path}:${index + 1} ${line.trim()}`);
     });
   }

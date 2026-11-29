@@ -1,5 +1,5 @@
 import { relationKey } from "../../src/providers/resource";
-import { GenerateError } from "./names";
+import { GenerateError } from "../generator/names";
 
 export type Method = "GET" | "POST" | "PATCH" | "DELETE";
 type Schema = {
