@@ -177,7 +177,7 @@ FastAPI 패키지 이름 `app`, 계약 사본의 `@ai-template/*`, API 제목은
 
 ### 5.3 workspace와 잠금 파일
 
-- `pnpm-workspace.yaml`의 패키지는 `apps/api`, 선택한 프론트의 `apps/<앱>`, 루트 `contract/*`다. 프론트들의 minimumReleaseAge·allowBuilds·overrides는 의미적으로 같아야 하며 일치한 값을 계승한다. 저장소 verify-templates도 이 세 설정과 공통 의존성 pin을 검사한다.
+- `pnpm-workspace.yaml`의 패키지는 `apps/api`, 선택한 프론트의 `apps/<앱>`, 루트 `contract/*`다. 프론트들의 minimumReleaseAge·overrides는 의미적으로 같아야 하며 일치한 값을 계승한다. allowBuilds는 같은 키의 값이 같아야 하며(합집합) 한 프론트에만 있는 키는 더하고 같은 키의 값이 다르면 거절한다. 저장소 verify-templates도 이 세 설정과 공통 의존성 pin을 검사한다.
 - overrides.typescript는 정확한 프론트 TypeScript 버전 6.0.3이다. 루트에 TypeScript 직접 의존성을 더하지 않는다.
 - 루트 잠금 파일은 선택한 프론트 잠금 파일들을 합쳐 만든다.
   1. 각 프론트 importer `.`만 `apps/<앱>`으로 옮기고 `contract/<패키지>`는 루트에 유지한다.

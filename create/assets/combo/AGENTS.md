@@ -42,7 +42,7 @@ dev 이외 앱 명령은 동시 실행 수 1로 돌린다. check 성공은 한 �
 - 프론트들이 쓰는 계약은 루트 `contract/` 하나다. 앱 안에는 계약을 복사하지 않는다. TypeSpec·목은 프론트 개발과 HTTP 통합 테스트의 대역이며 api 변경을 자동으로 따라가지 않는다. 실제 연결은 FastAPI E2E가 확인한다.
 - 루트 계약의 타입 설정·규약은 첫 프론트의 같은 파일에서 시작한다. 이를 바꾸면 루트와 프론트 사본을 함께 맞춘다. 계약의 검사 도구인 Node 타입·Vitest·YAML은 루트에도 첫 프론트와 같은 버전으로 둔다. TypeScript는 workspace override로 유지한다.
 - 프론트는 Server Component가 읽고 Server Action이 쓰는 BFF다. 브라우저 직접 연결은 실시간과 presigned PUT이다.
-- 프론트 잠금 파일의 앱 importer는 `apps/<앱>`으로 옮기고 contract importer는 루트에서 하나로 합친다. 같은 계약·패키지·snapshot·도구 키의 다른 해석은 거절한다. 프론트의 minimumReleaseAge·allowBuilds·overrides는 같아야 하고 TypeScript override는 템플릿 버전이다.
+- 프론트 잠금 파일의 앱 importer는 `apps/<앱>`으로 옮기고 contract importer는 루트에서 하나로 합친다. 같은 계약·패키지·snapshot·도구 키의 다른 해석은 거절한다. 프론트의 minimumReleaseAge·overrides는 같아야 하고 allowBuilds는 같은 키의 값이 같아야 한다(합집합). TypeScript override는 템플릿 버전이다.
 - {{FRONTEND_E2E_FLOW}}
 - 각 앱의 setup은 `.env.example`로 환경 키를 준비한다. `.env`는 읽거나 출력하지 않는다.
 - api e2e:serve는 E2E DB `app_e2e`와 Valkey DB 14를 사용하고 받은 명령의 종료 코드로 끝난다. 개발 DB·Valkey DB 0을 사용하지 않는다.

@@ -49,14 +49,13 @@ export function mergeWorkspace(
       "workspace 정책과 잠금 파일을 맞추고 커밋한다.",
     );
   };
-  for (const next of frontends.slice(1))
-    for (const key of ["minimumReleaseAge", "allowBuilds", "overrides"])
-      if (!isDeepStrictEqual(first[key], next[key])) fail(key);
-  if (api && includeApi) {
+  const others = [...frontends.slice(1), ...(api && includeApi ? [api] : [])];
+  for (const next of others) {
     for (const key of ["minimumReleaseAge", "overrides"])
-      if (!isDeepStrictEqual(first[key], api[key])) fail(key);
-    result.allowBuilds = { ...first.allowBuilds };
-    for (const [key, value] of Object.entries(api.allowBuilds ?? {})) {
+      if (!isDeepStrictEqual(first[key], next[key])) fail(key);
+    // allowBuilds는 합집합이다. 같은 키의 값이 다를 때만 거절한다.
+    result.allowBuilds ??= {};
+    for (const [key, value] of Object.entries(next.allowBuilds ?? {})) {
       if (Object.hasOwn(result.allowBuilds, key) && result.allowBuilds[key] !== value)
         fail(`allowBuilds.${key}`);
       result.allowBuilds[key] = value;
@@ -93,14 +92,21 @@ function mergeLegacyWorkspace(
   const merged = document(first.source);
   for (const source of sources.slice(1)) {
     const next = document(source.source);
-    for (const key of ["minimumReleaseAge", "allowBuilds", "overrides"]) {
-      const left = (merged.toJS() as Record<string, unknown>)[key];
-      const right = (next.toJS() as Record<string, unknown>)[key];
-      if (!isDeepStrictEqual(left, right))
-        throw new CreateError(
-          `프론트 workspace 설정이 다르다: ${key} (${first.app}=${JSON.stringify(left)}, ${source.app}=${JSON.stringify(right)})`,
-          "pnpm-workspace.yaml 설정과 잠금 파일을 맞추고 커밋한다.",
-        );
+    const fail = (key: string, left: unknown, right: unknown): never => {
+      throw new CreateError(
+        `프론트 workspace 설정이 다르다: ${key} (${first.app}=${JSON.stringify(left)}, ${source.app}=${JSON.stringify(right)})`,
+        "pnpm-workspace.yaml 설정과 잠금 파일을 맞추고 커밋한다.",
+      );
+    };
+    const left = merged.toJS() as WorkspaceDocument;
+    const right = next.toJS() as WorkspaceDocument;
+    for (const key of ["minimumReleaseAge", "overrides"])
+      if (!isDeepStrictEqual(left[key], right[key])) fail(key, left[key], right[key]);
+    // allowBuilds는 합집합이다. 같은 키의 값이 다를 때만 거절한다.
+    for (const [key, value] of Object.entries(right.allowBuilds ?? {})) {
+      const current = left.allowBuilds?.[key];
+      if (current !== undefined && current !== value) fail(`allowBuilds.${key}`, current, value);
+      merged.setIn(["allowBuilds", key], value);
     }
   }
   merged.set("packages", ["apps/api", ...sources.map(({ app }) => `apps/${app}`), "contract/*"]);
