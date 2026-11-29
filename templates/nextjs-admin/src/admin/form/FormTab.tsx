@@ -3,7 +3,7 @@ import { FormGroupContextProvider } from "ra-core";
 import { useContext, type ReactElement, type ReactNode } from "react";
 import { TabPanel } from "../core/TabPanel";
 import { FormTabHeader } from "./FormTabHeader";
-import { TabbedFormSyncContext } from "./tabbedFormSync";
+import { TabbedFormIdPrefixContext, TabbedFormSyncContext } from "./tabbedFormSync";
 
 export interface FormTabProps {
   children?: ReactNode;
@@ -38,6 +38,7 @@ export function FormTab({
   value,
 }: FormTabProps) {
   const syncedWithLocation = useContext(TabbedFormSyncContext);
+  const idPrefix = useContext(TabbedFormIdPrefixContext);
   if (value === undefined) throw new Error("the value prop is required at runtime");
   if (intent === "header") {
     return (
@@ -54,8 +55,8 @@ export function FormTab({
   return (
     <FormGroupContextProvider name={value.toString()}>
       <TabPanel
-        id={`tabpanel-${value}`}
-        labelledBy={`tabheader-${value}`}
+        id={`${idPrefix}-tabpanel-${value}`}
+        labelledBy={`${idPrefix}-tabheader-${value}`}
         // 위치와 맞추면 머리가 tablist가 아니라 링크 탐색이라 tabpanel이 아니다(react-admin 패널은 role이 없다).
         role={syncedWithLocation ? "region" : "tabpanel"}
         selected={!hidden}

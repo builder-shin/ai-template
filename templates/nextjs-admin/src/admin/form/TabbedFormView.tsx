@@ -10,6 +10,7 @@ import {
   Children,
   cloneElement,
   isValidElement,
+  useId,
   useState,
   type ReactElement,
   type ReactNode,
@@ -19,7 +20,7 @@ import {
   getTabbedFormTabFullPath,
   type TabbedFormTabsProps,
 } from "./TabbedFormTabs";
-import { TabbedFormSyncContext } from "./tabbedFormSync";
+import { TabbedFormIdPrefixContext, TabbedFormSyncContext } from "./tabbedFormSync";
 import { Toolbar } from "./Toolbar";
 
 export interface TabbedFormViewProps {
@@ -51,6 +52,7 @@ export function TabbedFormView(props: TabbedFormViewProps) {
   const resource = useResourceContext(props);
   const [tabValue, setTabValue] = useState(0);
   const splatPathBase = useSplatPathBase();
+  const idPrefix = `form-${useId()}`;
 
   const handleTabChange = (value: string) => {
     if (!syncWithLocation) setTabValue(Number(value));
@@ -71,29 +73,31 @@ export function TabbedFormView(props: TabbedFormViewProps) {
 
   return (
     <TabbedFormSyncContext value={syncWithLocation}>
-      <VStack className={["tabbed-form", className].filter(Boolean).join(" ")} gap={2}>
-        {syncWithLocation ? (
-          <Routes>
-            <Route path="/*" element={renderTabHeaders()} />
-          </Routes>
-        ) : (
-          renderTabHeaders()
-        )}
-        {Children.map(children, (tab, index) => {
-          if (!isValidElement(tab)) return null;
-          const tabPath = getTabbedFormTabFullPath(tab as ReactElement<{ path?: string }>, index);
-          const hidden = syncWithLocation
-            ? !matchPath(`${splatPathBase}/${tabPath}`, location.pathname)
-            : tabValue !== index;
-          return cloneElement(tab as ReactElement<Record<string, unknown>>, {
-            intent: "content",
-            resource,
-            hidden,
-            value: syncWithLocation ? tabPath : index,
-          });
-        })}
-        {toolbar !== false ? toolbar : null}
-      </VStack>
+      <TabbedFormIdPrefixContext value={idPrefix}>
+        <VStack className={["tabbed-form", className].filter(Boolean).join(" ")} gap={2}>
+          {syncWithLocation ? (
+            <Routes>
+              <Route path="/*" element={renderTabHeaders()} />
+            </Routes>
+          ) : (
+            renderTabHeaders()
+          )}
+          {Children.map(children, (tab, index) => {
+            if (!isValidElement(tab)) return null;
+            const tabPath = getTabbedFormTabFullPath(tab as ReactElement<{ path?: string }>, index);
+            const hidden = syncWithLocation
+              ? !matchPath(`${splatPathBase}/${tabPath}`, location.pathname)
+              : tabValue !== index;
+            return cloneElement(tab as ReactElement<Record<string, unknown>>, {
+              intent: "content",
+              resource,
+              hidden,
+              value: syncWithLocation ? tabPath : index,
+            });
+          })}
+          {toolbar !== false ? toolbar : null}
+        </VStack>
+      </TabbedFormIdPrefixContext>
     </TabbedFormSyncContext>
   );
 }

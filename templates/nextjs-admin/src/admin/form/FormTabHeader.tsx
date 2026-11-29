@@ -1,8 +1,9 @@
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Tab } from "@astryxdesign/core/TabList";
 import { useFormGroup, useTranslate } from "ra-core";
-import type { ReactElement, ReactNode } from "react";
+import { useContext, type ReactElement, type ReactNode } from "react";
 import { tabLabel, useTabHref } from "../core/useTabHref";
+import { TabbedFormIdPrefixContext } from "./tabbedFormSync";
 
 export interface FormTabHeaderProps {
   className?: string;
@@ -25,17 +26,18 @@ export function FormTabHeader({
   const translate = useTranslate();
   const { isValid } = useFormGroup(value.toString());
   const href = useTabHref(value);
+  const idPrefix = useContext(TabbedFormIdPrefixContext);
   const isPrimitive = typeof count === "string" || typeof count === "number";
   const errorDot = isValid ? null : (
     <StatusDot variant="error" label={translate("ra.message.invalid_form")} />
   );
   return (
     <Tab
-      id={`tabheader-${value}`}
+      id={`${idPrefix}-tabheader-${value}`}
       value={String(value)}
       label={tabLabel(translate(label, { _: label }), count)}
       className={["form-tab", className, !isValid && "error"].filter(Boolean).join(" ")}
-      {...(syncWithLocation ? { href } : { panelId: `tabpanel-${value}` })}
+      {...(syncWithLocation ? { href } : { panelId: `${idPrefix}-tabpanel-${value}` })}
       {...(icon ? { icon } : {})}
       {...(errorDot || (count != null && !isPrimitive)
         ? {
