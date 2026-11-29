@@ -128,7 +128,7 @@ export function mergeBetterleaks(apps: Record<string, string>): string {
   const paths = Object.entries(apps).flatMap(([app, source]) => {
     const config = parseToml(source) as {
       prefilter?: string;
-      allowlists?: (Record<string, unknown> & { paths: string[] })[];
+      allowlists?: Record<string, unknown>[];
     };
     const move = (pattern: string) => {
       if (app !== "api" && pattern.startsWith("^contract/")) return pattern;
@@ -138,14 +138,21 @@ export function mergeBetterleaks(apps: Record<string, string>): string {
       return `^apps/${app}/${anchored ? "" : ".*"}(?:${local})`;
     };
     const lists = config.allowlists ?? [];
-    // 규칙·정규식이 붙은 예외를 경로 전체 제외로 넓히지 않게 따로 옮긴다.
+    // paths·description 말고 다른 키가 붙은 예외는 좁히는 조건이므로 경로 전체 제외로 넓히지 않고 따로 옮긴다.
     const scoped = (list: Record<string, unknown>) =>
-      ["condition", "targetRules", "regexTarget", "regexes"].some((key) => key in list);
+      Object.keys(list).some((key) => key !== "paths" && key !== "description");
+    const pathsOf = (list: Record<string, unknown>) => {
+      if (Array.isArray(list.paths)) return list.paths as string[];
+      throw new CreateError(
+        `비밀 스캔 예외에 paths 배열이 없다: ${app} ${typeof list.description === "string" ? list.description : "(description 없음)"}`,
+        "앱의 .betterleaks.toml allowlists 항목에 paths 배열을 넣고 다시 생성한다.",
+      );
+    };
     for (const list of lists.filter(scoped))
-      conditional.push({ ...list, paths: list.paths.map(move) });
+      conditional.push({ ...list, paths: pathsOf(list).map(move) });
     return [
       ...[...(config.prefilter ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
-      ...lists.filter((list) => !scoped(list)).flatMap((list) => list.paths),
+      ...lists.filter((list) => !scoped(list)).flatMap(pathsOf),
     ].map(move);
   });
   return (
