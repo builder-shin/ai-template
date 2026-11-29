@@ -103,5 +103,11 @@ export async function login(page: Page, account: { email: string; password: stri
   await page.goto("/login");
   await page.getByRole("textbox", { name: t("ra.auth.username") }).fill(account.email);
   await page.getByRole("textbox", { name: t("ra.auth.password") }).fill(account.password);
+  // 세션 쿠키를 싣는 로그인 응답까지 기다린다. 바로 goto하면 로그인 요청이 끊겨 로그인 화면으로 돌아간다.
+  const signedIn = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/bff/session" && response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: t("ra.auth.sign_in"), exact: true }).click();
+  await signedIn;
 }
