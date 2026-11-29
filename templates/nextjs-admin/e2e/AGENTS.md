@@ -14,7 +14,7 @@
 - 계정은 시나리오마다 새로 만든다. `member()`는 일반 회원, `admin()`은 관리자다. `admin()`의 기본 권한은 `admin:access`·`posts:create`·`posts:manage`·`users:read`이며 인자로 바꿀 수 있다. 준비 데이터는 `owner.client`로 API에서 만든다.
 - 쿠키를 실은 BFF 확인은 `page.request`로 한다. 브라우저 컨텍스트의 쿠키를 함께 보낸다. 쿠키 목록은 `context.cookies()`에서 읽는다.
 - 계정 fixture를 가져올 때만 `registerHooks`로 `server-only` 표식을 비우고 JSON import 속성을 지정하며, 가져온 뒤 해제한다.
-- `E2E_TARGET=fastapi|nestjs`는 외부 스택의 어댑터다. ai-template 저장소에서는 루트 `pnpm admin-e2e <fastapi|nestjs>`가 전용 스택을 띄워 같은 26개를 실행하고 정리한다(PR CI `nextjs-admin-e2e-fastapi`·`nextjs-admin-e2e-nestjs`).
+- 대상은 `E2E_TARGET`으로 고른다(기본 mock). `fastapi`·`nestjs`는 미리 준비한 외부 스택에 붙는 어댑터이며 같은 26개를 실행한다. 외부 스택의 기동·정리는 호출자가 맡는다.
 - E2E가 빌드한 `.next`에는 `/e2e-fixtures` 경로가 들어 있다. `test:e2e` 뒤에 `pnpm start`하려면 먼저 `pnpm build`로 다시 빌드한다.
 - 새 리소스를 등록하면 목록·쓰기·권한 흐름을 이 폴더에 더한다. 현재 화면이 있는 리소스는 posts·users·roles·permissions·audit-logs·files다. users 시나리오의 관리자는 `users:manage`보다 큰 권한이 없으므로 준비 역할은 관리자 권한 안(`roles:read`)으로 만든다(내 권한을 넘는 역할·사용자는 403).
 - 영상·스크린샷·trace는 저장하지 않는다. 테스트 가짜 비밀에는 `betterleaks:allow 사유: 설명`을 단다.
