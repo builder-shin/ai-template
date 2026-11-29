@@ -5,17 +5,32 @@ appId: __BUNDLE_ID__
 - runFlow: support/open-link.yaml
 - tapOn: { id: "field-Title" }
 - inputText: ${output.data.title}
+# Slow iOS simulators can drop typed text; the server checks below still decide the result.
+- repeat:
+    times: 2
+    while: { notVisible: { id: "field-Title", text: "${output.data.title}" } }
+    commands:
+      - tapOn: { id: "field-Title" }
+      - eraseText: 100
+      - inputText: ${output.data.title}
 - tapOn: { id: "field-Body" }
 - inputText: Native body from the device
+- repeat:
+    times: 2
+    while: { notVisible: { id: "field-Body", text: "Native body from the device" } }
+    commands:
+      - tapOn: { id: "field-Body" }
+      - eraseText: 100
+      - inputText: Native body from the device
 - runFlow: support/dismiss-keyboard.yaml
-- scrollUntilVisible: { element: { id: "button-Save" }, centerElement: true }
+- scrollUntilVisible: { element: { id: "button-Save" }, centerElement: true, timeout: 60000 }
 - tapOn: { id: "button-Save" }
 - extendedWaitUntil: { visible: "Draft", timeout: 60000 }
 - assertVisible: ${output.data.title}
 - assertVisible: Draft
 - runScript: { file: bridge.js, env: { ACTION: inspect-post } }
 - assertTrue: ${output.result.status === 'draft' && output.result.body === 'Native body from the device'}
-- scrollUntilVisible: { element: { id: "button-Publish" }, centerElement: true }
+- scrollUntilVisible: { element: { id: "button-Publish" }, centerElement: true, timeout: 60000 }
 - tapOn: { id: "button-Publish" }
 - extendedWaitUntil: { visible: "Published", timeout: 60000 }
 - assertVisible: Published
@@ -31,14 +46,14 @@ appId: __BUNDLE_ID__
 - eraseText: 100
 - inputText: Edited on device
 - runFlow: support/dismiss-keyboard.yaml
-- scrollUntilVisible: { element: { id: "button-Save" }, centerElement: true }
+- scrollUntilVisible: { element: { id: "button-Save" }, centerElement: true, timeout: 60000 }
 - tapOn: { id: "button-Save" }
 - extendedWaitUntil: { notVisible: { id: "button-Save" }, timeout: 60000 }
 - runScript: { file: bridge.js, env: { ACTION: inspect-post } }
 - assertTrue: ${output.result.body === 'Edited on device'}
 - scrollUntilVisible: { element: { text: "Edited on device" }, direction: UP }
 - assertVisible: Edited on device
-- scrollUntilVisible: { element: { id: "button-Delete" }, centerElement: true }
+- scrollUntilVisible: { element: { id: "button-Delete" }, centerElement: true, timeout: 60000 }
 - tapOn: { id: "button-Delete" }
 - tapOn: { id: "button-Confirm" }
 - extendedWaitUntil: { visible: { id: "button-New post" }, timeout: 60000 }
