@@ -128,6 +128,7 @@ it.each([
 // 실제 잠금과 무관한 합성 입력이다. 같은 snapshot의 optional은 모든 프론트가 optional일 때만 남는다.
 it.each([
   { web: true, admin: false, merged: undefined },
+  { web: false, admin: true, merged: undefined },
   { web: true, admin: true, merged: true },
 ])("두 프론트의 optional %j은 합친 잠금과 API 검증이 같은 규칙으로 본다", (spec) => {
   const common = {
