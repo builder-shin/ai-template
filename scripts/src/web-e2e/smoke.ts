@@ -18,7 +18,7 @@ export async function waitForServices(plan: Plan, signal?: AbortSignal): Promise
   for (const url of [
     `${URLS.api}/health/ready`,
     `${URLS.mail}/readyz`,
-    `${URLS.oauth}/default/.well-known/openid-configuration`,
+    ...(URLS.oauth ? [`${URLS.oauth}/default/.well-known/openid-configuration`] : []),
   ]) {
     const deadline = Date.now() + 60_000;
     for (;;) {
@@ -121,6 +121,8 @@ export async function smoke(plan: Plan, signal?: AbortSignal): Promise<number> {
     if (Date.now() >= deadline) throw new Error("worker가 30초 안에 인증 메일을 보내야 한다.");
     await sleep(200, undefined, signal ? { signal } : {});
   }
-  console.log("smoke 통과: API·시드·Mailpit·OAuth·worker 메일·스토리지 CORS");
+  console.log(
+    `smoke 통과: API·시드·Mailpit${URLS.oauth ? "·OAuth" : ""}·worker 메일·스토리지 CORS`,
+  );
   return 0;
 }

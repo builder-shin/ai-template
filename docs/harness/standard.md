@@ -124,7 +124,7 @@
 
 ## 저장소의 FastAPI E2E
 
-`pnpm web-e2e fastapi`는 web의 전용 compose·프로젝트·실행 이미지와 새 볼륨만 소유하며 포트·기존 자원을 먼저 검사한다. 옵션은 --smoke·--print·--keep·--run-id·--down이다. Docker 검증은 PR CI에서만 실행한다. [실행기 규칙](../../scripts/src/web-e2e/README.md)을 따른다.
+`pnpm web-e2e fastapi`와 `pnpm admin-e2e fastapi`는 같은 실행기를 앱 설정으로 넓혀 쓴다. 각 앱의 전용 compose·프로젝트·실행 이미지와 새 볼륨만 소유하며 포트·기존 자원을 먼저 검사한다. 옵션은 --smoke·--print·--keep·--run-id·--down이다. admin은 3101·API 18101·S3 28434·Mailpit 28126을 쓰고 OAuth 서비스를 띄우지 않는다. 시드 관리자 두 변수(`E2E_SEED_ADMIN_EMAIL`·`E2E_SEED_ADMIN_PASSWORD`)를 admin E2E에 전달한다. Docker 검증은 PR CI에서만 실행한다. [실행기 규칙](../../scripts/src/web-e2e/README.md)을 따른다.
 
 ## 최종 안전망
 

@@ -10,7 +10,7 @@ export const URLS = {
   oauth: "http://127.0.0.1:28180",
 } as const;
 
-export type App = "web";
+export type App = "web" | "admin";
 export type WebE2eBackend = "fastapi" | "nestjs";
 export const STACKS = {
   web: {
@@ -21,6 +21,24 @@ export const STACKS = {
     runIdVariable: "WEB_E2E_RUN_ID",
     urls: URLS,
   },
+  admin: {
+    composeFiles: {
+      fastapi: "scripts/compose/nextjs-admin-e2e-fastapi.yaml",
+      nestjs: "scripts/compose/nextjs-admin-e2e-nestjs.yaml",
+    } satisfies Record<WebE2eBackend, string>,
+    runIdVariable: "ADMIN_E2E_RUN_ID",
+    urls: {
+      web: "http://localhost:3101",
+      api: "http://127.0.0.1:18101",
+      s3: "http://127.0.0.1:28434",
+      mail: "http://127.0.0.1:28126",
+      oauth: undefined,
+    },
+  },
+} as const;
+export const ADMIN_SEED = {
+  email: "admin-e2e-admin@example.com",
+  password: "admin-e2e-only-admin-password", // betterleaks:allow 전용 스택의 가짜 비밀번호
 } as const;
 
 export function projectName(
@@ -63,13 +81,20 @@ export function createPlan(
       API_BASE_URL: `${urls.api}/api/v1`,
       NEXT_PUBLIC_REALTIME_URL: urls.api,
       E2E_MAILPIT_URL: urls.mail,
-      E2E_OAUTH_URL: urls.oauth,
+      ...(urls.oauth
+        ? { E2E_OAUTH_URL: urls.oauth }
+        : {
+            E2E_SEED_ADMIN_EMAIL: ADMIN_SEED.email,
+            E2E_SEED_ADMIN_PASSWORD: ADMIN_SEED.password,
+          }),
       E2E_RECENT_LOGIN_SECONDS: "10",
     },
-    ports: Object.values(urls).map((value) => {
-      const url = new URL(value);
-      return { host: url.hostname, port: Number(url.port) };
-    }),
+    ports: Object.values(urls)
+      .filter((url) => url !== undefined)
+      .map((value) => {
+        const url = new URL(value);
+        return { host: url.hostname, port: Number(url.port) };
+      }),
     commands: {
       config: [...base, "config", "--quiet"],
       containers: [...base, "ps", "-a", "-q"],
@@ -97,5 +122,10 @@ export type Plan = ReturnType<typeof createPlan>;
 export function appCommand(plan: Plan, pnpm = process.env.npm_execpath): string[] {
   if (!pnpm) throw new Error(`pnpm ${plan.app}-e2e로 실행한다.`);
   const launcher = /\.(?:c?js|mjs)$/i.test(pnpm) ? [process.execPath, pnpm] : [pnpm];
-  return [...launcher, "--dir", resolve(plan.root, "templates/nextjs"), "test:e2e"];
+  return [
+    ...launcher,
+    "--dir",
+    resolve(plan.root, plan.app === "web" ? "templates/nextjs" : "templates/nextjs-admin"),
+    "test:e2e",
+  ];
 }

@@ -4,19 +4,19 @@ import { smoke, waitForServices } from "../../src/web-e2e/smoke.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["web"] as const)("대상별 준비와 smoke는 전용 주소만 읽는다 (%s)", async (app) => {
+it.each(["web", "admin"] as const)("대상별 준비와 smoke는 전용 주소만 읽는다 (%s)", async (app) => {
   const plan = createPlan("offline-smoke", undefined, app);
-  const origin = "http://localhost:3100";
-  const api = "http://127.0.0.1:18100";
-  const mail = "http://127.0.0.1:28125";
-  const s3 = "http://127.0.0.1:28433";
+  const origin = app === "web" ? "http://localhost:3100" : "http://localhost:3101";
+  const api = app === "web" ? "http://127.0.0.1:18100" : "http://127.0.0.1:18101";
+  const mail = app === "web" ? "http://127.0.0.1:28125" : "http://127.0.0.1:28126";
+  const s3 = app === "web" ? "http://127.0.0.1:28433" : "http://127.0.0.1:28434";
   const urls: string[] = [];
   function response(url: string, options: RequestInit): Response {
     urls.push(url);
     if (
       url === `${api}/health/ready` ||
       url === `${mail}/readyz` ||
-      url === "http://127.0.0.1:28180/default/.well-known/openid-configuration"
+      (app === "web" && url === "http://127.0.0.1:28180/default/.well-known/openid-configuration")
     )
       return new Response("ready");
     if (url === `${api}/api/v1/posts`)
@@ -40,4 +40,5 @@ it.each(["web"] as const)("대상별 준비와 smoke는 전용 주소만 읽는�
   await waitForServices(plan);
   expect(await smoke(plan)).toBe(0);
   expect(urls).toContain(`${mail}/api/v1/message/mail-one`);
+  if (app === "admin") expect(urls.some((url) => url.includes("28180"))).toBe(false);
 });
