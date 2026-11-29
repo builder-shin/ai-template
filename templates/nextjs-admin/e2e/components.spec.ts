@@ -13,6 +13,10 @@ async function fieldLabel(source: string) {
 }
 
 // Astryx List 끌기 손잡이의 이름은 "순서 바꾸기" 동사 뒤에 항목 이름이 붙는다(aria-labelledby).
+// 실제 크기(120×80)가 있는 이미지. 앱 자산을 더하지 않는다.
+const image120x80 =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80'><rect width='120' height='80'/></svg>";
+
 const reorderHandle = (scope: Locator, label: string) =>
   scope.getByRole("button", {
     name: `${listReorderKo["@astryx.list.reorderHandleVerb"]} ${label}`,
@@ -53,7 +57,8 @@ test("RichTextField는 운영 빌드에서도 내용을 자기 상자 안에 가
     position: "relative",
   });
 
-  // 밑줄이 칸 밖으로 나가면 뷰포트 귀퉁이가 그 본문의 자손이 된다.
+  // 본문의 SVG 사각형이 칸 밖으로 나가면 뷰포트 귀퉁이가 그 본문의 자손이 된다.
+  // 가두기를 빼면 앱 셸이 자르지 않는 오른쪽 아래 귀퉁이가 사각형에 걸려 실패한다.
   const corners = await section.evaluate((element) => {
     const [right, bottom] = [innerWidth - 1, innerHeight - 1];
     return [
@@ -82,15 +87,22 @@ test("RichTextInput 툴바는 방향키로 초점을 옮기고 이미지 손잡�
   await expect(toolbar.getByRole("button", { name: t("ra.tiptap.color") })).toBeFocused();
 
   const editor = page.getByRole("textbox", { name: await fieldLabel("body") });
+  // data: 주소는 Tiptap Image(allowBase64 false, react-admin과 같다)가 값을 다시 읽을 때 버리므로
+  // 같은 SVG를 이 문서의 blob: 주소로 넣는다.
+  const source = await page.evaluate(
+    (svg) => URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })),
+    image120x80,
+  );
   await editor.getByText("본문").click();
   page.once("dialog", (dialog) => {
     expect(dialog.type()).toBe("prompt");
-    void dialog.accept("/icon.svg");
+    void dialog.accept(source);
   });
   await toolbar.getByRole("button", { name: t("ra.tiptap.image") }).click();
   const image = editor.getByRole("img");
   await expect(image).toBeVisible();
-  const before = (await image.boundingBox())!.width;
+  const width = async () => (await image.boundingBox())!.width;
+  await expect.poll(width).toBe(120);
 
   await image.click();
   // Tiptap 3.35.1 Image resize가 그리는 손잡이(ResizableNodeView의 data-resize-handle).
@@ -101,7 +113,8 @@ test("RichTextInput 툴바는 방향키로 초점을 옮기고 이미지 손잡�
   await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 80, { steps: 10 });
   await page.mouse.up();
 
-  await expect.poll(async () => (await image.boundingBox())!.width).not.toBe(before);
+  // 오른쪽 아래 손잡이를 바깥으로 끌면 커진다(비율 유지).
+  await expect.poll(width).toBeGreaterThan(120);
 });
 
 test("열 선택 Popover에서 끌어 열 순서를 바꾼다", async ({ page }) => {

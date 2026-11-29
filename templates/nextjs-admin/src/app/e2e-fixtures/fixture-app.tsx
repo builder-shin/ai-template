@@ -13,10 +13,9 @@ import {
   Resource,
   RichTextField,
   RichTextInput,
-  Show,
+  ShowBase,
   SimpleForm,
   SimpleFormConfigurable,
-  SimpleShowLayout,
   TextInput,
   TitlePortal,
   TopToolbar,
@@ -35,8 +34,12 @@ const records: RaRecord[] = [
     name: "위젯",
     price: 1000,
     status: "draft",
-    // 밑줄 두께가 화면 전체를 덮는 본문. RichTextField가 자기 상자 안에 가두는지 본다.
-    body: '<p>본문</p><p><span style="text-decoration: underline 100vmax">넘침</span></p>',
+    // 칸 밖으로 넘치는 본문. 밑줄(그리기만)과, 정화를 통과하는 SVG의 누를 수 있는 큰 사각형이
+    // 화면 전체로 넘친다. RichTextField가 둘 다 자기 상자 안에 가두는지 본다.
+    body:
+      '<p>본문</p><p><span style="text-decoration: underline 100vmax">넘침</span></p>' +
+      '<p><svg width="1" height="1" overflow="visible">' +
+      '<rect x="-5000" y="-5000" width="10000" height="10000"/></svg></p>',
   },
 ];
 
@@ -87,12 +90,11 @@ const WidgetEdit = () => (
   </Edit>
 );
 
+// Show의 Card는 자기 밖을 자르므로 Card 없이 그린다. 넘침을 막는 것은 RichTextField뿐이다.
 const WidgetShow = () => (
-  <Show>
-    <SimpleShowLayout>
-      <RichTextField source="body" />
-    </SimpleShowLayout>
-  </Show>
+  <ShowBase>
+    <RichTextField source="body" />
+  </ShowBase>
 );
 
 // Inspector Drawer 안 끌기(M2 preferences.test.tsx와 같은 구성).
