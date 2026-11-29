@@ -129,8 +129,8 @@
 ## 최종 안전망
 
 - lefthook: pre-commit에서 스테이징된 파일을 포맷·린트하고 Betterleaks로 비밀을 스캔한다. pre-push에서 `check`를 돌린다.
-- CI: `check`, `test:e2e`, Docker 이미지 빌드. 생성 프로젝트도 자기 CI에서 같은 검사를 돈다. create-standalone은 fastapi·nextjs의 setup·check를 확인하며 create-combo는 루트 계약을 쓰는 FastAPI+web의 실제 백엔드 E2E와 이미지·컨테이너를 확인한다.
-- 저장소의 Expo 추가 후 필수 CI는 기존 12개와 `expo`, `expo-android`, `expo-ios`, `expo-e2e-fastapi`, `expo-e2e-nestjs`, `create-expo`를 합친 18개다. Expo의 JS 검사, 양 플랫폼 실제 UI·release 컴파일, 두 생성 백엔드의 실제 저장소·메일·OAuth 흐름, 세 생성 조합을 각각 확인한다. 모바일 의존성은 독립 workspace로 설치하며 생성 조합 CI의 기기 없는 집계 E2E는 모바일만 명시적으로 제외하고 별도 Android/iOS 작업을 둔다.
+- CI: `check`, `test:e2e`, Docker 이미지 빌드. 생성 프로젝트도 자기 CI에서 같은 검사를 돈다. create-standalone은 fastapi·nextjs·nextjs-admin의 setup·check를 확인하며 create-combo는 루트 계약 하나를 쓰는 FastAPI+web+admin의 실제 백엔드 E2E와 이미지·컨테이너를 확인한다.
+- 저장소의 Expo 추가 후 필수 CI는 기존 15개와 `expo`, `expo-android`, `expo-ios`, `expo-e2e-fastapi`, `expo-e2e-nestjs`, `create-expo`를 합친 21개다. Expo의 JS 검사, 양 플랫폼 실제 UI·release 컴파일, 두 생성 백엔드의 실제 저장소·메일·OAuth 흐름, 세 생성 조합을 각각 확인한다. 모바일 의존성은 독립 workspace로 설치하며 생성 조합 CI의 기기 없는 집계 E2E는 모바일만 명시적으로 제외하고 별도 Android/iOS 작업을 둔다.
 
 ## 공유 자산
 

@@ -40,7 +40,7 @@ it("조합 workflow의 run 명령은 create-combo가 같은 순서로 검증한�
   const selected = parse(
     selectFrontendSteps(
       readFileSync(resolve(root, "create/assets/combo/.github/workflows/ci.yml"), "utf8"),
-      ["web"],
+      ["web", "admin"],
     ),
   ) as Workflow;
   const combo = commands(selected.jobs.check);
@@ -180,7 +180,7 @@ it.skipIf(!existsSync(bash))("작업 트리가 바뀌면 CI는 해결 방법을 
   expect(clean.stderr).toBe("");
 });
 
-it.skipIf(!existsSync(bash)).each(["web"])(
+it.skipIf(!existsSync(bash)).each(["web", "admin"])(
   "CI는 기존 컨테이너를 발견하면 trap·실행·삭제 전에 거절한다: %s",
   (app) => {
     const step = workflow(".github/workflows/ci.yml").jobs["create-combo"]?.steps.find(
@@ -204,16 +204,36 @@ it.skipIf(!existsSync(bash)).each(["web"])(
   },
 );
 
-it("CI는 web 조합의 실제 검증을 확인하고 admin 단계가 없다", () => {
+it("CI는 모든 앱의 실제 검증과 두 단일 프론트의 생성 전용 검증을 구분한다", () => {
   const steps = workflow(".github/workflows/ci.yml").jobs["create-combo"]?.steps ?? [];
   expect(
     steps.some(
       (step) =>
-        step.run === 'pnpm new "$RUNNER_TEMP/aitpl-combo" --api fastapi --web --name ci-combo',
+        step.run ===
+        'pnpm new "$RUNNER_TEMP/aitpl-combo" --api fastapi --web --admin --name ci-combo',
     ),
   ).toBe(true);
-  expect(
-    steps.some((step) => step.run === "pnpm --filter web exec playwright install-deps chromium"),
-  ).toBe(true);
-  expect(JSON.stringify(steps)).not.toContain("admin");
+  for (const app of ["web", "admin"]) {
+    expect(
+      steps.some(
+        (step) => step.run === `pnpm --filter ${app} exec playwright install-deps chromium`,
+      ),
+    ).toBe(true);
+    const generation = steps.find((step) =>
+      step.run?.startsWith(`pnpm new "$RUNNER_TEMP/aitpl-combo-${app}"`),
+    );
+    expect(generation?.run).toContain(`--api fastapi --${app} --name`);
+    expect(generation?.run).not.toContain(app === "web" ? "--admin" : "--web");
+    const runs = steps
+      .filter((step) => step["working-directory"]?.endsWith(`/aitpl-combo-${app}`))
+      .map((step) => step.run);
+    expect(runs).toEqual([
+      "node --test scripts/*.test.mjs .claude/hooks/*.test.mjs",
+      "pnpm exec turbo run check --dry=json",
+    ]);
+  }
+  const admin = steps.find((step) => step.name === "조합 admin 컨테이너 시작 확인");
+  expect(admin?.run).toContain("--publish 127.0.0.1:3201:3001");
+  expect(admin?.run).toContain("curl --location --silent");
+  expect(admin?.run).toContain("= 200 ];");
 });
