@@ -64,7 +64,7 @@ Playwright CLI는 `pnpm exec playwright-cli`를 쓰며 E2E의 `pnpm exec playwri
 
 [Dockerfile](../Dockerfile)은 Node `24.19.0-bookworm-slim`, pnpm 12.6.0과 UID/GID 10001을 쓴다. 이미지 빌드는 `NEXT_OUTPUT=standalone`, 일반 빌드·E2E는 `next start`다. 실행 설정은 [아키텍처](architecture.md#실행과-이미지)를 따른다.
 
-CI는 `pnpm exec playwright install --with-deps chromium`으로 Chromium과 Linux 시스템 의존성을 설치한다. `pnpm setup`은 로컬 Chromium을 설치한다. 관리 E2E는 실제 목과 Chromium의 인증·글·실시간·사용자·역할·감사 로그·파일·부품 23개다. [E2E 규칙](../e2e/AGENTS.md)을 따른다. Docker 이미지는 CI에서 확인한다.
+CI는 `pnpm exec playwright install --with-deps chromium`으로 Chromium과 Linux 시스템 의존성을 설치한다. `pnpm setup`은 로컬 Chromium을 설치한다. 관리 E2E는 실제 목과 Chromium의 인증·글·실시간·사용자·역할·감사 로그·파일·부품 26개다. [E2E 규칙](../e2e/AGENTS.md)을 따른다. Docker 이미지는 CI에서 확인한다.
 
 ### 알려진 peer 경고
 

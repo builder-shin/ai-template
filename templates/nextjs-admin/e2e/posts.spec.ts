@@ -78,6 +78,21 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
 });
 
+test("필터 메뉴의 쿼리 저장은 저장 대화상자의 이름 칸에 초점을 준다", async ({ request, page }) => {
+  const t = await translator();
+  const { account } = await admin(request);
+  await login(page, account);
+  await expect(page).toHaveURL("/posts");
+  await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(`저장-${randomUUID()}`);
+  await expect(page).toHaveURL(/filter=/);
+  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("ra.saved_queries.new_label"), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: t("ra.saved_queries.new_dialog_title") });
+  await expect(
+    dialog.getByRole("textbox", { name: t("ra.saved_queries.query_name") }),
+  ).toBeFocused();
+});
+
 test("글을 만들면 편집 화면으로 가고 목록에 보인다", async ({ request, page }) => {
   const t = await translator();
   const { account } = await admin(request);
