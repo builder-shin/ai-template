@@ -78,6 +78,14 @@ describe("디자인 안티목표", () => {
     expect(await lint("src/admin/x.tsx", code)).toHaveLength(1);
   });
 
+  it("E2E 고정 화면에도 같은 규칙을 쓴다", async () => {
+    for (const path of [
+      "src/app/e2e-fixtures/fixture-app.tsx",
+      "src/app/e2e-fixtures/[[...rest]]/page.fixture.tsx",
+    ])
+      expect(await lint(path, "export const a = <div />;"), path).toEqual(["no-restricted-syntax"]);
+  });
+
   const htmlBypasses = [
     "export const a = <p dangerouslySetInnerHTML={{ __html: h }} />;",
     'export const a = <section className="ra-rich-text" dangerouslySetInnerHTML={{ __html: h }} />;',

@@ -35,6 +35,7 @@ export default defineConfig({
       FORCE_COLOR: "1",
       ...targetEnv,
       NODE_ENV: "production",
+      E2E_FIXTURES: "1",
       NEXT_TELEMETRY_DISABLED: "1",
       SESSION_SECRET: randomBytes(32).toString("base64url"),
       TIME_ZONE: "Asia/Seoul",

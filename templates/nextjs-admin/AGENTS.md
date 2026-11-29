@@ -4,21 +4,21 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 
 ## 명령
 
-| 명령                             | 하는 일                                                                                   |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm setup`                     | 고정 설치·환경 키 보충·독립 git hook·Chromium 준비                                        |
-| `pnpm dev`                       | 단독 admin(3001)·목(4011), 백엔드 모드는 admin만 실행                                     |
-| `pnpm check`                     | 포맷·린트·타입·단위·통합·생성물·i18n·계약·Astryx 진단·하네스                              |
-| `pnpm check --fast -- <파일...>` | Stop hook의 빠른 검사                                                                     |
-| `pnpm fix`                       | 포맷·자동 수정 가능한 린트                                                                |
-| `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                                             |
-| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글·실시간·사용자·역할·감사 로그·파일 Chromium E2E 19개 |
-| `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                                                     |
-| `pnpm gen:resource <이름>`       | 계약에서 리소스 선언을 만들고 골든 posts 화면·등록·문구를 복사한다                        |
-| `pnpm skills:sync`               | 공식 skill 사본 복원                                                                      |
-| `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                                              |
-| `pnpm build`, `pnpm start`       | 운영 빌드·서버(3001)                                                                      |
-| `pnpm exec astryx <명령>`        | Astryx 컴포넌트·hook·문서·테마 조회. 컴포넌트를 쓰기 전에 확인한다                        |
+| 명령                             | 하는 일                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm setup`                     | 고정 설치·환경 키 보충·독립 git hook·Chromium 준비                                             |
+| `pnpm dev`                       | 단독 admin(3001)·목(4011), 백엔드 모드는 admin만 실행                                          |
+| `pnpm check`                     | 포맷·린트·타입·단위·통합·생성물·i18n·계약·Astryx 진단·하네스                                   |
+| `pnpm check --fast -- <파일...>` | Stop hook의 빠른 검사                                                                          |
+| `pnpm fix`                       | 포맷·자동 수정 가능한 린트                                                                     |
+| `pnpm test`                      | Vitest 단위·실제 목 통합 검사                                                                  |
+| `pnpm test:e2e`                  | 목(4111)과 운영 admin(3101)의 인증·글·실시간·사용자·역할·감사 로그·파일·부품 Chromium E2E 23개 |
+| `pnpm gen`                       | TypeSpec·목·API·에러·실시간 타입 생성                                                          |
+| `pnpm gen:resource <이름>`       | 계약에서 리소스 선언을 만들고 골든 posts 화면·등록·문구를 복사한다                             |
+| `pnpm skills:sync`               | 공식 skill 사본 복원                                                                           |
+| `pnpm tool <이름>`               | 버전을 고정한 외부 도구 실행                                                                   |
+| `pnpm build`, `pnpm start`       | 운영 빌드·서버(3001)                                                                           |
+| `pnpm exec astryx <명령>`        | Astryx 컴포넌트·hook·문서·테마 조회. 컴포넌트를 쓰기 전에 확인한다                             |
 
 `test:e2e`의 기본 대상은 목이다. [E2E 규칙](e2e/AGENTS.md)을 따른다.
 

@@ -62,7 +62,12 @@ const sectionSyntax = [
 
 /** 화면 코드의 디자인 안티목표를 막는다(§9.4, D11). @returns {import("eslint").Linter.Config[]} */
 export function designConfig() {
-  const files = ["src/admin/**/*.{ts,tsx}", "src/resources/**/*.{ts,tsx}"];
+  // E2E 고정 화면(Task 6)도 화면 규칙을 지킨다.
+  const files = [
+    "src/admin/**/*.{ts,tsx}",
+    "src/resources/**/*.{ts,tsx}",
+    "src/app/e2e-fixtures/**/*.{ts,tsx}",
+  ];
   const ignores = ["**/*.test.{ts,tsx}"];
   return [
     {

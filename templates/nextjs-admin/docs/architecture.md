@@ -425,7 +425,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테스트
 
 - Vitest global setup이 실제 목을 띄우고 `mockBaseUrl`을 준다. 화면층 테스트는 jsdom에서 실제 provider로 그린다.
-- E2E 19개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개·역할 2개·감사 로그 1개·파일 1개를 확인한다. [E2E 규칙](../e2e/AGENTS.md)을 따른다.
+- E2E 23개는 목(4111)과 운영 admin(3101)에서 인증 5개·글 6개·실시간 1개·사용자 3개·역할 2개·감사 로그 1개·파일 1개·부품 4개를 확인한다. 부품 E2E는 `E2E_FIXTURES=1` 빌드에만 있는 `/e2e-fixtures` 고정 화면(`src/app/e2e-fixtures`, 인증 없는 메모리 데이터)을 쓴다. 운영 빌드에는 그 경로가 없다(`next.config.ts`의 `pageExtensions`). [E2E 규칙](../e2e/AGENTS.md)을 따른다.
 
 ## 실행과 이미지
 
