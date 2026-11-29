@@ -70,7 +70,7 @@ BuildKit이 필요하며 프로젝트 루트를 빌드 문맥으로 쓴다. 있�
 
 호출 환경에 `API_BASE_URL`(컨테이너에서 닿는 api의 `/api/v1`), `APP_URL`(브라우저 앱 Origin), `NEXT_PUBLIC_REALTIME_URL`(브라우저에서 닿는 api Origin), `TIME_ZONE`(예: `Asia/Seoul`), `SESSION_SECRET`(32바이트 이상의 난수 비밀)을 설정한다. 비밀은 이미지에 넣지 않는다.
 
-## 하네스
+{{FRONTEND_HEALTHCHECK}}## 하네스
 
 - Claude Code를 루트에서 열면 api와 있는 프론트의 권한과 hook을 합친 루트 설정을 쓴다. 앱 폴더에서 열면 그 앱의 설정을 쓴다.
 - skill은 각 앱의 `.claude/skills/`에 둔다. 루트 세션도 앱 파일을 처음 읽거나 고칠 때 그 아래 skill을 불러온다.

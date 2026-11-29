@@ -54,6 +54,9 @@ function repository(backend = "fastapi") {
     `templates/${backend}/.env.example`,
     "OAUTH_REDIRECT_URIS=http://localhost:3000/oauth/callback\nREALTIME_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001\n",
   );
+  cpSync(join(root, "templates/nextjs"), join(root, "templates/nextjs-admin"), { recursive: true });
+  for (const file of ["untracked.txt", "contract/untracked.txt"])
+    rmSync(join(root, "templates/nextjs-admin", file), { force: true });
   git(root, "add", "templates");
   git(
     root,
@@ -63,12 +66,21 @@ function repository(backend = "fastapi") {
     "templates/nextjs/contract/untracked.txt",
   );
   git(root, "update-index", "--chmod=+x", "templates/expo/contract/mock/bin/start.sh");
+  git(
+    root,
+    "update-index",
+    "--chmod=+x",
+    "templates/nextjs-admin/contract/mock/bin/start.sh",
+    "templates/nextjs-admin/bin/start.sh",
+  );
   git(root, "commit", "-m", "chore: mobile fixture");
   return root;
 }
 it.each(
   ["fastapi", "nestjs"].flatMap((backend) =>
-    [["mobile"], ["web", "mobile"]].map((apps) => ({ backend, apps })),
+    [["mobile"], ["web", "mobile"], ["admin", "mobile"], ["web", "admin", "mobile"]].map(
+      (apps) => ({ backend, apps }),
+    ),
   ),
 )("keeps mobile's independent importer and root contract: $backend $apps", ({ backend, apps }) => {
   const root = repository(backend),
@@ -154,7 +166,7 @@ it.each(
 });
 it.each([
   { backend: "fastapi", apps: ["mobile"] },
-  { backend: "nestjs", apps: ["web", "mobile"] },
+  { backend: "nestjs", apps: ["web", "admin", "mobile"] },
 ])(
   "formats every adapted mobile runner with the actual pinned formatter: $backend",
   async ({ backend, apps }) => {
@@ -270,4 +282,51 @@ it("retains each installation boundary's optional peer context when only the roo
   expect(inner.snapshots["socket.io@4.8.4(supports-color@10.2.2)"]).toEqual({
     optionalDependencies: { "supports-color": "10.2.2" },
   });
+});
+it.each([
+  { label: "admin에만 있는 키는 합친다", mobileValue: undefined },
+  { label: "같은 키의 값이 다르면 거절한다", mobileValue: true },
+])("admin+mobile의 allowBuilds 검증: $label", ({ mobileValue }) => {
+  const root = repository();
+  const adminBuilds = { lefthook: false, "@astryxdesign/core": false };
+  write(
+    root,
+    "templates/nextjs-admin/pnpm-workspace.yaml",
+    `packages: [contract/*]\nminimumReleaseAge: 1440\nallowBuilds: ${JSON.stringify(adminBuilds)}\noverrides: {typescript: 6.0.3}\n`,
+  );
+  if (mobileValue !== undefined)
+    write(
+      root,
+      "templates/expo/pnpm-workspace.yaml",
+      `packages: [contract/*]\nminimumReleaseAge: 1440\nallowBuilds: {lefthook: false, "@astryxdesign/core": ${String(mobileValue)}}\noverrides: {typescript: 6.0.3}\n`,
+    );
+  git(root, "add", "templates");
+  git(root, "commit", "-m", "chore: admin mobile allowBuilds fixture");
+  const parent = temporaryFolder();
+  const target = join(parent, "aitpl-admin-mobile");
+  const calls: string[][] = [];
+  const run = () =>
+    createProject(
+      {
+        target,
+        name: "aitpl-admin-mobile",
+        template: "combo",
+        frontends: ["admin", "mobile"],
+        git: false,
+      },
+      root,
+      { pnpm: (_cwd, args) => void calls.push(args) },
+    );
+  if (mobileValue !== undefined) {
+    expect(run).toThrow(/allowBuilds\.@astryxdesign\/core.*—.*맞추고 커밋/);
+    expect(calls).toEqual([["--version"]]);
+    expect(readdirSync(parent)).toEqual([]);
+    return;
+  }
+  run();
+  const workspace = (file: string) =>
+    parse(readFileSync(join(target, file), "utf8")) as WorkspaceDocument;
+  // 루트는 admin의 정책을 쓰고 mobile의 독립 workspace에는 admin 키가 들어가지 않는다.
+  expect(workspace("pnpm-workspace.yaml").allowBuilds).toEqual(adminBuilds);
+  expect(workspace("apps/mobile/pnpm-workspace.yaml").allowBuilds).toEqual({ lefthook: false });
 });

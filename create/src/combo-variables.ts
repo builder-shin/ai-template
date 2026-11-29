@@ -22,6 +22,7 @@ export function comboVariables(
   };
   const typescript = required(pkg.devDependencies?.typescript, "devDependencies.typescript");
   const hasWeb = frontends.some(({ name: app }) => app === "web");
+  const hasAdmin = frontends.some(({ name: app }) => app === "admin");
   const variables: Record<string, string> = {
     NAME: name,
     NODE: required(pkg.engines?.node, "engines.node"),
@@ -43,14 +44,20 @@ export function comboVariables(
     FRONTEND_PATHS: frontends.map(({ name: app }) => `\`apps/${app}/\``).join(", "),
     FRONTEND_URLS: frontends
       .map(
-        ({ name: app }) => `${app} http://localhost:${app === "mobile" ? "8081 (Metro)" : "3000"}`,
+        ({ name: app }) =>
+          `${app} http://localhost:${app === "mobile" ? "8081 (Metro)" : app === "admin" ? "3001" : "3000"}`,
       )
       .join(", "),
     FRONTEND_E2E_PORTS: frontends
-      .map(({ name: app }) => `${app} ${app === "mobile" ? "8082 (Metro)" : "3100"}`)
+      .map(
+        ({ name: app }) =>
+          `${app} ${app === "mobile" ? "8082 (Metro)" : app === "admin" ? "3101" : "3100"}`,
+      )
       .join(", "),
     FRONTEND_APP_ORIGINS: frontends
-      .map(({ name: app }) => `${app} 예: \`http://127.0.0.1:3200\``)
+      .map(
+        ({ name: app }) => `${app} 예: \`http://127.0.0.1:${app === "admin" ? "3201" : "3200"}\``,
+      )
       .join(", "),
     FRONTEND_CHECK_NOTES: hasWeb
       ? " web check는 gen-feature 테스트의 설치 때문에 패키지 레지스트리 접속이 필요하다."
@@ -67,19 +74,24 @@ export function comboVariables(
               : "두 프론트는 같은 루트 계약 생성물을 같은 바이트로 만든다.",
           ]
         : []),
+      ...(hasAdmin ? ["admin은 E2E_SEED_ADMIN_EMAIL·E2E_SEED_ADMIN_PASSWORD를 요구한다."] : []),
       ...(hasWeb ? ["web은 E2E_OAUTH_URL을 요구한다."] : []),
     ].join(" "),
+    // 다음 제목·문단 앞에 끼우는 문단이므로 admin이 없으면 빈 줄도 남기지 않는다.
+    FRONTEND_HEALTHCHECK: hasAdmin
+      ? "admin은 로그인 화면으로 이동한다. healthcheck는 이동을 따라가며 200 또는 303을 받아들인다.\n\n"
+      : "",
     FRONTEND_PORT_ROWS: frontends
       .map(
         ({ name: app }) =>
-          `| ${app} dev·목, E2E·목 | ${app === "mobile" ? "8081·4012, 8082·4112" : "3000·4010, 3100·4110"} |`,
+          `| ${app} dev·목, E2E·목 | ${app === "mobile" ? "8081·4012, 8082·4112" : app === "admin" ? "3001·4011, 3101·4111" : "3000·4010, 3100·4110"} |`,
       )
       .join("\n"),
     FRONTEND_IMAGES: frontends
       .filter(({ name: app }) => app !== "mobile")
       .map(({ name: app }) => {
-        const port = "3000";
-        const host = "3200";
+        const port = app === "admin" ? "3001" : "3000";
+        const host = app === "admin" ? "3201" : "3200";
         return `\`\`\`sh\nDOCKER_BUILDKIT=1 docker build -f apps/${app}/Dockerfile . --tag ${name}-${app}\ndocker run --rm --publish 127.0.0.1:${host}:${port} \\\n  --env API_BASE_URL --env APP_URL --env NEXT_PUBLIC_REALTIME_URL \\\n  --env TIME_ZONE --env SESSION_SECRET ${name}-${app}\n\`\`\``;
       })
       .join("\n\n"),

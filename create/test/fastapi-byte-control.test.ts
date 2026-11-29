@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chmodSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { chmodSync, cpSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { createProject } from "../src/create.ts";
@@ -61,10 +61,22 @@ it("파일 시스템의 실행 비트가 없어도 Git 인덱스의 실행 권�
   expect(files.find((file) => file.path === "plain.txt")).toMatchObject({ mode: "100644" });
 });
 
-it("FastAPI 조합의 파일·바이트·Git 실행 권한을 골든으로 보존한다", async () => {
+it("FastAPI 세 조합의 파일·바이트·Git 실행 권한을 골든으로 보존한다", async () => {
   const source = comboFixture();
+  cpSync(join(source, "templates/nextjs"), join(source, "templates/nextjs-admin"), {
+    recursive: true,
+  });
+  for (const file of ["untracked.txt", "contract/untracked.txt"])
+    rmSync(join(source, "templates/nextjs-admin", file));
+  git(source, "add", "templates/nextjs-admin");
+  for (const entry of git(source, "ls-files", "--stage", "-z", "templates/nextjs").split("\0")) {
+    if (!entry.startsWith("100755 ")) continue;
+    const path = entry.slice(entry.indexOf("\t") + 1);
+    git(source, "update-index", "--chmod=+x", path.replace("nextjs/", "nextjs-admin/"));
+  }
+  git(source, "commit", "-m", "test: 조합 골든 입력을 고정한다");
   const outputs: Record<string, unknown> = {};
-  for (const frontends of [["web"]] as const) {
+  for (const frontends of [["web"], ["admin"], ["web", "admin"]] as const) {
     const target = join(temporaryFolder(), "aitpl-byte-control");
     createProject(
       { target, name: "byte-control", template: "combo", frontends, git: true },

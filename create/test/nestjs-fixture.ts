@@ -27,7 +27,14 @@ export const apiLock =
 
 export function nestjsFixture() {
   const root = comboFixture();
-  for (const template of ["nextjs"]) {
+  for (const template of ["nextjs", "nextjs-admin"]) {
+    if (template === "nextjs-admin") {
+      cpSync(join(root, "templates/nextjs"), join(root, "templates", template), {
+        recursive: true,
+      });
+      for (const file of ["untracked.txt", "contract/untracked.txt"])
+        rmSync(join(root, "templates", template, file));
+    }
     write(
       root,
       `templates/${template}/pnpm-workspace.yaml`,
@@ -77,6 +84,14 @@ export function nestjsFixture() {
     "templates/nestjs",
     "templates/nextjs/pnpm-lock.yaml",
     "templates/nextjs/pnpm-workspace.yaml",
+    "templates/nextjs-admin",
+  );
+  git(
+    root,
+    "update-index",
+    "--chmod=+x",
+    "templates/nextjs-admin/bin/start.sh",
+    "templates/nextjs-admin/contract/mock/bin/start.sh",
   );
   git(root, "commit", "-m", "test: NestJS 생성 입력을 고정한다");
   return root;
