@@ -5,6 +5,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { nativeLinkFromMail, readMockMailLink } from "../mail-link.ts";
 import { storageActions } from "./storage-actions.mjs";
 import { completeProviderRequest } from "./provider.mjs";
+import { createQueryClient } from "../../src/lib/query/client.ts";
+
+const accountStaleTime = createQueryClient().getDefaultOptions().queries.staleTime;
 
 export const fixtureImage = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
@@ -239,6 +242,9 @@ export async function startFixture({
       return { ok: true };
     },
     "arm-refresh": async () => {
+      // A profile cached within staleTime mounts without a GET, leaving the armed 401 unused.
+      for (let wait; (wait = proxy.accountReadAt() + accountStaleTime + 1000 - Date.now()) > 0;)
+        await sleep(wait, undefined, { signal });
       proxy.armRefresh();
       return { ok: true };
     },
