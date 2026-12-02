@@ -1,7 +1,13 @@
 {
   "app": {
     "title": "관리",
-    "subtitle": "관리자 콘솔"
+    "subtitle": "관리자 콘솔",
+    "command": {
+      "search": "검색",
+      "groups": {
+        "general": "일반"
+      }
+    }
   },
   "auth": {
     "noAdminAccess": "관리 권한이 없는 계정입니다.",

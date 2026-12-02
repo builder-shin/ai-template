@@ -29,7 +29,7 @@ export { Logout, type LogoutProps } from "./layout/Logout";
 export { Menu, type MenuProps } from "./layout/Menu";
 export { NotFound, type NotFoundProps } from "./layout/NotFound";
 export { Notification, type NotificationProps } from "./layout/Notification";
-export { Sidebar, SidebarUserCard, type SidebarProps } from "./layout/Sidebar";
+export * from "./layout/Sidebar";
 export { Title, type TitleProps } from "./layout/Title";
 export { TitlePortal, type TitlePortalProps } from "./layout/TitlePortal";
 export { ToggleThemeButton, type ToggleThemeButtonProps } from "./layout/ToggleThemeButton";

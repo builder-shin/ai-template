@@ -7,6 +7,8 @@ import { useSidebarState } from "./useSidebarState";
 
 // react-admin에 없는 이름이다. 진입점은 Sidebar와 함께 낸다.
 export { SidebarUserCard } from "./SidebarUserCard";
+export { CommandMenu, type CommandMenuProps } from "./CommandMenu";
+export { useCommandItems, type CommandItem } from "./useCommandItems";
 
 export interface SidebarProps {
   children?: ReactNode;

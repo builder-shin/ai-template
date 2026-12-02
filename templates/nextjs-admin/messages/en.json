@@ -1,7 +1,13 @@
 {
   "app": {
     "title": "Admin",
-    "subtitle": "Admin console"
+    "subtitle": "Admin console",
+    "command": {
+      "search": "Search",
+      "groups": {
+        "general": "General"
+      }
+    }
   },
   "auth": {
     "noAdminAccess": "This account does not have admin access.",
