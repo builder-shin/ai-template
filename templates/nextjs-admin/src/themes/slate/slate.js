@@ -485,6 +485,10 @@ export const slateTheme = {
         "--astryx-card-padding-block-end": "24px",
         "--astryx-card-padding-inline-start": "24px",
         "--astryx-card-padding-inline-end": "24px"
+      },
+      "variant:transparent": {
+        "borderRadius": "8px",
+        "border": "1px solid var(--color-border)"
       }
     },
     "section": {
@@ -519,6 +523,11 @@ export const slateTheme = {
         "@dark": {
           "--color-background-error-inverted": "#e7000b"
         }
+      }
+    },
+    "side-nav-heading": {
+      "base": {
+        "--text-large-size": "0.875rem"
       }
     }
   },

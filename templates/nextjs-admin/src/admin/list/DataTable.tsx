@@ -128,8 +128,8 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
         value={rowClassName as (record: RaRecord, index: number) => string | undefined}
       >
         <VStack className={className} gap={2}>
-          {/* 표 상자의 테두리·모서리는 slate 테마의 card 부품이 맡는다. */}
-          <Card padding={0} className="RaDataTableBox">
+          {/* 표 상자의 테두리·모서리(8px)는 slate 테마의 card variant:transparent가 맡는다. 다른 카드는 14px다. */}
+          <Card variant="transparent" padding={0} className="RaDataTableBox">
             <Table density={density} hasHover={hover}>
               <DataTableRenderContext.Provider value="header">
                 <Head>{columns}</Head>

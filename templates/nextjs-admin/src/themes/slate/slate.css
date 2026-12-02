@@ -606,6 +606,20 @@
     --_card-radius-end-end: initial;
   }
 
+  .astryx-card[data-variant="transparent"] {
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    --_card-radius: 8px;
+    --_card-radius-top-left: 8px;
+    --_card-radius-top-right: 8px;
+    --_card-radius-bottom-right: 8px;
+    --_card-radius-bottom-left: 8px;
+    --_card-radius-start-start: initial;
+    --_card-radius-start-end: initial;
+    --_card-radius-end-start: initial;
+    --_card-radius-end-end: initial;
+  }
+
   .astryx-section {
     --astryx-section-padding: var(--spacing-3);
   }
@@ -714,6 +728,10 @@
     --color-text-primary: #ffffff;
     color: #ffffff;
   }
+  }
+
+  .astryx-side-nav-heading {
+    --text-large-size: 0.875rem;
   }
 
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }

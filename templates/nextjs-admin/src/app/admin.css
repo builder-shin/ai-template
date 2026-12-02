@@ -94,6 +94,17 @@ body {
   border: var(--border-width) dashed var(--color-border-emphasized);
 }
 
+/*
+ * 카드 안 카드(SimpleFormIterator 항목): slate의 variant:default 여백 규칙이 테마의 중첩 초기화(:where)보다
+ * 구체적이라 안쪽 카드도 바깥 카드와 같은 넓은 여백을 받는다. 안쪽 카드는 기본 카드 여백(--astryx-card-padding)으로 되돌린다.
+ */
+.astryx-card[data-variant="default"] .astryx-card[data-variant="default"] {
+  --astryx-card-padding-block-start: initial;
+  --astryx-card-padding-block-end: initial;
+  --astryx-card-padding-inline-start: initial;
+  --astryx-card-padding-inline-end: initial;
+}
+
 /* DataTable 상자: 표 머리·행 배경이 둥근 모서리 밖으로 삐져나오지 않게 자른다(clip은 스크롤 컨테이너를 만들지 않는다). */
 .RaDataTableBox {
   overflow: clip;

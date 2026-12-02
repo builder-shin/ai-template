@@ -37,7 +37,7 @@ export const DataTableLoading = memo(function DataTableLoading({
   // 펼침·선택 칸은 비워 둔다. 쓸 수 없는 체크박스를 그리지 않는다.
   const extra = (expand ? 1 : 0) + (hasBulkActions ? 1 : 0);
   return (
-    <Card padding={0} className="RaDataTableBox">
+    <Card variant="transparent" padding={0} className="RaDataTableBox">
       <Table
         {...(className ? { className } : {})}
         density={size === "medium" ? "balanced" : "compact"}

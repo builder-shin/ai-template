@@ -95,7 +95,8 @@ it("bulk bar is a floating pill after the table box and renders only while rows 
 
   const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
   const box = document.querySelector<HTMLElement>(".RaDataTableBox")!;
-  expect(box).toBeTruthy();
+  // 표 상자는 카드(14px)보다 작은 모서리를 slate의 card variant:transparent에서 받는다.
+  expect(box.dataset.variant).toBe("transparent");
   expect(document.querySelector(".RaBulkActionsToolbar")).toBeNull();
   await user.click(first!);
   const bar = await waitFor(() => {
