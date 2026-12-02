@@ -67,7 +67,9 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 ## 테마
 
 - Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS를 쓴다. `src/app/globals.css`가 `reset.css`·`astryx.css`를, `src/astryx-themes.ts`가 테마 CSS·글꼴 CSS를 불러온다.
-- 테마를 바꾸려면 `pnpm exec astryx theme add <name>`을 실행한다. `src/astryx-themes.ts`가 바뀌고 `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`(필수)에 넘긴다. 테스트는 `scripts/test/admin-render.tsx`의 `testTheme`을 넘긴다.
+- 앱 테마는 shadcn-admin 모양에 맞춘 로컬 테마 `slate` 하나이며 기본 테마다. neutral을 바탕으로 슬레이트 회색, 다크 남색 배경, 모서리 8px, Inter 글꼴을 쓴다. neutral은 앱 테마 목록에서 뺐다(테마 CSS·글꼴을 두 벌 싣지 않는다). `admin-app.tsx`가 `themes[defaultThemeSlug]`를 `<Admin theme>`(필수)에 넘긴다. 테스트는 `scripts/test/admin-render.tsx`의 `testTheme`(neutral)을 넘긴다.
+- 테마 원본은 `themes/slate/`다. 설정 `slate.settings.json`은 편집기가 소유하므로 `pnpm exec astryx experimental theme editor set slate <무엇> <값>`(모르면 `editor how "<원하는 것>"`)으로만 바꾼다. 한 종류의 부품(사이드바, 선택 항목, 표)은 `set … --on <부품>`으로 바꾼다. 바꿀 때마다 편집기가 `src/themes/slate/`(앱 사본, 직접 고치지 않음)를 다시 쓰고, `editor show slate --png`로 라이트·다크 그림을 열어 확인한다. 미리보기 그림·페이지(`themes/*/*.png`·`*.html`)는 커밋하지 않는다.
+- 새 테마를 더하려면 `editor new <이름> --like neutral`로 만들고 `pnpm exec astryx theme add <이름>`, 기본으로 쓰려면 `theme use <이름>`을 실행한다. `src/astryx-themes.ts`는 이 명령들이 만든다.
 - 모드는 ra-core store `theme`(`light`|`dark`)이며 값이 없으면 시스템 설정을 따른다.
 
 ## 1:1 목록

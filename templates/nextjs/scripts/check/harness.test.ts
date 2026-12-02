@@ -193,6 +193,8 @@ describe("하네스", () => {
     expect(inspect({ ...base, "src/a.test.ts": "\n".repeat(601) }).join()).toMatch(/600/);
     expect(inspect({ ...base, "src/a.ts": "\n".repeat(400) })).toEqual([]);
     expect(inspect({ ...base, "src/a.test.ts": "\n".repeat(600) })).toEqual([]);
+    expect(inspect({ ...base, "themes/a/a.js": "\n".repeat(401) })).toEqual([]);
+    expect(inspect({ ...base, "src/themes/a/a.js": "\n".repeat(401) })).toEqual([]);
   });
   it.each([
     "// eslint-disable-next-line no-console",

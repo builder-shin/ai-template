@@ -151,6 +151,8 @@ export function checkHarness(
       }
       continue;
     }
+    // Astryx 테마 편집기가 만드는 원본·앱 사본은 크기와 억제를 검사하지 않는다.
+    if (/^(?:src\/)?themes\//.test(path)) continue;
     if (!/\.(?:[cm]?[jt]sx?)$/.test(path) || path === "next-env.d.ts") continue;
     const limit = /(?:\.test\.[^/]+$|^e2e\/|\/fixtures\/)/.test(path) ? 600 : 400;
     if (lineCount(content) > limit)

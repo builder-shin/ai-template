@@ -16,3 +16,5 @@ docs/conventions/
 .claude/skills/playwright-cli/
 # Astryx CLI가 생성한다.
 src/astryx-themes.ts
+themes/
+src/themes/
