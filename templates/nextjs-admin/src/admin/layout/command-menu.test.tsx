@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createI18nProvider, testTheme } from "../../../scripts/test/admin-render";
 import {
@@ -51,7 +51,7 @@ const open = () => screen.findByRole("dialog");
 
 it("opens with Ctrl+K and Meta+K", async () => {
   const { user } = setup();
-  await screen.findByRole("button", { name: /검색/ });
+  await screen.findByRole("button", { name: "검색" });
   await user.keyboard("{Control>}k{/Control}");
   expect(await open()).toBeTruthy();
   await user.keyboard("{Escape}");
@@ -60,15 +60,30 @@ it("opens with Ctrl+K and Meta+K", async () => {
   expect(await open()).toBeTruthy();
 });
 
+it("opens with the physical K key while Korean input reports another key", async () => {
+  setup();
+  const button = await screen.findByRole("button", { name: "검색" });
+  expect(button.getAttribute("aria-keyshortcuts")).toBe("Meta+K Control+K");
+  fireEvent.keyDown(document.body, { code: "KeyK", key: "ㅏ", ctrlKey: true });
+  expect(await open()).toBeTruthy();
+});
+
+it("ignores Ctrl+Shift+K", async () => {
+  setup();
+  await screen.findByRole("button", { name: "검색" });
+  fireEvent.keyDown(document.body, { code: "KeyK", key: "K", ctrlKey: true, shiftKey: true });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 it("opens from the top bar search button", async () => {
   const { user } = setup();
-  await user.click(await screen.findByRole("button", { name: /검색/ }));
+  await user.click(await screen.findByRole("button", { name: "검색" }));
   expect(await open()).toBeTruthy();
 });
 
 it("opens while a text input has focus and restores focus on Escape", async () => {
   const { user } = setup();
-  const button = await screen.findByRole("button", { name: /검색/ });
+  const button = await screen.findByRole("button", { name: "검색" });
   await user.click(button);
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -85,7 +100,7 @@ it("opens while a text input has focus and restores focus on Escape", async () =
 
 it("lists only resources the user can list", async () => {
   const { user } = setup(({ resource, action }) => !(resource === "users" && action === "list"));
-  await user.click(await screen.findByRole("button", { name: /검색/ }));
+  await user.click(await screen.findByRole("button", { name: "검색" }));
   const dialog = await open();
   expect(await screen.findByRole("option", { name: "글" })).toBeTruthy();
   expect(dialog.textContent).not.toContain("사용자");
@@ -94,20 +109,20 @@ it("lists only resources the user can list", async () => {
 
 it("create items only when canAccess(create) and the resource has create", async () => {
   const { user } = setup(({ action }) => action !== "create");
-  await user.click(await screen.findByRole("button", { name: /검색/ }));
+  await user.click(await screen.findByRole("button", { name: "검색" }));
   const dialog = await open();
   await screen.findByRole("option", { name: "글" });
   expect(dialog.textContent).not.toContain("만들기");
   cleanup();
   setup();
-  await userEvent.click(await screen.findByRole("button", { name: /검색/ }));
+  await userEvent.click(await screen.findByRole("button", { name: "검색" }));
   expect(await screen.findByRole("option", { name: /글 만들기/ })).toBeTruthy();
   expect(screen.queryByRole("option", { name: /사용자 만들기/ })).toBeNull();
 });
 
 it("selecting a resource navigates to its list", async () => {
   const { user } = setup();
-  await user.click(await screen.findByRole("button", { name: /검색/ }));
+  await user.click(await screen.findByRole("button", { name: "검색" }));
   expect((await open()).textContent).toContain("관리");
   await user.click(await screen.findByRole("option", { name: "사용자" }));
   expect(await screen.findByText("사용자 목록")).toBeTruthy();
@@ -115,7 +130,7 @@ it("selecting a resource navigates to its list", async () => {
 
 it("selecting logout calls the auth provider logout", async () => {
   const { authProvider, user } = setup();
-  await user.click(await screen.findByRole("button", { name: /검색/ }));
+  await user.click(await screen.findByRole("button", { name: "검색" }));
   await user.click(await screen.findByRole("option", { name: /로그아웃/ }));
   await waitFor(() => expect(authProvider.logout).toHaveBeenCalled());
 });

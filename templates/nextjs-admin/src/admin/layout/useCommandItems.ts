@@ -95,6 +95,19 @@ export function useCommandItems(): CommandItem[] {
       run: () => logout(),
     });
     return items;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 사유: 매 렌더 새로 만들어지는 hook 함수는 의존성에서 뺀다
-  }, [resources, lists.canAccess, creates.canAccess, locales, locale, dark, translate]);
+  }, [
+    resources,
+    lists.canAccess,
+    creates.canAccess,
+    locales,
+    locale,
+    dark,
+    translate,
+    redirect,
+    createPath,
+    logout,
+    setTheme,
+    setLocale,
+    getResourceLabel,
+  ]);
 }
