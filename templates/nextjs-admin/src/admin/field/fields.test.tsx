@@ -11,6 +11,7 @@ import {
   ResourceDefinitionContextProvider,
   SelectField,
   StatusField,
+  type StatusChoice,
   testDataProvider,
   TextField,
   type I18nProvider,
@@ -82,7 +83,7 @@ it("SelectField는 선택지 이름을 번역해 보인다", () => {
 });
 
 it("StatusField는 선택지 이름을 번역해 선택지 color의 Token으로 보이고, color가 없으면 기본색이다", () => {
-  const choices = [
+  const choices: StatusChoice[] = [
     { id: "draft", name: "resources.posts.status.draft", color: "green" },
     { id: "other", name: "기타" },
   ];

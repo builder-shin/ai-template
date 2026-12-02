@@ -9,6 +9,7 @@ import {
   SearchInput,
   SelectInput,
   StatusField,
+  WithRecord,
 } from "@/admin";
 import { statusChoices } from "./choices";
 
@@ -35,7 +36,16 @@ export function UserList() {
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
         <DataTable.Col>
-          <RowActions />
+          {/* 탈퇴한 사용자는 서버가 삭제를 거절하므로(409) 삭제를 뺀다. */}
+          <WithRecord
+            render={(record) => (
+              <RowActions
+                actions={
+                  record.status === "deleted" ? ["show", "edit"] : ["show", "edit", "delete"]
+                }
+              />
+            )}
+          />
         </DataTable.Col>
       </DataTable>
     </List>
