@@ -12,7 +12,7 @@
       }
     },
     "row": {
-      "actions": "행 동작"
+      "actions": "행 동작: %{name}"
     },
     "navigation": {
       "page_of": "%{page} / %{pages} 페이지",

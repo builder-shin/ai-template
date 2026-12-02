@@ -176,6 +176,7 @@ it("reopening a chip shows the current value; clearing removes it from filterVal
   expect(await screen.findByText("첫 글")).toBeTruthy();
   expect(screen.getByRole("button", { name: "상태" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "상태 필터 제거" })).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "상태" }));
 });
 
 it("saved queries remain reachable", async () => {

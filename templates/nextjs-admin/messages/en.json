@@ -12,7 +12,7 @@
       }
     },
     "row": {
-      "actions": "Row actions"
+      "actions": "Row actions: %{name}"
     },
     "navigation": {
       "page_of": "Page %{page} of %{pages}",

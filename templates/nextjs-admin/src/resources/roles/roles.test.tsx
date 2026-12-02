@@ -130,7 +130,9 @@ it("역할 목록의 행 메뉴는 시스템 역할에 삭제가 없고 일반 �
   const { t, user } = setup("/roles", manager);
   const menuOf = async (name: string) => {
     const row = (await screen.findByText(name)).closest("tr")!;
-    await user.click(await within(row).findByRole("button", { name: t("app.row.actions") }));
+    await user.click(
+      await within(row).findByRole("button", { name: t("app.row.actions", { name }) }),
+    );
     return screen.findByRole("menu");
   };
   // 대조를 먼저 본다: 일반 역할은 권한 확인 뒤 삭제 항목이 생긴다.

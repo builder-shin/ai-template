@@ -15,7 +15,7 @@ import {
   type Identifier,
   type OptionText,
 } from "ra-core";
-import { cloneElement, useState, type ReactElement } from "react";
+import { cloneElement, useRef, useState, type ReactElement } from "react";
 import { DateTimeInput } from "../../input/DateTimeInput";
 
 export interface FilterChipProps {
@@ -91,6 +91,7 @@ export function FilterChip({ className, input }: FilterChipProps) {
   const hasValue = !isEmptyValue(value);
   const summary = useSummary(filter, value, hasValue);
   const [isOpen, setIsOpen] = useState(false);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const label = String(
     translateLabel({
       ...(typeof filter.props.label === "string" ? { label: filter.props.label } : {}),
@@ -124,6 +125,7 @@ export function FilterChip({ className, input }: FilterChipProps) {
         }
       >
         <Button
+          ref={chipRef}
           className="RaFilterChip"
           icon={<Icon icon="ra:add" />}
           label={summary === undefined ? label : `${label}: ${summary}`}
@@ -138,7 +140,11 @@ export function FilterChip({ className, input }: FilterChipProps) {
             label,
             _: `${translate("ra.action.remove_filter")}: ${label}`,
           })}
-          onClick={() => hideFilter(source)}
+          onClick={() => {
+            hideFilter(source);
+            // 지우기 버튼이 사라지므로 포커스를 칩 본체로 돌린다.
+            chipRef.current?.focus();
+          }}
           size="sm"
           variant="ghost"
         />

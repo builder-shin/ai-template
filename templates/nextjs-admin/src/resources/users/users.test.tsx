@@ -162,7 +162,9 @@ it("사용자 목록의 행 메뉴는 탈퇴한 사용자에 삭제가 없고 �
   const { t, user } = setup("/users", manager);
   const menuOf = async (name: string) => {
     const row = (await screen.findByText(name)).closest("tr")!;
-    await user.click(await within(row).findByRole("button", { name: t("app.row.actions") }));
+    await user.click(
+      await within(row).findByRole("button", { name: t("app.row.actions", { name }) }),
+    );
     return screen.findByRole("menu");
   };
   const activeMenu = await menuOf("마지막 관리자");

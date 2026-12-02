@@ -25,7 +25,12 @@ function setup(
   {
     authProvider,
     rowClick,
-  }: { authProvider?: AuthProvider; rowClick?: string | (() => string) } = {},
+    data = [{ id: 1, title: "첫 글" }],
+  }: {
+    authProvider?: AuthProvider;
+    rowClick?: string | (() => string);
+    data?: { id: number; title: string }[];
+  } = {},
 ) {
   const remove = vi.fn(async () => ({ data: { id: 1 } }) as never);
   renderAdmin(
@@ -34,11 +39,7 @@ function setup(
     >
       <ResourceContextProvider value="posts">
         <Where />
-        <DataTable
-          data={[{ id: 1, title: "첫 글" }]}
-          rowClick={rowClick ?? false}
-          sort={{ field: "id", order: "ASC" }}
-        >
+        <DataTable data={data} rowClick={rowClick ?? false} sort={{ field: "id", order: "ASC" }}>
           <DataTable.Col source="title" />
           <DataTable.Col>
             <RowActions {...props} />
@@ -152,4 +153,22 @@ it("sanity: rowClick show navigates on a plain row click", async () => {
   setup({}, { rowClick: "show" });
   await userEvent.click(await screen.findByText("첫 글"));
   await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/posts/1/show"));
+});
+
+it("gives each row's button its own accessible name", async () => {
+  setup(
+    {},
+    {
+      data: [
+        { id: 1, title: "첫 글" },
+        { id: 2, title: "둘째 글" },
+      ],
+    },
+  );
+  const buttons = await screen.findAllByRole("button", { name: /row actions|행 동작/i });
+  expect(buttons).toHaveLength(2);
+  const names = buttons.map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  expect(new Set(names).size).toBe(2);
+  expect(names[0]).toContain("첫 글");
+  expect(names[1]).toContain("둘째 글");
 });

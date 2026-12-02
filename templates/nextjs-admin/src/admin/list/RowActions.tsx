@@ -61,7 +61,10 @@ export function RowActions({ className, actions = ["show", "edit", "delete"] }: 
   ].filter(Boolean) as [RowAction, string, IconName][];
   const showDelete = actions.includes("delete") && del;
   if (items.length === 0 && !showDelete) return null;
-  const name = translate("app.row.actions", { _: "Row actions" });
+  const name = translate("app.row.actions", {
+    name: options.recordRepresentation,
+    _: "Row actions",
+  });
   return (
     <>
       <DropdownMenu
