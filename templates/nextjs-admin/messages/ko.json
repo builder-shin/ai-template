@@ -2,6 +2,9 @@
   "app": {
     "title": "관리",
     "subtitle": "관리자 콘솔",
+    "login": {
+      "description": "관리자 계정으로 로그인하세요"
+    },
     "command": {
       "search": "검색",
       "groups": {

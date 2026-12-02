@@ -2,6 +2,9 @@
   "app": {
     "title": "Admin",
     "subtitle": "Admin console",
+    "login": {
+      "description": "Sign in with your admin account"
+    },
     "command": {
       "search": "Search",
       "groups": {
