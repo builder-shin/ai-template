@@ -23,6 +23,13 @@
       "remove": "Remove %{label} filter"
     }
   },
+  "menu": {
+    "groups": {
+      "content": "Content",
+      "users": "User management",
+      "system": "System"
+    }
+  },
   "auth": {
     "noAdminAccess": "This account does not have admin access.",
     "originMismatch": "The request origin does not match the app address. Check the server's APP_URL setting."
@@ -35,6 +42,7 @@
   "resources": {
     "posts": {
       "name": "Post |||| Posts",
+      "description": "Write posts and manage their publishing status.",
       "fields": {
         "title": "Title",
         "body": "Body",
@@ -51,6 +59,7 @@
     },
     "users": {
       "name": "User |||| Users",
+      "description": "Manage user accounts, their status and roles.",
       "fields": {
         "email": "Email",
         "password": "Password",
@@ -74,6 +83,7 @@
     },
     "roles": {
       "name": "Role |||| Roles",
+      "description": "Manage roles and the permissions they grant.",
       "fields": {
         "name": "Name",
         "description": "Description",
@@ -84,6 +94,7 @@
     },
     "permissions": {
       "name": "Permission |||| Permissions",
+      "description": "Permissions you can grant to roles.",
       "fields": {
         "id": "Code",
         "group": "Group",
@@ -92,6 +103,7 @@
     },
     "files": {
       "name": "File |||| Files",
+      "description": "Review uploaded files and their upload status.",
       "fields": {
         "filename": "Filename",
         "contentType": "Type",
@@ -111,6 +123,7 @@
     },
     "audit-logs": {
       "name": "Audit log |||| Audit logs",
+      "description": "Review who did what, and when.",
       "fields": {
         "createdAt": "Time",
         "action": "Action",

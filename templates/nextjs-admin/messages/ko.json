@@ -23,6 +23,13 @@
       "remove": "%{label} 필터 제거"
     }
   },
+  "menu": {
+    "groups": {
+      "content": "콘텐츠",
+      "users": "사용자 관리",
+      "system": "시스템"
+    }
+  },
   "auth": {
     "noAdminAccess": "관리 권한이 없는 계정입니다.",
     "originMismatch": "요청 출처가 앱 주소와 다릅니다. 서버의 APP_URL 설정을 확인하세요."
@@ -35,6 +42,7 @@
   "resources": {
     "posts": {
       "name": "글",
+      "description": "글을 쓰고 발행 상태를 관리합니다.",
       "fields": {
         "title": "제목",
         "body": "본문",
@@ -51,6 +59,7 @@
     },
     "users": {
       "name": "사용자",
+      "description": "사용자 계정과 상태, 역할을 관리합니다.",
       "fields": {
         "email": "이메일",
         "password": "비밀번호",
@@ -74,6 +83,7 @@
     },
     "roles": {
       "name": "역할",
+      "description": "역할과 역할이 주는 권한을 관리합니다.",
       "fields": {
         "name": "이름",
         "description": "설명",
@@ -84,6 +94,7 @@
     },
     "permissions": {
       "name": "권한",
+      "description": "역할에 줄 수 있는 권한 목록입니다.",
       "fields": {
         "id": "코드",
         "group": "그룹",
@@ -92,6 +103,7 @@
     },
     "files": {
       "name": "파일",
+      "description": "올린 파일과 업로드 상태를 확인합니다.",
       "fields": {
         "filename": "파일 이름",
         "contentType": "형식",
@@ -111,6 +123,7 @@
     },
     "audit-logs": {
       "name": "감사 로그",
+      "description": "누가 언제 무엇을 했는지 기록을 확인합니다.",
       "fields": {
         "createdAt": "시각",
         "action": "행위",

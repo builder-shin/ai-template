@@ -8,6 +8,7 @@ import {
   List,
   ReferenceField,
   ReferenceInput,
+  RowActions,
   SelectField,
   SelectInput,
   useCanAccess,
@@ -79,6 +80,9 @@ export function AuditLogList() {
           <TargetField />
         </DataTable.Col>
         <DataTable.Col source="ipAddress" disableSort />
+        <DataTable.Col>
+          <RowActions />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

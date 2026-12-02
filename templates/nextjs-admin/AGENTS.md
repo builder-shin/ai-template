@@ -24,22 +24,24 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 
 ## 구조
 
-| 경로                   | 내용                                                                                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/admin/`           | 화면층. react-admin 5.15.7과 같은 이름·props의 Astryx 부품. 화면은 `@/admin`만 가져온다                                                                      |
-| `src/admin/parity/`    | react-admin 5.15.7 1:1 목록 JSON과 진입점·문서 예제 대조 테스트. 이름을 더하거나 빼면 [아키텍처](docs/architecture.md#11-목록)를 따른다                      |
-| `src/providers/`       | ra-core의 dataProvider(JSON:API)·authProvider·i18nProvider와 리소스 선언 `defineResource`                                                                    |
-| `src/resources/`       | 리소스 선언과 화면. 글 골든 `posts/`, 사용자 관리 `users/`, 역할·권한 `roles/`·`permissions/`, 감사 로그 `audit-logs/`, 파일 `files/`. `index.ts`에 등록한다 |
-| `src/bff/`             | 서버 전용 BFF. 허용 경로 `routes.ts`, 세션·출처·로케일·오류                                                                                                  |
-| `src/app/`             | Next 루트 레이아웃, `/bff/*` route, 관리 화면 진입점 `admin-app.tsx`, `globals.css`                                                                          |
-| `src/proxy.ts`         | 만료 60초 전 세션 갱신                                                                                                                                       |
-| `src/lib/`             | API·세션·실시간·i18n·환경 스키마 공통 기반                                                                                                                   |
-| `src/astryx-themes.ts` | `astryx theme add`가 만드는 테마 등록. 직접 고치지 않는다                                                                                                    |
-| `messages/`            | 앱 문구(ko/en, polyglot `%{x}`), `messages/shared/`의 공통 문구·에러 번역                                                                                    |
-| `contract/`            | 독립 TypeSpec·목·OpenAPI                                                                                                                                     |
-| `scripts/`             | 하네스·생성·린트·테스트 실행기                                                                                                                               |
-| `e2e/`                 | 브라우저 흐름                                                                                                                                                |
-| `.claude/`, `docs/`    | hook·공식·작업 skill·버전 문서·[아키텍처](docs/architecture.md)·레시피                                                                                       |
+| 경로                   | 내용                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/admin/`           | 화면층. react-admin 5.15.7과 같은 이름·props의 Astryx 부품. 화면은 `@/admin`만 가져온다                                                                                   |
+| `src/admin/parity/`    | react-admin 5.15.7 1:1 목록 JSON과 진입점·문서 예제 대조 테스트. 이름을 더하거나 빼면 [아키텍처](docs/architecture.md#11-목록)를 따른다                                   |
+| `src/providers/`       | ra-core의 dataProvider(JSON:API)·authProvider·i18nProvider와 리소스 선언 `defineResource`                                                                                 |
+| `src/resources/`       | 리소스 선언과 화면. 글 골든 `posts/`, 사용자 관리 `users/`, 역할·권한 `roles/`·`permissions/`, 감사 로그 `audit-logs/`, 파일 `files/`. `index.ts`에 등록한다              |
+| `src/bff/`             | 서버 전용 BFF. 허용 경로 `routes.ts`, 세션·출처·로케일·오류                                                                                                               |
+| `src/app/`             | Next 루트 레이아웃, `/bff/*` route, 관리 화면 진입점 `admin-app.tsx`, `globals.css`                                                                                       |
+| `src/proxy.ts`         | 만료 60초 전 세션 갱신                                                                                                                                                    |
+| `src/lib/`             | API·세션·실시간·i18n·환경 스키마 공통 기반                                                                                                                                |
+| `src/astryx-themes.ts` | `astryx theme add`가 만드는 테마 등록. 직접 고치지 않는다                                                                                                                 |
+| `themes/`              | Astryx 테마 편집기 원본. 앱 테마는 `slate`(기본) 하나다. 편집기가 만드는 파일은 직접 고치지 않고 `editor set slate …`로 바꾼다. 손으로 고치는 것은 `slate.theme.ts`뿐이다 |
+| `src/themes/`          | 테마 편집기·`theme add`가 만드는 앱 사본. 직접 고치지 않는다                                                                                                              |
+| `messages/`            | 앱 문구(ko/en, polyglot `%{x}`), `messages/shared/`의 공통 문구·에러 번역                                                                                                 |
+| `contract/`            | 독립 TypeSpec·목·OpenAPI                                                                                                                                                  |
+| `scripts/`             | 하네스·생성·린트·테스트 실행기                                                                                                                                            |
+| `e2e/`                 | 브라우저 흐름                                                                                                                                                             |
+| `.claude/`, `docs/`    | hook·공식·작업 skill·버전 문서·[아키텍처](docs/architecture.md)·레시피                                                                                                    |
 
 ## 규칙
 
@@ -51,6 +53,7 @@ ra-core와 Astryx로 만드는 관리 BFF 템플릿이다. Node 24와 pnpm 12.6.
 - 브라우저가 부를 BFF 경로는 `src/bff/routes.ts`의 `proxyRoutes`에 계약 경로와 메서드를 더해 연다. 허용 목록 밖은 404·405다. BFF가 직접 부르는 경로(`bffOwnedRoutes`)는 `{id}`에 걸려도 404다.
 - 새 리소스는 [리소스 추가](docs/recipes/add-resource.md)대로 계약을 먼저 넓히고 `pnpm gen:resource`로 만든다. 화면층 부품은 [부품 추가](docs/recipes/add-component.md)대로 react-admin과 1:1로 더한다.
 - 리소스는 `src/providers/resource.ts`의 `defineResource`로 선언하고 `src/resources/index.ts`의 `declarations`와 `resources`에 하나씩 더한다. `src/app/admin-app.tsx`가 `resources`를 차례로 `<Resource>`로 붙인다.
+- 리소스의 `index.tsx`에 메뉴 아이콘 `icon: resourceIcons.<그림>`과 그룹 `options: { group: "content" | "users" | "system" }`을 선언하고, `messages/{ko,en}.json`에 `resources.<이름>.description`(제목 아래 설명)을 둔다. 새 그룹은 `menu.groups.<그룹>` 문구도 더한다. 상태 열은 `StatusField`(선택지 `color`), 행 끝은 `RowActions` 열이다.
 - ra-core·react-admin 문서의 예제는 import만 `@/admin`으로 바꿔 쓴다. react-admin과 다른 점은 [아키텍처](docs/architecture.md#mui와-다른-점)에 있다.
 - `src/lib/api`, `src/lib/session`에는 `import "server-only"`를 둔다. 제품 코드는 테스트 지원을 가져오지 않는다.
 - 로딩은 스피너·스켈레톤만 쓴다. 로딩 문구는 쓰지 않는다.

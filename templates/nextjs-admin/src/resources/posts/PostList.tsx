@@ -3,10 +3,10 @@ import {
   DateField,
   List,
   ReferenceField,
+  RowActions,
   SearchInput,
-  SelectField,
   SelectInput,
-  ShowButton,
+  StatusField,
 } from "@/admin";
 import { statusChoices } from "./choices";
 
@@ -22,7 +22,7 @@ export function PostList() {
       <DataTable>
         <DataTable.Col source="title" />
         <DataTable.Col source="status" disableSort>
-          <SelectField source="status" choices={statusChoices} />
+          <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
         <DataTable.Col source="authorId" disableSort>
           <ReferenceField source="authorId" reference="users" link={false} />
@@ -30,7 +30,7 @@ export function PostList() {
         <DataTable.Col source="createdAt" field={DateField} />
         <DataTable.Col source="publishedAt" field={DateField} />
         <DataTable.Col>
-          <ShowButton />
+          <RowActions />
         </DataTable.Col>
       </DataTable>
     </List>

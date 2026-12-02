@@ -43,7 +43,7 @@ export {
   type ReferenceFieldProps,
   type ReferenceFieldViewProps,
 } from "./field/ReferenceField";
-export { SelectField, type SelectFieldProps } from "./field/SelectField";
+export { SelectField, StatusField, type SelectFieldProps } from "./field/SelectField";
 export { TextField, type FieldProps, type TextFieldProps } from "./field/TextField";
 export { SearchInput, type SearchInputProps } from "./input/SearchInput";
 export { SelectInput, type SelectInputProps } from "./input/SelectInput";
@@ -230,7 +230,7 @@ export {
   type BulkUpdateWithUndoButtonProps,
 } from "./button/BulkUpdateButton";
 export { BulkExportButton, type BulkExportButtonProps } from "./button/BulkExportButton";
-export { raIcons } from "./core/icons";
+export { raIcons, resourceIcons } from "./core/icons";
 export { BooleanField, type BooleanFieldProps } from "./field/BooleanField";
 export { ChipField, type ChipFieldProps } from "./field/ChipField";
 export { EmailField, type EmailFieldProps } from "./field/EmailField";

@@ -1,4 +1,6 @@
 import { Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
+import type { ComponentProps } from "react";
 import { genericMemo, useChoices, useFieldValue, useTranslate, type ChoicesProps } from "ra-core";
 import type { FieldProps } from "./TextField";
 
@@ -37,3 +39,32 @@ function SelectFieldImpl<RecordType extends Record<string, unknown> = Record<str
 }
 
 export const SelectField = genericMemo(SelectFieldImpl);
+
+/**
+ * react-admin에 없는 이름이다. SelectField처럼 고른 선택지의 글자를 보이되 선택지의 `color`(Astryx Token 색)를
+ * 입힌 Token으로 그린다. 상태 값처럼 짧은 분류에 쓴다(Astryx 규칙: Badge는 개수만).
+ */
+export function StatusField<RecordType extends Record<string, unknown> = Record<string, unknown>>(
+  props: SelectFieldProps<RecordType>,
+) {
+  const translate = useTranslate();
+  const { optionText = "name", translateChoice = true } = props;
+  const statusText = (choice: Record<string, unknown>) => {
+    const text = String(choice[typeof optionText === "string" ? optionText : "name"] ?? "");
+    return translateChoice ? translate(text, { _: text }) : text;
+  };
+  return (
+    <SelectField
+      {...props}
+      optionText={(choice: Record<string, unknown>) => (
+        <Token
+          label={statusText(choice)}
+          color={(choice.color as TokenColor | undefined) ?? "default"}
+          size="sm"
+        />
+      )}
+    />
+  );
+}
+
+type TokenColor = NonNullable<ComponentProps<typeof Token>["color"]>;

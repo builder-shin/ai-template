@@ -13,6 +13,6 @@ export const filesDeclaration = defineResource({
 });
 
 export const statusChoices = [
-  { id: "pending", name: "resources.files.status.pending" },
-  { id: "ready", name: "resources.files.status.ready" },
+  { id: "pending", name: "resources.files.status.pending", color: "yellow" },
+  { id: "ready", name: "resources.files.status.ready", color: "green" },
 ];

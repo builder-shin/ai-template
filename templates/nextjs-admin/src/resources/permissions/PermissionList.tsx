@@ -1,4 +1,4 @@
-import { DataTable, List } from "@/admin";
+import { DataTable, List, RowActions } from "@/admin";
 
 export function PermissionList() {
   return (
@@ -7,6 +7,9 @@ export function PermissionList() {
         <DataTable.Col source="id" />
         <DataTable.Col source="group" disableSort />
         <DataTable.Col source="description" disableSort />
+        <DataTable.Col>
+          <RowActions />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

@@ -1,7 +1,7 @@
 export const statusChoices = [
-  { id: "active", name: "resources.users.status.active" },
-  { id: "deactivated", name: "resources.users.status.deactivated" },
-  { id: "deleted", name: "resources.users.status.deleted" },
+  { id: "active", name: "resources.users.status.active", color: "green" },
+  { id: "deactivated", name: "resources.users.status.deactivated", color: "yellow" },
+  { id: "deleted", name: "resources.users.status.deleted", color: "red" },
 ];
 
 /**

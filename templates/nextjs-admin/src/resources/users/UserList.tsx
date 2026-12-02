@@ -5,9 +5,10 @@ import {
   List,
   ReferenceArrayField,
   ReferenceInput,
+  RowActions,
   SearchInput,
-  SelectField,
   SelectInput,
+  StatusField,
 } from "@/admin";
 import { statusChoices } from "./choices";
 
@@ -27,12 +28,15 @@ export function UserList() {
         <DataTable.Col source="name" />
         <DataTable.Col source="email" field={EmailField} />
         <DataTable.Col source="status" disableSort>
-          <SelectField source="status" choices={statusChoices} />
+          <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
         <DataTable.Col source="roleIds" disableSort>
           <ReferenceArrayField source="roleIds" reference="roles" />
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
+        <DataTable.Col>
+          <RowActions />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

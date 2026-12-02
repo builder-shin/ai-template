@@ -1,4 +1,4 @@
-import type { ResourceProps } from "@/admin";
+import { resourceIcons, type ResourceProps } from "@/admin";
 import { PermissionList } from "./PermissionList";
 import { PermissionShow } from "./PermissionShow";
 
@@ -9,4 +9,6 @@ export const permissions: ResourceProps = {
   list: PermissionList,
   show: PermissionShow,
   recordRepresentation: (record) => record.description ?? record.id,
+  icon: resourceIcons.key,
+  options: { group: "users" },
 };

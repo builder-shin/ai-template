@@ -1,4 +1,4 @@
-import type { ResourceProps } from "@/admin";
+import { resourceIcons, type ResourceProps } from "@/admin";
 import { UserCreate } from "./UserCreate";
 import { UserEdit } from "./UserEdit";
 import { UserList } from "./UserList";
@@ -13,4 +13,6 @@ export const users: ResourceProps = {
   edit: UserEdit,
   create: UserCreate,
   recordRepresentation: (record) => record.name ?? record.email ?? record.id,
+  icon: resourceIcons.users,
+  options: { group: "users" },
 };

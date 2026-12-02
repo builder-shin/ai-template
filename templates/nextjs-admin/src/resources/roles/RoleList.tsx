@@ -4,6 +4,7 @@ import {
   DateField,
   List,
   ReferenceArrayField,
+  RowActions,
   SearchInput,
 } from "@/admin";
 
@@ -22,6 +23,9 @@ export function RoleList() {
           <ReferenceArrayField source="permissions" reference="permissions" />
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
+        <DataTable.Col>
+          <RowActions />
+        </DataTable.Col>
       </DataTable>
     </List>
   );
