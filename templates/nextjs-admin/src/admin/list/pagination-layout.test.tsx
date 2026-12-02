@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { renderAdmin } from "../../../scripts/test/admin-render";
@@ -42,9 +42,18 @@ it("shows page n of m and numbered page buttons when total is known", async () =
 
   expect(await screen.findByText("2 / 5 페이지")).toBeTruthy();
   const nav = screen.getByRole("navigation", { name: /./ });
-  for (const n of ["1", "3", "5"])
-    expect(screen.getByRole("button", { name: new RegExp(`^${n}$|${n}`) })).toBeTruthy();
+  for (const name of ["1", "2", "3", "4", "5"])
+    expect(screen.getByRole("button", { name: `${name} 페이지로 이동` })).toBeTruthy();
   expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("2");
+});
+
+it("long ranges collapse the middle pages into an ellipsis", async () => {
+  setup(<List>{table}</List>, ["/posts?page=1&perPage=10"], 200);
+
+  expect(await screen.findByText("1 / 20 페이지")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "20 페이지로 이동" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "10 페이지로 이동" })).toBeNull();
+  expect(screen.getByRole("navigation", { name: /./ }).textContent).toContain("…");
 });
 
 it("first and last buttons jump to the edges", async () => {
@@ -66,6 +75,8 @@ it("falls back to previous/next when total is unknown", async () => {
   expect(await screen.findByRole("button", { name: "다음 페이지로 이동" })).toBeTruthy();
   expect(screen.queryByText(/\d+ \/ \d+ 페이지/)).toBeNull();
   expect(screen.queryByRole("button", { name: "마지막 페이지로 이동" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "1 페이지로 이동" })).toBeNull();
+  expect(screen.getByText("1-10 / 10 이상")).toBeTruthy();
 });
 
 it("bulk actions bar appears when rows are selected and shows the count", async () => {
@@ -77,4 +88,23 @@ it("bulk actions bar appears when rows are selected and shows the count", async 
   expect(await screen.findByText("1개 선택됨")).toBeTruthy();
   await user.click(second!);
   expect(await screen.findByText("2개 선택됨")).toBeTruthy();
+});
+
+it("bulk bar is a floating pill after the table box and renders only while rows are selected", async () => {
+  const { user } = setup(<List>{table}</List>, ["/posts"]);
+
+  const [first] = await screen.findAllByRole("checkbox", { name: "이 행 선택" });
+  const box = document.querySelector<HTMLElement>(".RaDataTableBox")!;
+  expect(box).toBeTruthy();
+  expect(document.querySelector(".RaBulkActionsToolbar")).toBeNull();
+  await user.click(first!);
+  const bar = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>(".RaBulkActionsToolbar");
+    expect(found).toBeTruthy();
+    return found!;
+  });
+  expect(box.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(bar).getByText("1개 선택됨")).toBeTruthy();
+  await user.click(within(bar).getByRole("button", { name: "선택 해제" }));
+  await waitFor(() => expect(document.querySelector(".RaBulkActionsToolbar")).toBeNull());
 });
