@@ -158,7 +158,7 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 
 ### 행 동작 메뉴(shadcn 룩 Task 7)
 
-- `RowActions`는 react-admin에 없는 이름이다. `DataTable.Col`의 children으로 두는 행 끝 `⋯` 메뉴(Astryx `DropdownMenu`)이며 `@/admin`이 `DataTable`과 함께 낸다. 기본 `actions`는 리소스에 화면(`hasShow`·`hasEdit`)이 있고 `useCanAccess`가 허락하는 보기·수정·삭제다. 하나도 없으면 아무것도 그리지 않는다. 메뉴 클릭은 `rowClick`으로 번지지 않는다. 삭제는 `DeleteButton`과 같은 `useDeleteAction`(삭제·쿼리 무효화·확인 대화상자)을 쓰되 `mutationMode`를 `pessimistic`으로 고정해 늘 확인을 묻는다.
+- `RowActions`는 react-admin에 없는 이름이다. `DataTable.Col`의 children으로 두는 행 끝 `⋯` 메뉴(Astryx `DropdownMenu`)이며 `@/admin`이 `DataTable`과 함께 낸다. 기본 `actions`는 리소스에 화면(`hasShow`·`hasEdit`)이 있고 `useCanAccess`가 허락하는 보기·수정·삭제다. 하나도 없으면 아무것도 그리지 않는다. 메뉴 클릭은 `rowClick`으로 번지지 않는다. 삭제는 `DeleteButton`과 같은 `useDeleteAction`(삭제·쿼리 무효화·확인 대화상자)을 쓰되 `mutationMode`를 `pessimistic`으로 고정해 늘 확인을 묻는다. 보기·수정은 `href` 링크라 가운데 클릭이 되고 `_scrollToTop` 이동 state는 싣지 않는다.
 
 ### 상세·편집·생성·삭제(Task 12)
 

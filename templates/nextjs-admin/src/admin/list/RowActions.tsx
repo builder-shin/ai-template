@@ -12,7 +12,10 @@ import {
   useResourceTranslation,
   useTranslate,
 } from "ra-core";
+import type { ComponentProps } from "react";
 import { useDeleteAction } from "../button/DeleteButton";
+
+type IconName = ComponentProps<typeof Icon>["icon"];
 
 export type RowAction = "show" | "edit" | "delete";
 
@@ -46,16 +49,16 @@ export function RowActions({ className, actions = ["show", "edit", "delete"] }: 
   const canShow = useCanAccess({ action: "show", resource, ...(record ? { record } : {}) });
   const canEdit = useCanAccess({ action: "edit", resource, ...(record ? { record } : {}) });
   // 행 메뉴의 삭제는 늘 확인 대화상자를 거친다.
-  const del = useDeleteAction({ mutationMode: "pessimistic" });
+  const del = useDeleteAction({ mutationMode: "pessimistic", redirect: false });
   if (!record) return null;
   const items = [
     actions.includes("show") &&
       definition.hasShow &&
-      canShow.canAccess && ["show", showLabel, "ra:show"],
+      canShow.canAccess && ["show", showLabel, "ra:show" as const],
     actions.includes("edit") &&
       definition.hasEdit &&
-      canEdit.canAccess && ["edit", editLabel, "ra:edit"],
-  ].filter(Boolean) as [RowAction, string, string][];
+      canEdit.canAccess && ["edit", editLabel, "ra:edit" as const],
+  ].filter(Boolean) as [RowAction, string, IconName][];
   const showDelete = actions.includes("delete") && del;
   if (items.length === 0 && !showDelete) return null;
   const name = translate("app.row.actions", { _: "Row actions" });
@@ -82,7 +85,7 @@ export function RowActions({ className, actions = ["show", "edit", "delete"] }: 
           <DropdownMenuItem
             key={type}
             label={String(label)}
-            icon={<Icon icon={icon as "ra:edit"} />}
+            icon={<Icon icon={icon} />}
             href={createPath({ type, resource, id: record.id })}
             onClick={(event) => event.stopPropagation()}
           />

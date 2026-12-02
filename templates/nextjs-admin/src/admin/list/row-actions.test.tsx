@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderAdmin } from "../../../scripts/test/admin-render";
 import {
@@ -22,7 +22,10 @@ function Where() {
 
 function setup(
   props: RowActionsProps = {},
-  { authProvider, rowClick }: { authProvider?: AuthProvider; rowClick?: () => string } = {},
+  {
+    authProvider,
+    rowClick,
+  }: { authProvider?: AuthProvider; rowClick?: string | (() => string) } = {},
 ) {
   const remove = vi.fn(async () => ({ data: { id: 1 } }) as never);
   renderAdmin(
@@ -50,6 +53,15 @@ function setup(
   );
   return { remove };
 }
+
+const denyAll: AuthProvider = {
+  login: async () => {},
+  logout: async () => {},
+  checkAuth: async () => {},
+  checkError: async () => {},
+  getPermissions: async () => [],
+  canAccess: async () => false,
+};
 
 const open = async () =>
   userEvent.click(await screen.findByRole("button", { name: /row actions|행 동작/i }));
@@ -87,8 +99,7 @@ it("delete asks for confirmation then deletes", async () => {
   await userEvent.click(await screen.findByRole("menuitem", { name: /delete|삭제/i }));
   expect(remove).not.toHaveBeenCalled();
   const dialog = await screen.findByRole("alertdialog");
-  const confirm = dialog.querySelectorAll("button");
-  await userEvent.click(confirm[confirm.length - 1]!);
+  await userEvent.click(within(dialog).getByRole("button", { name: /confirm|확인/i }));
   await waitFor(() => expect(remove).toHaveBeenCalled());
 });
 
@@ -104,4 +115,41 @@ it("renders nothing when no action is permitted", async () => {
   setup({ actions: [] });
   await screen.findByText("첫 글");
   expect(screen.queryByRole("button", { name: /row actions|행 동작/i })).toBeNull();
+});
+
+it("renders nothing when canAccess denies every action", async () => {
+  setup({}, { authProvider: denyAll });
+  await screen.findByText("첫 글");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByRole("button", { name: /row actions|행 동작/i })).toBeNull();
+});
+
+it("cancelling the delete confirm does not trigger rowClick", async () => {
+  const { remove } = setup({}, { rowClick: "show" });
+  await open();
+  await userEvent.click(await screen.findByRole("menuitem", { name: /delete|삭제/i }));
+  const dialog = await screen.findByRole("alertdialog");
+  expect(dialog.closest("tr")).not.toBeNull();
+  fireEvent.click(dialog); // 바깥(backdrop) 클릭
+  await userEvent.click(within(dialog).getByRole("button", { name: /cancel|취소/i }));
+  expect(remove).not.toHaveBeenCalled();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.getByTestId("where").textContent).toBe("/");
+});
+
+it("confirming the delete does not navigate to show", async () => {
+  const { remove } = setup({}, { rowClick: "show" });
+  await open();
+  await userEvent.click(await screen.findByRole("menuitem", { name: /delete|삭제/i }));
+  const dialog = await screen.findByRole("alertdialog");
+  await userEvent.click(within(dialog).getByRole("button", { name: /confirm|확인/i }));
+  await waitFor(() => expect(remove).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.getByTestId("where").textContent).toBe("/");
+});
+
+it("sanity: rowClick show navigates on a plain row click", async () => {
+  setup({}, { rowClick: "show" });
+  await userEvent.click(await screen.findByText("첫 글"));
+  await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/posts/1/show"));
 });
