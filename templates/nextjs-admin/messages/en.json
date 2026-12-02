@@ -8,6 +8,9 @@
         "general": "General"
       }
     },
+    "row": {
+      "actions": "Row actions"
+    },
     "navigation": {
       "page_of": "Page %{page} of %{pages}",
       "first": "Go to first page",

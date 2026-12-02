@@ -8,6 +8,9 @@
         "general": "일반"
       }
     },
+    "row": {
+      "actions": "행 동작"
+    },
     "navigation": {
       "page_of": "%{page} / %{pages} 페이지",
       "first": "첫 페이지로 이동",

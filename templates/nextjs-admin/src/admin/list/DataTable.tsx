@@ -32,6 +32,8 @@ import { DataTableLoading, type DataTableLoadingProps } from "./datatable/DataTa
 import { DataTableNumberColumn } from "./datatable/DataTableNumberColumn";
 
 export type { DataTableColumnProps } from "./datatable/DataTableColumn";
+// react-admin에 없는 이름이다. 진입점은 DataTable과 함께 낸다.
+export { RowActions, type RowActionsProps, type RowAction } from "./RowActions";
 
 // 로딩 칸은 DataTable이 DataTableLoading으로 채운다. Partial이라 그 prop을 따로 빼지 않는다.
 export interface DataTableProps<RecordType extends RaRecord = RaRecord> extends Omit<

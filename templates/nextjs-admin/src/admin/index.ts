@@ -62,7 +62,7 @@ export { CreateButton, type CreateButtonProps } from "./button/CreateButton";
 export { EditButton, type EditButtonProps } from "./button/EditButton";
 export { ExportButton, type ExportButtonProps } from "./button/ExportButton";
 export { ShowButton, type ShowButtonProps } from "./button/ShowButton";
-export { DataTable, type DataTableColumnProps, type DataTableProps } from "./list/DataTable";
+export * from "./list/DataTable";
 export {
   BulkActionsToolbar,
   type BulkActionsToolbarProps,

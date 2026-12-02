@@ -156,6 +156,10 @@ Next 서버(src/bff) ── Authorization: Bearer <accessToken> ──→ API_BA
 | CreateButton     | `variant="primary"` 고정이다. `to`는 문자열·`LocationDescriptor`를 받는다(M2 Task 4)                                                                                                                                                                                                                                |
 | BulkDeleteButton | Undo·Confirm 두 컴포넌트를 하나로 합쳤다. `confirmTitle`·`confirmContent`는 문자열만 받는다. 확인 모드의 pessimistic 삭제 뒤에도 목록 쿼리 무효화가 돈다. ra 5.15.7 `BulkDeleteWithConfirmButton`은 호출 시점 `onSettled`로 대화상자를 닫아 무효화를 잃는다. 오래된 목록이 남는 결함이라 일부러 고쳤다              |
 
+### 행 동작 메뉴(shadcn 룩 Task 7)
+
+- `RowActions`는 react-admin에 없는 이름이다. `DataTable.Col`의 children으로 두는 행 끝 `⋯` 메뉴(Astryx `DropdownMenu`)이며 `@/admin`이 `DataTable`과 함께 낸다. 기본 `actions`는 리소스에 화면(`hasShow`·`hasEdit`)이 있고 `useCanAccess`가 허락하는 보기·수정·삭제다. 하나도 없으면 아무것도 그리지 않는다. 메뉴 클릭은 `rowClick`으로 번지지 않는다. 삭제는 `DeleteButton`과 같은 `useDeleteAction`(삭제·쿼리 무효화·확인 대화상자)을 쓰되 `mutationMode`를 `pessimistic`으로 고정해 늘 확인을 묻는다.
+
 ### 상세·편집·생성·삭제(Task 12)
 
 | 부품                  | 다른 점                                                                                                                                                                                                                                                      |
