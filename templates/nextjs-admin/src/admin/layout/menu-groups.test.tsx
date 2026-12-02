@@ -2,12 +2,14 @@
 import { afterEach, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import {
   createI18nProvider,
+  memoryDataProvider,
   renderAdmin,
   renderAdminApp,
 } from "../../../scripts/test/admin-render";
-import { Menu, Resource, Sidebar, Title, type AuthProvider } from "..";
+import { DataTable, List, Menu, Resource, Sidebar, Title, type AuthProvider } from "..";
 
 afterEach(cleanup);
 
@@ -92,4 +94,27 @@ it("sidebar shows app title, subtitle and user card", async () => {
   const [card] = await screen.findAllByText("hong@example.com");
   await userEvent.setup().click(card as HTMLElement);
   expect(await screen.findByRole("menuitem", { name: "로그아웃" })).toBeTruthy();
+});
+
+it("a menu item prerendered in a hidden Activity does not hold the list in auth loading", async () => {
+  // AppShell은 좁은 화면에서 닫힌 서랍 메뉴를 숨긴 Activity로 미리 그린다. 그 안의 질의는 시작하지 않는다.
+  const PostList = () => (
+    <>
+      <Activity mode="hidden">
+        <Menu.ResourceItem name="posts" />
+      </Activity>
+      <List>
+        <DataTable>
+          <DataTable.Col source="title" />
+        </DataTable>
+      </List>
+    </>
+  );
+  renderAdminApp(<Resource name="posts" list={PostList} />, {
+    path: "/posts",
+    layout: ({ children }) => children,
+    authProvider: auth(async () => true),
+    dataProvider: memoryDataProvider({ posts: [{ id: 1, title: "첫 글" }] }),
+  });
+  expect(await screen.findByText("첫 글")).toBeTruthy();
 });
