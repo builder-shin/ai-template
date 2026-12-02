@@ -120,14 +120,8 @@ export {
   type FilterButtonMenuItemProps,
   type FilterButtonProps,
 } from "./list/filter/FilterButton";
-export {
-  FilterForm,
-  FilterFormBase,
-  FilterFormInput,
-  type FilterFormBaseProps,
-  type FilterFormInputProps,
-  type FilterFormProps,
-} from "./list/filter/FilterForm";
+// FilterChip(칩 도구 줄)도 이 모듈에서 나온다.
+export * from "./list/filter/FilterForm";
 export { Filter, type FilterProps } from "./list/filter/Filter";
 export { FilterList, type FilterListProps } from "./list/filter/FilterList";
 export { FilterListItem, type FilterListItemProps } from "./list/filter/FilterListItem";

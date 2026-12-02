@@ -55,6 +55,12 @@ function setup(ui: ReactNode, rows = posts) {
   return { getList, user: userEvent.setup() };
 }
 
+/** 필터 칩. 표 머리 정렬 버튼과 이름이 같을 수 있어 칩만 고른다. */
+const filterChip = async (name: string) =>
+  (await screen.findAllByRole("button", { name })).find((b) =>
+    b.classList.contains("RaFilterChip"),
+  )!;
+
 it("SimpleList는 primaryText 보간 문자열과 함수를 행으로 보이고 행은 편집 링크다", async () => {
   setup(
     <List>
@@ -194,10 +200,8 @@ it("Filter 요소를 filters로 주면 버튼과 폼에 같은 입력이 쓰인�
   );
 
   expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  await user.click(item);
+  // 숨은 필터는 칩이다. 열면 입력이 보인다.
+  await user.click(await filterChip("Title"));
 
   expect(await screen.findByRole("textbox", { name: "Title" })).toBeTruthy();
 });

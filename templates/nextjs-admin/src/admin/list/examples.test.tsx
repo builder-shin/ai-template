@@ -69,6 +69,12 @@ function renderPosts(list: () => ReactNode, data: Record<string, RaRecord[]> = d
   );
 }
 
+/** 필터 칩. 표 머리 정렬 버튼과 이름이 같을 수 있어 칩만 고른다. */
+const filterChip = async (name: string) =>
+  (await screen.findAllByRole("button", { name })).find((b) =>
+    b.classList.contains("RaFilterChip"),
+  )!;
+
 it("DataTable 문서 예제: 글마다 작성자 참조와 수정 버튼을 보인다", async () => {
   const PostList = () => (
     <List>
@@ -182,10 +188,8 @@ it("FilterButton 문서 예제: 숨은 제목 필터를 기본값과 함께 더�
   renderPosts(PostList);
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  await user.click(item);
+  // 숨은 필터는 칩이다. 열면 react-admin FilterButton이 보일 때처럼 기본값이 들어간다.
+  await user.click(await filterChip("Title"));
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });
@@ -583,10 +587,8 @@ it("Filter 문서 예제: Filter 요소 하나가 폼과 버튼에 같은 입력
   const user = userEvent.setup();
   expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  await user.click(item);
+  // 숨은 필터는 칩이다. 열면 기본값이 들어간다.
+  await user.click(await filterChip("Title"));
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });

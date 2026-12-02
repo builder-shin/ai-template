@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { createI18nProvider, renderAdmin, ignoreConsole } from "../../../scripts/test/admin-render";
+import { createI18nProvider, renderAdmin } from "../../../scripts/test/admin-render";
 import {
   DataTable,
   List,
@@ -93,65 +93,39 @@ it("SearchInput 필터를 입력하면 debounce 뒤 filter.q로 다시 부른다
   );
 });
 
-it("FilterButton으로 숨은 필터를 보이게 하고 다시 숨긴다", async () => {
-  // RHF 7.92 useController가 새 필터 입력을 렌더 중에 등록하고, ra-core FilterLiveForm이 isValid를
-  // 구독해 다른 입력의 상태를 그 렌더 안에서 바꾼다(react-admin도 같다). 라이브러리 경고라 삼킨다.
-  ignoreConsole("error", "Cannot update a component");
-  const { user } = setup(
+it("필터 칩을 열면 그 입력에 초점이 가고, 값을 넣은 뒤 칩의 지우기로 뺀다", async () => {
+  const { getList, user } = setup(
     <List filters={[<SearchInput key="q" alwaysOn />, <TextInput key="title" source="title" />]}>
       {table}
     </List>,
   );
 
-  await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  const trigger = screen.getByRole("button", { name: "필터 추가" });
-  expect(trigger.getAttribute("aria-expanded")).toBe("true");
-  await user.click(item);
-  expect(await screen.findByRole("textbox", { name: "제목" })).toBeTruthy();
-  // hasCloseOnSelect: 고르면 메뉴가 닫힌다(체크 항목의 Astryx 기본은 열어 둔다).
-  await waitFor(() => expect(trigger.getAttribute("aria-expanded")).toBe("false"));
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  const checked = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
-  expect(checked.getAttribute("aria-checked")).toBe("true");
+  // 표 머리의 정렬 버튼도 "제목"이라 칩만 고른다.
+  const chip = () =>
+    screen
+      .getAllByRole("button", { name: "제목" })
+      .find((b) => b.classList.contains("RaFilterChip"));
+  await screen.findByText("글 1");
+  // react-admin FilterButton이 새 입력에 초점을 주던 것을 칩 팝오버가 맡는다.
+  await user.click(chip()!);
+  const input = await screen.findByRole("textbox", { name: "제목" });
+  await waitFor(() => expect(document.activeElement).toBe(input));
+  await user.type(input, "글 3");
+  await waitFor(
+    () =>
+      expect(getList).toHaveBeenLastCalledWith(
+        "posts",
+        expect.objectContaining({ filter: { title: "글 3" } }),
+      ),
+    { timeout: 3000 },
+  );
   await user.keyboard("{Escape}");
 
-  await user.click(screen.getByRole("button", { name: "이 필터 제거" }));
-  await waitFor(() => expect(screen.queryByRole("textbox", { name: "제목" })).toBeNull());
-});
-
-it("FilterButton으로 보인 필터는 react-admin처럼 50ms 뒤 그 입력에 초점이 간다", async () => {
-  const { user } = setup(
-    <List filters={[<SearchInput key="q" alwaysOn />, <TextInput key="title" source="title" />]}>
-      {table}
-    </List>,
+  await user.click(await screen.findByRole("button", { name: "이 필터 제거" }));
+  await waitFor(() =>
+    expect(getList).toHaveBeenLastCalledWith("posts", expect.objectContaining({ filter: {} })),
   );
-
-  await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "제목", hidden: true });
-  // 입력은 클릭 뒤 비동기 렌더로 생긴다. 부하에서 실제 50ms가 그 렌더보다 먼저 지나지 않게
-  // 초점 타이머만 붙잡았다가 입력이 생긴 뒤 실행한다.
-  const realSetTimeout = setTimeout;
-  const held: (() => void)[] = [];
-  const timers = vi.spyOn(window, "setTimeout").mockImplementation(((
-    handler: () => void,
-    delay?: number,
-  ) => {
-    if (delay !== 50) return realSetTimeout(handler, delay);
-    held.push(handler);
-    return 0;
-  }) as typeof setTimeout);
-  await user.click(item);
-  const input = await screen.findByRole("textbox", { name: "제목" });
-  timers.mockRestore();
-  expect(held).toHaveLength(1);
-  expect(document.activeElement).not.toBe(input);
-  act(() => held[0]!());
-  expect(document.activeElement).toBe(input);
-  // 메뉴가 클릭 때 건 나머지 타이머(최대 400ms)가 초점을 다시 가져가지 않는다.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
-  expect(document.activeElement).toBe(input);
+  expect(chip()).toBeTruthy();
 });
 
 it("Pagination에서 다음 쪽을 누르면 page 2로 부른다", async () => {
