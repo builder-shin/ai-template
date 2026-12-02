@@ -36,10 +36,9 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await login(page, account);
   await expect(page).toHaveURL("/posts");
 
-  const firstPage = page.getByText(
-    t("ra.navigation.page_range_info", { offsetBegin: 1, offsetEnd: 10, total: 11 }),
-    { exact: true },
-  );
+  const firstPage = page.getByText(t("app.navigation.page_of", { page: 1, pages: 2 }), {
+    exact: true,
+  });
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
   await expect(rows(page, prefix)).toHaveCount(10);
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);

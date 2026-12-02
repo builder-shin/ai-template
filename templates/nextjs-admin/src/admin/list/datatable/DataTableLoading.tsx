@@ -1,3 +1,4 @@
+import { Card } from "@astryxdesign/core/Card";
 import {
   Table,
   TableBody,
@@ -36,36 +37,38 @@ export const DataTableLoading = memo(function DataTableLoading({
   // 펼침·선택 칸은 비워 둔다. 쓸 수 없는 체크박스를 그리지 않는다.
   const extra = (expand ? 1 : 0) + (hasBulkActions ? 1 : 0);
   return (
-    <Table
-      {...(className ? { className } : {})}
-      density={size === "medium" ? "balanced" : "compact"}
-    >
-      <TableHeader>
-        <TableRow isHeaderRow>
-          {times(extra, (key) => (
-            <TableHeaderCell key={`extra${key}`} />
-          ))}
-          {times(nbChildren, (key) => (
-            <TableHeaderCell key={key}>
-              <Placeholder />
-            </TableHeaderCell>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {times(nbFakeLines, (row) => (
-          <TableRow key={row}>
+    <Card padding={0}>
+      <Table
+        {...(className ? { className } : {})}
+        density={size === "medium" ? "balanced" : "compact"}
+      >
+        <TableHeader>
+          <TableRow isHeaderRow>
             {times(extra, (key) => (
-              <TableCell key={`extra${key}`} />
+              <TableHeaderCell key={`extra${key}`} />
             ))}
             {times(nbChildren, (key) => (
-              <TableCell key={key}>
+              <TableHeaderCell key={key}>
                 <Placeholder />
-              </TableCell>
+              </TableHeaderCell>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {times(nbFakeLines, (row) => (
+            <TableRow key={row}>
+              {times(extra, (key) => (
+                <TableCell key={`extra${key}`} />
+              ))}
+              {times(nbChildren, (key) => (
+                <TableCell key={key}>
+                  <Placeholder />
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
   );
 });

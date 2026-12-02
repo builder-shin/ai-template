@@ -24,6 +24,8 @@ test("감사 로그는 행위 필터와 행위자 이름을 보이고 상세로 
     .getByRole("combobox", { name: t("resources.audit-logs.fields.action"), exact: true })
     .click();
   await page.getByRole("option", { name: succeeded, exact: true }).click();
+  // 열린 팝오버가 표 행을 가리지 않게 닫는다.
+  await page.keyboard.press("Escape");
   expect(new URL((await filtered).url()).searchParams.get("filter[actor]")).toBe(userId);
 
   const rows = page.getByRole("row").filter({ hasText: succeeded });

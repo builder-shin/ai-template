@@ -196,6 +196,20 @@
       "on": "toast",
       "when": "type:error",
       "mode": "dark"
+    },
+    {
+      "thing": "corners",
+      "value": "round",
+      "source": "dial",
+      "on": "card",
+      "when": "variant:default"
+    },
+    {
+      "thing": "border-width",
+      "value": "1px",
+      "source": "property",
+      "on": "card",
+      "when": "variant:default"
     }
   ],
   "lifted": [],

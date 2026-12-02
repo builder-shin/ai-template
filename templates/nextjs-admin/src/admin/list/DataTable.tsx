@@ -1,3 +1,4 @@
+import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/Stack";
 import { Table } from "@astryxdesign/core/Table";
 import {
@@ -135,15 +136,18 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
                     : defaultBulkActionButtons}
                 </BulkActionsToolbar>
               )))}
-          <Table density={density} hasHover={hover}>
-            <DataTableRenderContext.Provider value="header">
-              <Head>{columns}</Head>
-            </DataTableRenderContext.Provider>
-            <Body>{columns}</Body>
-            <DataTableRenderContext.Provider value="footer">
-              <Foot>{columns}</Foot>
-            </DataTableRenderContext.Provider>
-          </Table>
+          {/* 표 상자의 테두리·모서리는 slate 테마의 card 부품이 맡는다. */}
+          <Card padding={0}>
+            <Table density={density} hasHover={hover}>
+              <DataTableRenderContext.Provider value="header">
+                <Head>{columns}</Head>
+              </DataTableRenderContext.Provider>
+              <Body>{columns}</Body>
+              <DataTableRenderContext.Provider value="footer">
+                <Foot>{columns}</Foot>
+              </DataTableRenderContext.Provider>
+            </Table>
+          </Card>
         </VStack>
       </DataTableRowClassNameContext.Provider>
       <DataTableRenderContext.Provider value="columnsSelector">

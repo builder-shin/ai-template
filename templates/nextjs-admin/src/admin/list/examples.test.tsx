@@ -262,12 +262,12 @@ it("Pagination 문서 예제: rowsPerPageOptions로 준 쪽 크기를 고를 수
   );
   renderPosts(PostList, db(30));
 
-  expect(await screen.findByText("1-10 / 30")).toBeTruthy();
+  expect(await screen.findByText("1 / 3 페이지")).toBeTruthy();
   const user = userEvent.setup();
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: /25/, hidden: true }));
 
-  expect(await screen.findByText("1-25 / 30")).toBeTruthy();
+  expect(await screen.findByText("1 / 2 페이지")).toBeTruthy();
 });
 
 it("SimpleList 문서 예제: 세 줄 문구를 보이고 rowClick 함수로 편집·상세를 고른다", async () => {

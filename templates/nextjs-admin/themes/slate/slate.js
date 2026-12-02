@@ -471,6 +471,10 @@ export const slateTheme = {
       },
       "variant:yellow": {
         "--color-text-secondary": "light-dark(#4e5d72, #b0bac8)"
+      },
+      "variant:default": {
+        "borderRadius": "19px",
+        "borderWidth": "1px"
       }
     },
     "section": {

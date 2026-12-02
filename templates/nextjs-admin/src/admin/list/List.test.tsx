@@ -73,7 +73,7 @@ it("List는 perPage 10과 sort로 getList를 부르고 결과와 총수를 보�
     }),
   );
   expect(screen.getAllByRole("row")).toHaveLength(11);
-  expect(screen.getByText("1-10 / 12")).toBeTruthy();
+  expect(screen.getByText("1 / 2 페이지")).toBeTruthy();
 });
 
 it("SearchInput 필터를 입력하면 debounce 뒤 filter.q로 다시 부른다", async () => {
