@@ -4,7 +4,7 @@ import { useLocales } from "ra-core";
 import { Children, type ReactNode } from "react";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { LocalesMenuButton } from "./LocalesMenuButton";
-import { TitlePortal } from "./TitlePortal";
+import { SidebarToggleButton } from "./SidebarToggleButton";
 import { ToggleThemeButton } from "./ToggleThemeButton";
 import { UserMenu } from "./UserMenu";
 
@@ -35,7 +35,7 @@ export function AppBar({
   return (
     <TopNav
       className={className}
-      heading={Children.count(children) === 0 ? <TitlePortal /> : children}
+      heading={Children.count(children) === 0 ? <SidebarToggleButton /> : children}
       endContent={
         <HStack gap={2} vAlign="center">
           {toolbar}

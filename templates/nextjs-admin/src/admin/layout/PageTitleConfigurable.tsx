@@ -42,7 +42,7 @@ function PageTitleConfigurableInner({
   const record = useRecordContext();
   if (typeof titleFromPreferences === "string") {
     return (
-      <Text className={className}>
+      <Text type="inherit" className={className}>
         {translate(titleFromPreferences, { ...record, _: titleFromPreferences })}
       </Text>
     );
@@ -55,7 +55,7 @@ export function PageTitle({ className, defaultTitle, title }: PageTitleConfigura
   const translate = useTranslate();
   const value = title || defaultTitle;
   return (
-    <Text className={className}>
+    <Text type="inherit" className={className}>
       {typeof value === "string" ? translate(value, { _: value }) : value}
     </Text>
   );

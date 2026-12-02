@@ -17,7 +17,6 @@ import {
   SimpleForm,
   SimpleFormConfigurable,
   TextInput,
-  TitlePortal,
   TopToolbar,
   type DataProvider,
   type LayoutProps,
@@ -70,7 +69,6 @@ const dataProvider: DataProvider = {
 
 const FixtureAppBar = () => (
   <AppBar>
-    <TitlePortal />
     <InspectorButton />
   </AppBar>
 );
