@@ -126,18 +126,8 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
         value={rowClassName as (record: RaRecord, index: number) => string | undefined}
       >
         <VStack className={className} gap={2}>
-          {/* onToggleItem이 없으면(목록 밖 단독 사용) 선택 툴바를 그리지 않는다. */}
-          {onToggleItem &&
-            (bulkActionsToolbar ??
-              (hasBulkActions && (
-                <BulkActionsToolbar>
-                  {isValidElement(bulkActionButtons)
-                    ? (bulkActionButtons as ReactElement)
-                    : defaultBulkActionButtons}
-                </BulkActionsToolbar>
-              )))}
           {/* 표 상자의 테두리·모서리는 slate 테마의 card 부품이 맡는다. */}
-          <Card padding={0}>
+          <Card padding={0} className="RaDataTableBox">
             <Table density={density} hasHover={hover}>
               <DataTableRenderContext.Provider value="header">
                 <Head>{columns}</Head>
@@ -148,6 +138,16 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
               </DataTableRenderContext.Provider>
             </Table>
           </Card>
+          {/* 선택 툴바는 표 아래에 붙어 긴 표에서는 화면 아래에 떠 있다. onToggleItem이 없으면(목록 밖 단독 사용) 그리지 않는다. */}
+          {onToggleItem &&
+            (bulkActionsToolbar ??
+              (hasBulkActions && (
+                <BulkActionsToolbar>
+                  {isValidElement(bulkActionButtons)
+                    ? (bulkActionButtons as ReactElement)
+                    : defaultBulkActionButtons}
+                </BulkActionsToolbar>
+              )))}
         </VStack>
       </DataTableRowClassNameContext.Provider>
       <DataTableRenderContext.Provider value="columnsSelector">

@@ -65,3 +65,20 @@
 .RaFilterChip.astryx-button {
   border: var(--border-width) dashed var(--color-border-emphasized);
 }
+
+/* DataTable 상자: 표 머리·행 배경이 둥근 모서리 밖으로 삐져나오지 않게 자른다(clip은 스크롤 컨테이너를 만들지 않는다). */
+.RaDataTableBox {
+  overflow: clip;
+}
+
+/* BulkActionsToolbar(shadcn-admin): 알약 모양 줄이 표 아래에 붙고 긴 표에서는 화면 아래에 뜬다. 선택이 없으면 그리지 않는다. */
+.RaBulkActionsToolbar {
+  position: sticky;
+  bottom: var(--spacing-4);
+  z-index: 1;
+  align-self: center;
+  max-inline-size: 100%;
+  inline-size: fit-content;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-high);
+}
