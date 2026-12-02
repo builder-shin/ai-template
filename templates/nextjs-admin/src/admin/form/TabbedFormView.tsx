@@ -74,7 +74,11 @@ export function TabbedFormView(props: TabbedFormViewProps) {
   return (
     <TabbedFormSyncContext value={syncWithLocation}>
       <TabbedFormIdPrefixContext value={idPrefix}>
-        <VStack className={["tabbed-form", className].filter(Boolean).join(" ")} gap={2}>
+        <VStack
+          className={["tabbed-form", className].filter(Boolean).join(" ")}
+          gap={2}
+          maxWidth={640}
+        >
           {syncWithLocation ? (
             <Routes>
               <Route path="/*" element={renderTabHeaders()} />

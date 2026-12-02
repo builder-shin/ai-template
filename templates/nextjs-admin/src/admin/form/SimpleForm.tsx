@@ -24,16 +24,12 @@ export function SimpleForm<RecordType = unknown>({
 }: SimpleFormProps<RecordType>) {
   return (
     <Form<RecordType> {...rest}>
-      <VStack
-        className={className ?? ""}
-        data-form-fields=""
-        gap={4}
-        hAlign="stretch"
-        maxWidth={640}
-      >
-        {children}
+      <VStack gap={4} maxWidth={640}>
+        <VStack className={className ?? ""} gap={4} hAlign="stretch">
+          {children}
+        </VStack>
+        {toolbar}
       </VStack>
-      {toolbar}
     </Form>
   );
 }
