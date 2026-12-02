@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "관리"
+    "title": "관리",
+    "subtitle": "관리자 콘솔"
   },
   "auth": {
     "noAdminAccess": "관리 권한이 없는 계정입니다.",

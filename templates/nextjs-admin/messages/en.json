@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Admin"
+    "title": "Admin",
+    "subtitle": "Admin console"
   },
   "auth": {
     "noAdminAccess": "This account does not have admin access.",
