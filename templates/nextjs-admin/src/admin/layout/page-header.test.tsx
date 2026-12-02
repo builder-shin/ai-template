@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { renderAdminApp, createI18nProvider } from "../../../scripts/test/admin-render";
 import { Text } from "@astryxdesign/core/Text";
 import { Route } from "react-router-dom";
 import { AppBar, CustomRoutes, Layout, Resource, Title, type LayoutProps } from "..";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const withMessages = (extra: Record<string, unknown>) => {
   const base = createI18nProvider();
@@ -82,4 +85,31 @@ it("AppBar children still render in the top bar", async () => {
 
   expect(within(await screen.findByRole("banner")).getByText("Custom")).toBeTruthy();
   await waitFor(() => expect(document.getElementById("react-admin-title")?.textContent).toBe("글"));
+});
+
+const toggleName = createI18nProvider().translate("ra.action.close_menu");
+
+it("desktop top bar has the sidebar toggle and the sidebar has no second collapse button", async () => {
+  renderAdminApp(<Resource name="posts" list={() => <Title title="글" />} />, { path: "/posts" });
+
+  const banner = await screen.findByRole("banner");
+  expect(within(banner).getAllByRole("button", { name: toggleName })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: toggleName })).toHaveLength(1);
+});
+
+it("mobile width does not render our toggle (AppShell drawer button owns it)", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  }));
+  renderAdminApp(<Resource name="posts" list={() => <Title title="글" />} />, { path: "/posts" });
+
+  await screen.findByRole("heading", { name: "글" });
+  expect(screen.queryAllByRole("button", { name: toggleName })).toHaveLength(0);
 });

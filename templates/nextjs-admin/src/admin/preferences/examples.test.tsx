@@ -4,14 +4,13 @@ import { afterEach, expect, it } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderAdminApp } from "../../../scripts/test/admin-render";
-import { AppBar, InspectorButton, Layout, Resource, TitlePortal, type LayoutProps } from "..";
+import { AppBar, InspectorButton, Layout, Resource, type LayoutProps } from "..";
 
 afterEach(cleanup);
 
 it("InspectorButton 문서 예제: 앱 바의 버튼으로 설정 모드와 검사기를 연다", async () => {
   const MyAppBar = () => (
     <AppBar>
-      <TitlePortal />
       <InspectorButton />
     </AppBar>
   );

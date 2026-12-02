@@ -28,7 +28,7 @@ export function Title({ preferenceKey, ...props }: TitleProps) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 사유: react-admin Title처럼 마운트 뒤 한 번 DOM 자리를 다시 찾는다.
     setContainer((current) => (current && document.body.contains(current) ? current : find()));
-
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 사유: 설명 자리도 같은 이유로 마운트 뒤 다시 찾는다.
     setDescriptionContainer((current) =>
       current && document.body.contains(current) ? current : find("react-admin-description"),
     );

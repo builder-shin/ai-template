@@ -25,7 +25,6 @@ import {
   SimpleFormConfigurable,
   TextInput,
   Title,
-  TitlePortal,
   type LayoutProps,
 } from "..";
 
@@ -122,7 +121,6 @@ it("편집기가 열린 Configurable이 사라지면 검사기는 기본 내용�
 
 const MyAppBar = () => (
   <AppBar>
-    <TitlePortal />
     <InspectorButton />
   </AppBar>
 );

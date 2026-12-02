@@ -28,7 +28,11 @@ export function Sidebar({ children, className }: SidebarProps) {
         />
       }
       footer={<SidebarUserCard />}
-      collapsible={{ isCollapsed: !open, onCollapsedChange: (collapsed) => setOpen(!collapsed) }}
+      collapsible={{
+        hasButton: false,
+        isCollapsed: !open,
+        onCollapsedChange: (collapsed) => setOpen(!collapsed),
+      }}
     >
       {children}
     </SideNav>
