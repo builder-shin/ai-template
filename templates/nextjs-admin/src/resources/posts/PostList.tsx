@@ -1,4 +1,5 @@
 import {
+  CanAccess,
   DataTable,
   DateField,
   List,
@@ -24,9 +25,12 @@ export function PostList() {
         <DataTable.Col source="status" disableSort>
           <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
-        <DataTable.Col source="authorId" disableSort>
-          <ReferenceField source="authorId" reference="users" link={false} />
-        </DataTable.Col>
+        {/* 참조 열은 참조 리소스를 읽을 수 있을 때만 그린다. 없으면 칸마다 오류 아이콘이 뜬다. */}
+        <CanAccess action="list" resource="users">
+          <DataTable.Col source="authorId" disableSort>
+            <ReferenceField source="authorId" reference="users" link={false} />
+          </DataTable.Col>
+        </CanAccess>
         <DataTable.Col source="createdAt" field={DateField} />
         <DataTable.Col source="publishedAt" field={DateField} />
         <DataTable.Col>
