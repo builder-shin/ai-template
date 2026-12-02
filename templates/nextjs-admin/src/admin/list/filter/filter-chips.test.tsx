@@ -109,6 +109,7 @@ it("alwaysOn filters render inline, others as chips", async () => {
 });
 
 it("choosing a value in the chip popover sets the list filter", async () => {
+  const error = vi.spyOn(console, "error");
   const { getList, user } = setup();
   await screen.findByText("첫 글");
 
@@ -122,6 +123,10 @@ it("choosing a value in the chip popover sets the list filter", async () => {
   });
   await waitFor(() => expect(screen.queryByText("첫 글")).toBeNull());
   expect(screen.getByRole("button", { name: "상태: 게시됨" })).toBeTruthy();
+  // 칩 입력이 늦게 등록되어도 alwaysOn 검색 입력을 렌더 중에 다시 그리지 않는다.
+  expect(error.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+    expect.stringContaining("Cannot update a component"),
+  );
 });
 
 it("ReferenceInput chip searches remote options", async () => {
