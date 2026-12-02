@@ -49,8 +49,6 @@ export const DataTableRow = memo(function DataTableRow({ children, className }: 
   };
 
   const handleClick = async (event: MouseEvent) => {
-    // 칸 안의 확인 대화상자·메뉴 클릭은 행 클릭이 아니다(React 이벤트는 대화상자에서도 행으로 번진다).
-    if ((event.target as Element).closest("dialog, [role=menu]")) return;
     const link = await (typeof rowClick === "function"
       ? rowClick(record.id, resource, record)
       : rowClick);

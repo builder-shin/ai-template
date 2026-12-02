@@ -5,7 +5,6 @@ import { useMemo, type ReactNode } from "react";
 import { Logout } from "./Logout";
 
 export interface SidebarUserCardProps {
-  className?: string;
   children?: ReactNode;
 }
 

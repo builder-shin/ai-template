@@ -121,7 +121,7 @@ it("필터 칩을 열면 그 입력에 초점이 가고, 값을 넣은 뒤 칩�
   );
   await user.keyboard("{Escape}");
 
-  await user.click(await screen.findByRole("button", { name: "이 필터 제거" }));
+  await user.click(await screen.findByRole("button", { name: "제목 필터 제거" }));
   await waitFor(() =>
     expect(getList).toHaveBeenLastCalledWith("posts", expect.objectContaining({ filter: {} })),
   );

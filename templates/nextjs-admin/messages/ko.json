@@ -18,6 +18,9 @@
       "page_of": "%{page} / %{pages} 페이지",
       "first": "첫 페이지로 이동",
       "last": "마지막 페이지로 이동"
+    },
+    "filter": {
+      "remove": "%{label} 필터 제거"
     }
   },
   "auth": {

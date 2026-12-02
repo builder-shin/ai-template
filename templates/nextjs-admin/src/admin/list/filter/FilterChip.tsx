@@ -134,7 +134,10 @@ export function FilterChip({ className, input }: FilterChipProps) {
       {hasValue && (
         <IconButton
           icon={<Icon icon="close" />}
-          label={translate("ra.action.remove_filter")}
+          label={translate("app.filter.remove", {
+            label,
+            _: `${translate("ra.action.remove_filter")}: ${label}`,
+          })}
           onClick={() => hideFilter(source)}
           size="sm"
           variant="ghost"

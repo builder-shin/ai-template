@@ -48,9 +48,16 @@ export function Pagination({
         );
   const rowsLabel = translate("ra.navigation.page_rows_per_page");
   const ActionsComponent = Actions ?? (total != null ? PaginationActions : undefined);
+  const hasSelector = rowsPerPageOptions.length > 1;
   return (
-    <HStack className={className} gap={3} hAlign="between" vAlign="center" wrap="wrap">
-      {rowsPerPageOptions.length > 1 ? (
+    <HStack
+      className={className}
+      gap={3}
+      hAlign={hasSelector ? "between" : "end"}
+      vAlign="center"
+      wrap="wrap"
+    >
+      {hasSelector && (
         <HStack gap={1} vAlign="center">
           {/* 보이는 글은 장식이고 접근 이름은 Selector 라벨 하나다(두 번 읽히지 않게). */}
           <Text aria-hidden>{rowsLabel}</Text>
@@ -63,8 +70,6 @@ export function Pagination({
             onChange={(value) => value && setPerPage(Number(value))}
           />
         </HStack>
-      ) : (
-        <Text>{null}</Text>
       )}
       <HStack gap={3} vAlign="center">
         <Text>{status}</Text>

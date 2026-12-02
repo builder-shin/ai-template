@@ -18,6 +18,9 @@
       "page_of": "Page %{page} of %{pages}",
       "first": "Go to first page",
       "last": "Go to last page"
+    },
+    "filter": {
+      "remove": "Remove %{label} filter"
     }
   },
   "auth": {

@@ -105,10 +105,7 @@ it("alwaysOn filters render inline, others as chips", async () => {
   expect(toolbar.queryByRole("combobox", { hidden: true })).toBeNull();
   expect(screen.queryByRole("button", { name: "필터 추가" })).toBeNull();
   // 열 보기 버튼은 도구 줄의 오른쪽 끝이다.
-  const toolbarButtons = toolbar.getAllByRole("button");
-  expect(
-    toolbarButtons.at(-1)?.getAttribute("aria-label") ?? toolbarButtons.at(-1)?.textContent,
-  ).toContain("열");
+  expect(toolbar.getAllByRole("button").at(-1)).toBe(toolbar.getByRole("button", { name: "열" }));
 });
 
 it("choosing a value in the chip popover sets the list filter", async () => {
@@ -169,11 +166,11 @@ it("reopening a chip shows the current value; clearing removes it from filterVal
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "상태" })).toBeNull());
 
-  await user.click(screen.getByRole("button", { name: "이 필터 제거" }));
+  await user.click(screen.getByRole("button", { name: "상태 필터 제거" }));
   await waitFor(() => expect(lastPostsFilter(getList)).toEqual({}));
   expect(await screen.findByText("첫 글")).toBeTruthy();
   expect(screen.getByRole("button", { name: "상태" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "이 필터 제거" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "상태 필터 제거" })).toBeNull();
 });
 
 it("saved queries remain reachable", async () => {
