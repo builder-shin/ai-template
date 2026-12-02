@@ -44,7 +44,7 @@ export function Tab({
   count,
   icon,
   label,
-  spacing = 1,
+  spacing = 4,
   syncWithLocation = true,
   value,
 }: TabProps) {

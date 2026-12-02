@@ -15,7 +15,7 @@ export function SimpleShowLayout({
   children,
   className,
   record: recordProp,
-  spacing = 1,
+  spacing = 4,
 }: SimpleShowLayoutProps) {
   const record = useRecordContext(recordProp ? { record: recordProp } : undefined);
   if (!record) return null;

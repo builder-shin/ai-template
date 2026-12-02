@@ -107,7 +107,11 @@ describe("authProvider", () => {
     const { provider, fetch } = setup(() => json(200, admin));
     await provider.checkAuth({});
     expect(await provider.canAccess!({ resource: "posts", action: "list" })).toBe(true);
-    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    expect(await provider.getIdentity!()).toEqual({
+      id: "u1",
+      fullName: "관리자",
+      email: "admin@example.com",
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -185,7 +189,11 @@ describe("authProvider", () => {
     await expect(provider.checkAuth({})).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
-    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    expect(await provider.getIdentity!()).toEqual({
+      id: "u1",
+      fullName: "관리자",
+      email: "admin@example.com",
+    });
     // 중단 중에는 기억하지 않아 canAccess·getIdentity도 다시 읽는다.
     expect(fetch).toHaveBeenCalledTimes(4);
   });
@@ -215,7 +223,11 @@ describe("authProvider", () => {
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(true);
     provider.invalidate();
     await expect(provider.checkAuth({})).resolves.toBeUndefined();
-    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "관리자" });
+    expect(await provider.getIdentity!()).toEqual({
+      id: "u1",
+      fullName: "관리자",
+      email: "admin@example.com",
+    });
     status = 401;
     provider.invalidate();
     expect(await provider.canAccess!({ resource: "posts", action: "create" })).toBe(false);
@@ -355,7 +367,11 @@ describe("authProvider", () => {
 
   it("getIdentity는 이름이 없으면 이메일을 fullName으로 쓴다", async () => {
     const { provider } = setup(() => json(200, { ...admin, name: null }));
-    expect(await provider.getIdentity!()).toEqual({ id: "u1", fullName: "admin@example.com" });
+    expect(await provider.getIdentity!()).toEqual({
+      id: "u1",
+      fullName: "admin@example.com",
+      email: "admin@example.com",
+    });
   });
 
   it("login은 email과 username 중 있는 값을 보낸다", async () => {

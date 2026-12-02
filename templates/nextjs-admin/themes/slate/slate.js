@@ -443,7 +443,13 @@ export const slateTheme = {
     },
     "card": {
       "base": {
-        "padding": "var(--spacing-3)"
+        "padding": "var(--spacing-3)",
+        ":where(.astryx-card[data-variant=\"default\"] *)": {
+          "--astryx-card-padding-block-start": "initial",
+          "--astryx-card-padding-block-end": "initial",
+          "--astryx-card-padding-inline-start": "initial",
+          "--astryx-card-padding-inline-end": "initial"
+        }
       },
       "variant:blue": {
         "--color-text-secondary": "light-dark(#445267, #b0bac8)"
@@ -473,8 +479,12 @@ export const slateTheme = {
         "--color-text-secondary": "light-dark(#4e5d72, #b0bac8)"
       },
       "variant:default": {
-        "borderRadius": "19px",
-        "borderWidth": "1px"
+        "borderRadius": "14px",
+        "borderWidth": "1px",
+        "--astryx-card-padding-block-start": "24px",
+        "--astryx-card-padding-block-end": "24px",
+        "--astryx-card-padding-inline-start": "24px",
+        "--astryx-card-padding-inline-end": "24px"
       }
     },
     "section": {

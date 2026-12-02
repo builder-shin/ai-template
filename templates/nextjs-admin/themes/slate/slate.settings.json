@@ -198,15 +198,22 @@
       "mode": "dark"
     },
     {
+      "thing": "border-width",
+      "value": "1px",
+      "source": "property",
+      "on": "card",
+      "when": "variant:default"
+    },
+    {
       "thing": "corners",
-      "value": "round",
+      "value": "14px",
       "source": "dial",
       "on": "card",
       "when": "variant:default"
     },
     {
-      "thing": "border-width",
-      "value": "1px",
+      "thing": "padding",
+      "value": "24px",
       "source": "property",
       "on": "card",
       "when": "variant:default"

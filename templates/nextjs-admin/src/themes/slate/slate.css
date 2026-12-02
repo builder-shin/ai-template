@@ -545,6 +545,13 @@
     --astryx-card-padding: var(--spacing-3);
   }
 
+  .astryx-card:where(.astryx-card[data-variant="default"] *) {
+    --astryx-card-padding-block-start: initial;
+    --astryx-card-padding-block-end: initial;
+    --astryx-card-padding-inline-start: initial;
+    --astryx-card-padding-inline-end: initial;
+  }
+
   .astryx-card[data-variant="blue"] {
     --color-text-secondary: light-dark(#445267, #b0bac8);
   }
@@ -582,13 +589,17 @@
   }
 
   .astryx-card[data-variant="default"] {
-    border-radius: 19px;
+    border-radius: 14px;
     border-width: 1px;
-    --_card-radius: 19px;
-    --_card-radius-top-left: 19px;
-    --_card-radius-top-right: 19px;
-    --_card-radius-bottom-right: 19px;
-    --_card-radius-bottom-left: 19px;
+    --astryx-card-padding-block-start: 24px;
+    --astryx-card-padding-block-end: 24px;
+    --astryx-card-padding-inline-start: 24px;
+    --astryx-card-padding-inline-end: 24px;
+    --_card-radius: 14px;
+    --_card-radius-top-left: 14px;
+    --_card-radius-top-right: 14px;
+    --_card-radius-bottom-right: 14px;
+    --_card-radius-bottom-left: 14px;
     --_card-radius-start-start: initial;
     --_card-radius-start-end: initial;
     --_card-radius-end-start: initial;

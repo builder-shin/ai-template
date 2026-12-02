@@ -35,7 +35,7 @@ export function Layout({
         </SidebarComponent>
       }
     >
-      <VStack gap={1}>
+      <VStack gap={1} paddingBlockEnd={4}>
         <TitlePortal />
         {/* Title이 resources.<이름>.description을 그려 넣는 자리 */}
         <Text id="react-admin-description" color="secondary">

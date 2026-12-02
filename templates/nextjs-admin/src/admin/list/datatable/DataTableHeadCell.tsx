@@ -61,6 +61,8 @@ export const DataTableHeadCell = memo(function DataTableHeadCell(props: DataTabl
           <Button
             variant="ghost"
             size="sm"
+            // 글자를 셀 내용과 맞추려고 버튼 안쪽 여백만큼 바깥으로 당긴다(admin.css).
+            className={`RaDataTableHeadCell-sort RaDataTableHeadCell-sort-${align}`}
             label={String(fieldLabel)}
             tooltip={translate("ra.sort.sort_by", {
               field: fieldLabel,

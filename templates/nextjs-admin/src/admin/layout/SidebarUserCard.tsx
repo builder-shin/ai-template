@@ -25,7 +25,7 @@ export function SidebarUserCard({ children }: SidebarUserCardProps) {
         icon={
           <Avatar name={name} {...(identity?.avatar ? { src: identity.avatar } : {})} size="sm" />
         }
-        {...(typeof email === "string" ? { subheading: email } : {})}
+        {...(typeof email === "string" && email !== name ? { subheading: email } : {})}
         menu={items}
       />
     </UserMenuContextProvider>
