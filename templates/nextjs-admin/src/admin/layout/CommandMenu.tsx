@@ -1,4 +1,4 @@
-import { CommandPalette } from "@astryxdesign/core/CommandPalette";
+import { CommandPalette, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
 import { useAppShellMobile } from "@astryxdesign/core/AppShell";
 import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -67,6 +67,8 @@ export function CommandMenu({ className }: CommandMenuProps) {
         onOpenChange={setOpen}
         searchSource={source}
         label={label}
+        // Astryx ko-KR 문구에 입력 이름이 없어 기본 입력이 영어 "Search commands"로 읽힌다.
+        input={<CommandPaletteInput label={label} />}
         onValueChange={(id) => items.find((item) => item.id === id)?.run()}
       />
     </>

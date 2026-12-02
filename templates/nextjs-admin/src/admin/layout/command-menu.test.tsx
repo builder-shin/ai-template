@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createI18nProvider, testTheme } from "../../../scripts/test/admin-render";
 import {
@@ -79,6 +79,14 @@ it("opens from the top bar search button", async () => {
   const { user } = setup();
   await user.click(await screen.findByRole("button", { name: "검색" }));
   expect(await open()).toBeTruthy();
+});
+
+it("names the search field with the translated label", async () => {
+  const { user } = setup();
+  await user.click(await screen.findByRole("button", { name: "검색" }));
+  const dialog = await open();
+  const field = await within(dialog).findByRole("combobox", { name: "검색" });
+  expect(field.getAttribute("aria-label")).toBe("검색");
 });
 
 it("opens while a text input has focus and restores focus on Escape", async () => {
