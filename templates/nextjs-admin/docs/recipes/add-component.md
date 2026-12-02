@@ -4,7 +4,7 @@
 
 ## 순서
 
-1. 대상을 정한다. `src/admin/parity/react-admin-5.15.7.json`의 `components`·`hooks`·`exports`에 이름이 있는지 본다. `excluded`에 있으면 만들지 않는다. 목록에 없는 이름은 앱 부품이므로 `src/resources`에 둔다. 예외는 여러 리소스가 함께 쓰는 shadcn 모양 부품(`RowActions`·`StatusField`·`resourceIcons`·`SidebarUserCard`·`CommandMenu`)이다. 이들은 `src/admin`에 두고 "react-admin에 없는 이름이다" 주석을 달며, 문구는 `app.*` 키에 `_` 기본값을 준다.
+1. 대상을 정한다. `src/admin/parity/react-admin-5.15.7.json`의 `components`·`hooks`·`exports`에 이름이 있는지 본다. `excluded`에 있으면 만들지 않는다. 목록에 없는 이름은 앱 부품이므로 `src/resources`에 둔다. 예외는 여러 리소스가 함께 쓰는 shadcn 모양 부품(`RowActions`·`FilterChip`·`StatusField`·`resourceIcons`·`SidebarUserCard`·`CommandMenu`)이다. 이들은 `src/admin`에 두고 "react-admin에 없는 이름이다" 주석을 달며, 문구는 `app.*` 키에 `_` 기본값을 준다.
 2. 원본을 읽는다. 저장하지 말고 출력만 본다.
    - 소스: `gh api 'repos/marmelab/react-admin/contents/packages/ra-ui-materialui/src/<경로>?ref=v5.15.7' -H 'Accept: application/vnd.github.raw'`
    - 문서: `gh api 'repos/marmelab/react-admin/contents/docs/<Name>.md?ref=v5.15.7' -H 'Accept: application/vnd.github.raw'`
