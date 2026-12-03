@@ -135,7 +135,7 @@ export function createAuthProvider(
     },
     async getIdentity() {
       const { id, name, email } = await current();
-      return { id, fullName: name ?? email ?? id };
+      return { id, fullName: name ?? email ?? id, ...(email ? { email } : {}) };
     },
     async canAccess({ resource, action }: { resource: string; action: string }) {
       const user = await current().catch(() => null);

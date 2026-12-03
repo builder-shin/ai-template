@@ -126,6 +126,29 @@ it("시스템 역할은 삭제 버튼이 없다", async () => {
   expect(screen.getByDisplayValue("editor").hasAttribute("readonly")).toBe(false);
 });
 
+it("역할 목록의 행 메뉴는 시스템 역할에 삭제가 없고 일반 역할에는 있다", async () => {
+  const { t, user } = setup("/roles", manager);
+  const menuOf = async (name: string) => {
+    const row = (await screen.findByText(name)).closest("tr")!;
+    await user.click(
+      await within(row).findByRole("button", { name: t("app.row.actions", { name }) }),
+    );
+    return screen.findByRole("menu");
+  };
+  // 대조를 먼저 본다: 일반 역할은 권한 확인 뒤 삭제 항목이 생긴다.
+  const editorMenu = await menuOf("editor");
+  expect(
+    await within(editorMenu).findByRole("menuitem", { name: t("ra.action.delete") }),
+  ).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+  // 같은 권한 확인으로 그리는 보기·편집 항목이 다 나온 뒤에 본다. 일찍 보면 항목이 없어도 통과한다.
+  const memberMenu = await menuOf("member");
+  await waitFor(() => expect(within(memberMenu).getAllByRole("menuitem")).toHaveLength(2));
+  expect(within(memberMenu).queryByRole("menuitem", { name: t("ra.action.delete") })).toBeNull();
+});
+
 it("역할 편집에서 권한을 고르면 permissions 배열을 보낸다", async () => {
   const { sent, t, user } = setup("/roles/r-editor", manager);
   const write = await screen.findByRole("checkbox", { name: "Write posts." });

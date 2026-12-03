@@ -1,3 +1,4 @@
+import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/Stack";
 import { Table } from "@astryxdesign/core/Table";
 import {
@@ -31,6 +32,8 @@ import { DataTableLoading, type DataTableLoadingProps } from "./datatable/DataTa
 import { DataTableNumberColumn } from "./datatable/DataTableNumberColumn";
 
 export type { DataTableColumnProps } from "./datatable/DataTableColumn";
+// react-admin에 없는 이름이다. 진입점은 DataTable과 함께 낸다.
+export { RowActions, type RowActionsProps, type RowAction } from "./RowActions";
 
 // 로딩 칸은 DataTable이 DataTableLoading으로 채운다. Partial이라 그 prop을 따로 빼지 않는다.
 export interface DataTableProps<RecordType extends RaRecord = RaRecord> extends Omit<
@@ -125,7 +128,19 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
         value={rowClassName as (record: RaRecord, index: number) => string | undefined}
       >
         <VStack className={className} gap={2}>
-          {/* onToggleItem이 없으면(목록 밖 단독 사용) 선택 툴바를 그리지 않는다. */}
+          {/* 표 상자의 테두리·모서리(8px)는 slate 테마의 card variant:transparent가 맡는다. 다른 카드는 14px다. */}
+          <Card variant="transparent" padding={0} className="RaDataTableBox">
+            <Table density={density} hasHover={hover}>
+              <DataTableRenderContext.Provider value="header">
+                <Head>{columns}</Head>
+              </DataTableRenderContext.Provider>
+              <Body>{columns}</Body>
+              <DataTableRenderContext.Provider value="footer">
+                <Foot>{columns}</Foot>
+              </DataTableRenderContext.Provider>
+            </Table>
+          </Card>
+          {/* 선택 툴바는 표 아래에 붙어 긴 표에서는 화면 아래에 떠 있다. onToggleItem이 없으면(목록 밖 단독 사용) 그리지 않는다. */}
           {onToggleItem &&
             (bulkActionsToolbar ??
               (hasBulkActions && (
@@ -135,15 +150,6 @@ function DataTableImpl<RecordType extends RaRecord = RaRecord>(props: DataTableP
                     : defaultBulkActionButtons}
                 </BulkActionsToolbar>
               )))}
-          <Table density={density} hasHover={hover}>
-            <DataTableRenderContext.Provider value="header">
-              <Head>{columns}</Head>
-            </DataTableRenderContext.Provider>
-            <Body>{columns}</Body>
-            <DataTableRenderContext.Provider value="footer">
-              <Foot>{columns}</Foot>
-            </DataTableRenderContext.Provider>
-          </Table>
         </VStack>
       </DataTableRowClassNameContext.Provider>
       <DataTableRenderContext.Provider value="columnsSelector">

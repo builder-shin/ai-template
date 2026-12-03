@@ -38,6 +38,17 @@ const lastAdmin = {
   relationships: { roles: { data: [{ type: "roles", id: "r1" }] } },
 };
 
+const deletedUser = {
+  ...lastAdmin,
+  id: "u4",
+  attributes: {
+    ...lastAdmin.attributes,
+    email: "gone@example.com",
+    name: "탈퇴한 사용자",
+    status: "deleted",
+  },
+};
+
 function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Response {
   const route = `${init.method ?? "GET"} ${url.pathname}`;
   switch (route) {
@@ -50,7 +61,7 @@ function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Re
         permissions,
       });
     case "GET /bff/api/users":
-      return json(200, { data: [lastAdmin], meta: { page: { total: 1 } } });
+      return json(200, { data: [lastAdmin, deletedUser], meta: { page: { total: 2 } } });
     case "GET /bff/api/users/u2":
       return json(200, { data: lastAdmin });
     case "GET /bff/api/roles":
@@ -64,13 +75,7 @@ function respond(url: URL, init: RequestInit, permissions: PermissionCode[]): Re
     case "GET /bff/api/users/u3":
       return json(200, { data: { ...lastAdmin, id: "u3" } });
     case "GET /bff/api/users/u4":
-      return json(200, {
-        data: {
-          ...lastAdmin,
-          id: "u4",
-          attributes: { ...lastAdmin.attributes, status: "deleted" },
-        },
-      });
+      return json(200, { data: deletedUser });
     default:
       return json(404, { errors: [{ status: "404", code: "resource.not_found", title: "x" }] });
   }
@@ -151,6 +156,28 @@ it("마지막 관리자 삭제가 422면 오류 문구를 보이고 행이 남�
   await user.click(screen.getByRole("link", { name: t("resources.users.name", 2) }));
   expect(await screen.findByText("마지막 관리자")).toBeTruthy();
   expect(error).toHaveBeenCalled();
+});
+
+it("사용자 목록의 행 메뉴는 탈퇴한 사용자에 삭제가 없고 활성 사용자에는 있다", async () => {
+  const { t, user } = setup("/users", manager);
+  const menuOf = async (name: string) => {
+    const row = (await screen.findByText(name)).closest("tr")!;
+    await user.click(
+      await within(row).findByRole("button", { name: t("app.row.actions", { name }) }),
+    );
+    return screen.findByRole("menu");
+  };
+  const activeMenu = await menuOf("마지막 관리자");
+  expect(
+    await within(activeMenu).findByRole("menuitem", { name: t("ra.action.delete") }),
+  ).toBeTruthy();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+  // 서버는 탈퇴한 사용자 삭제를 409로 거절한다. 보기·편집 항목이 다 나온 뒤에 본다.
+  const deletedMenu = await menuOf("탈퇴한 사용자");
+  await waitFor(() => expect(within(deletedMenu).getAllByRole("menuitem")).toHaveLength(2));
+  expect(within(deletedMenu).queryByRole("menuitem", { name: t("ra.action.delete") })).toBeNull();
 });
 
 it("역할을 고르지 않고 만들면 relationships 없이 보내고 비밀번호를 URL에 싣지 않는다", async () => {

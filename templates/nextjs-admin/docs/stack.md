@@ -42,7 +42,7 @@ Next의 관리 지침 삽입은 `agentRules: false`로 끈다. Next 설정이 �
 
 ## Astryx
 
-- Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS(`reset.css`, `astryx.css`, 테마 CSS)를 불러온다. `src/app/globals.css`가 `@astryxdesign/core/reset.css`·`astryx.css`를, `astryx theme add`가 만든 `src/astryx-themes.ts`가 `@astryxdesign/theme-neutral/theme.css`·`fonts.css`를 불러온다. 화면 코드는 CSS를 가져오지 않는다.
+- Astryx는 StyleX 빌드 플러그인 없이 미리 빌드한 CSS(`reset.css`, `astryx.css`, 테마 CSS)를 불러온다. `src/app/globals.css`가 `@astryxdesign/core/reset.css`·`astryx.css`를, `astryx theme add`가 만든 `src/astryx-themes.ts`가 로컬 테마 `src/themes/slate/`의 `slate.css`·`slate.fonts.css`(`@fontsource/inter`)를 불러온다. `slate`는 neutral을 바탕으로 만들어 `@astryxdesign/theme-neutral`을 가져온다. 화면 코드는 CSS를 가져오지 않는다.
 - Astryx 한국어(D14): `@astryxdesign/core/locales/ko-KR.generated.js`가 있다. `Admin`이 `InternationalizationProvider`에 현재 ra 로케일과 `{ ko: koKR }`를 넘겨 Pagination·Table·Selector 같은 Astryx 내부 문구도 한국어로 보인다. 영어는 Astryx에 들어 있다.
 - 기본 아이콘은 lucide-react 그림을 `withRaIcons`가 Admin 테마의 `ra:*` 이름으로 등록한 것이다. 다른 `Theme` 아래에서는 사라진다([아키텍처](architecture.md#기본-아이콘과-기본-버튼m2-task-3)). neutral 테마의 `neutralIconRegistry`는 연결하지 않는다.
 - `astryx doctor --built .`는 경고만 내고 실패하지 않으므로 CI가 E2E 빌드 뒤에 돌려 경고를 확인한다. 이 빌드에는 `/e2e-fixtures` 경로가 들어 있으며 경고는 통과로 본다. 전체 `pnpm check`에는 빌드 없는 `astryx doctor`가 `harness` 앞 단계로 있고, 빠른 검사에는 없다. CLI는 purity의 처음 5건만 출력하므로 전체는 CLI의 `api/doctor/built-checks.mjs`의 `scanBuilt(".", [...]).findings`로 본다. M2 마감(Task 25d) 결과는 실패 0, 경고 3이다(테마 모듈 사용을 증명하지 못함 2, purity 328건).

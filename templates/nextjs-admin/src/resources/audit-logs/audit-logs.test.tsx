@@ -101,10 +101,11 @@ it("toIsoDateTime은 빈 값을 null로, 지역 시각을 시간대가 붙은 IS
 
 it("감사 로그 기간 필터는 시간대가 붙은 ISO로 보낸다", async () => {
   vi.stubEnv("TZ", "Asia/Seoul");
-  const displayed = encodeURIComponent(JSON.stringify({ createdFrom: true }));
-  const { t, urls, user } = setup(`/audit-logs?displayedFilters=${displayed}`);
+  const { t, urls, user } = setup("/audit-logs");
   await screen.findAllByText(t("resources.audit-logs.action.user.deactivated"));
   const label = t("resources.audit-logs.fields.createdFrom");
+  // 기간 시작·끝은 도구 줄의 칩 두 개다. 시작 칩을 열면 팝오버에 DateTimeInput이 보인다.
+  await user.click(screen.getByRole("button", { name: label }));
   // 날짜 칸은 달력 대화상자를 여는 combobox, 시간 칸은 textbox다(Astryx DateTimeInput).
   const date = await screen.findByRole("combobox", { name: label });
   await user.type(date, "2026-11-01");

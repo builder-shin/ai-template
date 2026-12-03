@@ -1,12 +1,13 @@
 import {
+  CanAccess,
   DataTable,
   DateField,
   List,
   ReferenceField,
+  RowActions,
   SearchInput,
-  SelectField,
   SelectInput,
-  ShowButton,
+  StatusField,
 } from "@/admin";
 import { statusChoices } from "./choices";
 
@@ -22,15 +23,18 @@ export function PostList() {
       <DataTable>
         <DataTable.Col source="title" />
         <DataTable.Col source="status" disableSort>
-          <SelectField source="status" choices={statusChoices} />
+          <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
-        <DataTable.Col source="authorId" disableSort>
-          <ReferenceField source="authorId" reference="users" link={false} />
-        </DataTable.Col>
+        {/* 참조 열은 참조 리소스를 읽을 수 있을 때만 그린다. 없으면 칸마다 오류 아이콘이 뜬다. */}
+        <CanAccess action="list" resource="users">
+          <DataTable.Col source="authorId" disableSort>
+            <ReferenceField source="authorId" reference="users" link={false} />
+          </DataTable.Col>
+        </CanAccess>
         <DataTable.Col source="createdAt" field={DateField} />
         <DataTable.Col source="publishedAt" field={DateField} />
         <DataTable.Col>
-          <ShowButton />
+          <RowActions />
         </DataTable.Col>
       </DataTable>
     </List>

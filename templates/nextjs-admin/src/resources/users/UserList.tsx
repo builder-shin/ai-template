@@ -5,9 +5,11 @@ import {
   List,
   ReferenceArrayField,
   ReferenceInput,
+  RowActions,
   SearchInput,
-  SelectField,
   SelectInput,
+  StatusField,
+  WithRecord,
 } from "@/admin";
 import { statusChoices } from "./choices";
 
@@ -27,12 +29,24 @@ export function UserList() {
         <DataTable.Col source="name" />
         <DataTable.Col source="email" field={EmailField} />
         <DataTable.Col source="status" disableSort>
-          <SelectField source="status" choices={statusChoices} />
+          <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
         <DataTable.Col source="roleIds" disableSort>
           <ReferenceArrayField source="roleIds" reference="roles" />
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
+        <DataTable.Col>
+          {/* 탈퇴한 사용자는 서버가 삭제를 거절하므로(409) 삭제를 뺀다. */}
+          <WithRecord
+            render={(record) => (
+              <RowActions
+                actions={
+                  record.status === "deleted" ? ["show", "edit"] : ["show", "edit", "delete"]
+                }
+              />
+            )}
+          />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

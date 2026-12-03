@@ -4,7 +4,9 @@ import {
   DateField,
   List,
   ReferenceArrayField,
+  RowActions,
   SearchInput,
+  WithRecord,
 } from "@/admin";
 
 const filters = [<SearchInput key="q" source="q" alwaysOn />];
@@ -22,6 +24,16 @@ export function RoleList() {
           <ReferenceArrayField source="permissions" reference="permissions" />
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
+        <DataTable.Col>
+          {/* 시스템 역할은 서버가 삭제를 거절하므로(422) 편집 화면처럼 삭제를 뺀다. */}
+          <WithRecord
+            render={(record) => (
+              <RowActions
+                actions={record.isSystem ? ["show", "edit"] : ["show", "edit", "delete"]}
+              />
+            )}
+          />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

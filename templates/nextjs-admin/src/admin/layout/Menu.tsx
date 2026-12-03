@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { DashboardMenuItem } from "./DashboardMenuItem";
 import { MenuDenseContext, MenuItemLink } from "./MenuItemLink";
 import { ResourceMenuItem } from "./ResourceMenuItem";
-import { ResourceMenuItems } from "./ResourceMenuItems";
+import { ResourceMenuGroups, ResourceMenuItems, useResourceMenuGroups } from "./ResourceMenuItems";
 
 export interface MenuProps {
   children?: ReactNode;
@@ -16,6 +16,7 @@ export function Menu({ children, className, dense = false }: MenuProps) {
   const translate = useTranslate();
   const title = useDefaultTitle();
   const hasDashboard = useHasDashboard();
+  const { ungrouped } = useResourceMenuGroups();
   return (
     <MenuDenseContext.Provider value={dense}>
       <SideNavSection
@@ -24,8 +25,9 @@ export function Menu({ children, className, dense = false }: MenuProps) {
         isHeaderHidden
       >
         {hasDashboard && !children && <DashboardMenuItem />}
-        {children ?? <ResourceMenuItems />}
+        {children ?? ungrouped.map((name) => <ResourceMenuItem key={name} name={name} />)}
       </SideNavSection>
+      {!children && <ResourceMenuGroups />}
     </MenuDenseContext.Provider>
   );
 }

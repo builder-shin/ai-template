@@ -1,4 +1,7 @@
 import { Heading } from "@astryxdesign/core/Heading";
+import { Icon } from "@astryxdesign/core/Icon";
+import { VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
 import { useCheckAuth, useDefaultTitle, useNavigate, useTranslate } from "ra-core";
 import { useEffect, type ReactNode } from "react";
 import { AuthLayout } from "./AuthLayout";
@@ -24,9 +27,13 @@ export function Login({ children = <LoginForm />, className }: LoginProps) {
   }, [checkAuth, navigate]);
   return (
     <AuthLayout {...(className ? { className } : {})}>
-      <Heading level={1}>
-        {typeof title === "string" ? translate(title, { _: title }) : title}
-      </Heading>
+      <VStack gap={2} hAlign="center">
+        <Icon icon="ra:dashboard" size="lg" />
+        <Heading level={1}>
+          {typeof title === "string" ? translate(title, { _: title }) : title}
+        </Heading>
+        <Text color="secondary">{translate("app.login.description", { _: "" })}</Text>
+      </VStack>
       {children}
     </AuthLayout>
   );

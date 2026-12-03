@@ -93,13 +93,15 @@ it("Admin 문서 예제: Resource의 list 화면을 첫 화면으로 그린다",
   expect(await screen.findByText("PostList page")).toBeTruthy();
 });
 
-it("AppBar 문서 예제: 기본 툴바와 제목 자리를 그린다", () => {
+it("AppBar 문서 예제: 기본 툴바와 사이드바 토글을 그린다", () => {
   // color·position은 MUI AppBar props라 받지 않는다.
   const MyAppBar = () => <AppBar />;
   renderAdmin(<MyAppBar />);
 
   expect(screen.getByRole("button", { name: "라이트·다크 모드 전환" })).toBeTruthy();
-  expect(document.getElementById("react-admin-title")).toBeTruthy();
+  // 제목 자리(TitlePortal)는 AppBar가 아니라 Layout 본문 머리에 있다.
+  expect(screen.getByRole("button", { name: /메뉴/ })).toBeTruthy();
+  expect(document.getElementById("react-admin-title")).toBeNull();
 });
 
 it("Confirm 문서 예제: 확인하면 useDelete로 레코드를 지운다", async () => {

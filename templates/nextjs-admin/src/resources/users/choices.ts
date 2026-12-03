@@ -1,8 +1,10 @@
+import type { StatusChoice } from "@/admin";
+
 export const statusChoices = [
-  { id: "active", name: "resources.users.status.active" },
-  { id: "deactivated", name: "resources.users.status.deactivated" },
-  { id: "deleted", name: "resources.users.status.deleted" },
-];
+  { id: "active", name: "resources.users.status.active", color: "green" },
+  { id: "deactivated", name: "resources.users.status.deactivated", color: "yellow" },
+  { id: "deleted", name: "resources.users.status.deleted", color: "red" },
+] satisfies StatusChoice[];
 
 /**
  * 관리자는 활성·비활성만 바꾼다. 탈퇴는 삭제 버튼(DELETE)이 한다.

@@ -135,4 +135,25 @@ describe("계약 기반 리소스 생성", () => {
       expect(step.status, `${command}:\n${step.stdout}\n${step.stderr}`).toBe(0);
     }
   }, 300000);
+
+  // 아래 둘은 위에서 만든 sessions를 읽는다.
+  it("generated resource has an icon, options.group and a description message", () => {
+    const resource = file("src/resources/sessions/index.tsx");
+    expect(resource).toMatch(/^import \{ resourceIcons, type ResourceProps \} from "@\/admin";$/m);
+    expect(resource).toMatch(/^ {2}icon: resourceIcons\.\w+,$/m);
+    const group = /^ {2}options: \{ group: "([\w-]+)" \},$/m.exec(resource)?.[1];
+    expect(group).toBeDefined();
+    for (const locale of ["ko", "en"]) {
+      const catalog = JSON.parse(file(`messages/${locale}.json`));
+      expect(catalog.menu.groups[group!]).toEqual(expect.stringMatching(/\S/));
+      expect(catalog.resources.sessions.description).toEqual(expect.stringMatching(/\S/));
+      expect(catalog.resources.sessions.description).not.toMatch(/\bposts?\b/);
+    }
+  });
+
+  it("generated list includes a RowActions column", () => {
+    const list = file("src/resources/sessions/SessionList.tsx");
+    expect(list).toMatch(/^ {2}RowActions,$/m);
+    expect(list).toMatch(/<DataTable\.Col>\s*<RowActions \/>\s*<\/DataTable\.Col>/);
+  });
 });

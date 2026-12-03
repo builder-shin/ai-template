@@ -315,7 +315,7 @@ it("ListBase 문서 예제: 제목·툴바·표·쪽 나누기를 직접 조합�
   expect(await screen.findByText("Alice")).toBeTruthy();
   expect(screen.getByText("Bob")).toBeTruthy();
   expect(screen.getByRole("searchbox")).toBeTruthy();
-  expect(screen.getByText("1-2 / 2")).toBeTruthy();
+  expect(screen.getByText("1 / 1 페이지")).toBeTruthy();
   await waitFor(() =>
     expect(document.getElementById("react-admin-title")?.textContent).toBe("Post List"),
   );

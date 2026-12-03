@@ -17,8 +17,9 @@ try {
   console.log(`
 다음을 새 리소스에 맞게 고친다.
 - resource.ts: 계약에서 만든 정렬·필터·관계·쓰기 필드·권한을 검토한다. 빠진 권한 키는 canAccess가 거부한다.
-- 화면: 골든 posts의 필드·입력·선택지를 계약 속성으로 바꾸고 계약에 없는 화면은 index.tsx와 함께 지운다.
-- messages/ko.json·en.json: resources.${name}의 이름·필드 문구를 고친다.
+- 화면: 골든 posts의 필드·입력·선택지(상태 color 포함)를 계약 속성으로 바꾸고 계약에 없는 화면은 index.tsx와 함께 지운다.
+- index.tsx: 메뉴 아이콘(resourceIcons)과 그룹(options.group, 제목 menu.groups.<그룹>)을 고른다.
+- messages/ko.json·en.json: resources.${name}의 이름·설명(description)·필드 문구를 고친다.
 - 테스트: 새 화면의 렌더·권한·저장 테스트와 E2E를 더한다.
 - 끝나면 pnpm check, pnpm build, pnpm test:e2e로 확인한다.`);
 } catch (error) {

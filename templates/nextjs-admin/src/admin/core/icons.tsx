@@ -1,3 +1,4 @@
+import { Icon } from "@astryxdesign/core/Icon";
 import type { DefinedTheme } from "@astryxdesign/core/theme";
 import {
   AlignCenter,
@@ -24,14 +25,18 @@ import {
   Columns3,
   Copy,
   Download,
+  Ellipsis,
   Eye,
   EyeOff,
   File,
+  FolderOpen,
   Filter,
   Highlighter,
+  History,
   Image,
   Inbox,
   Italic,
+  KeyRound,
   Languages,
   LayoutDashboard,
   Link,
@@ -41,18 +46,23 @@ import {
   LogOut,
   Menu,
   Moon,
+  Newspaper,
   Pencil,
   Plus,
   Quote,
   RefreshCw,
   RemoveFormatting,
   Save,
+  Search,
   Settings,
+  ShieldCheck,
   Strikethrough,
   Sun,
   Trash2,
   Underline,
+  Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { createElement, type ComponentType } from "react";
 
@@ -63,6 +73,7 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   show: Eye,
   delete: Trash2,
   save: Save,
+  search: Search,
   list: List,
   export: Download,
   refresh: RefreshCw,
@@ -81,6 +92,7 @@ export const raIcons: Record<string, ComponentType<{ size?: string; "aria-hidden
   logout: LogOut,
   dashboard: LayoutDashboard,
   menu: Menu,
+  more: Ellipsis,
   lock: Lock,
   expand: ChevronRight,
   collapse: ChevronDown,
@@ -140,3 +152,21 @@ export function withRaIcons(theme: DefinedTheme): DefinedTheme {
     ...(theme.__icons ? { __icons: { ...raIconNodes, ...theme.__icons } } : {}),
   };
 }
+
+const resourceIcon = (svg: LucideIcon) =>
+  function ResourceIcon() {
+    return <Icon icon={svg} />;
+  };
+
+/**
+ * react-admin에 없는 이름이다. 리소스 선언의 `icon`(사이드바 메뉴 아이콘)으로 넘긴다.
+ * 화면은 Astryx·lucide를 직접 가져오지 않으므로 그림 이름으로 골라 쓴다. 새 그림은 여기에 더한다.
+ */
+export const resourceIcons = {
+  newspaper: resourceIcon(Newspaper),
+  folder: resourceIcon(FolderOpen),
+  users: resourceIcon(Users),
+  shield: resourceIcon(ShieldCheck),
+  key: resourceIcon(KeyRound),
+  history: resourceIcon(History),
+};

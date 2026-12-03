@@ -12,3 +12,7 @@ next-env.d.ts
 .env.*
 !.env.example
 .DS_Store
+# Astryx 테마 편집기의 미리보기 그림·페이지
+themes/*/*.html
+themes/*/*.png
+themes/*/*.pictures.json

@@ -12,7 +12,7 @@ export interface BulkActionsToolbarProps {
 
 const defaultSelectAllButton = <SelectAllButton />;
 
-/** 행을 고르면 선택 수·선택 해제·모두 선택과 일괄 동작 버튼을 보인다. */
+/** 행을 고르면 선택 수·선택 해제·모두 선택과 일괄 동작 버튼을 알약 모양으로 표 아래에 띄운다(admin.css). */
 export function BulkActionsToolbar({
   children,
   className,
@@ -25,7 +25,7 @@ export function BulkActionsToolbar({
   const countLabel = (count: number) => translate(label, { _: label, smart_count: count });
   return (
     <TableSelectionToolbar
-      {...(className ? { className } : {})}
+      className={className ? `RaBulkActionsToolbar ${className}` : "RaBulkActionsToolbar"}
       selection={{
         selectedKeys: new Set(selectedIds.map(String)),
         selectedCount: selectedIds.length,

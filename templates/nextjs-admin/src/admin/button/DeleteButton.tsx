@@ -40,22 +40,19 @@ export interface DeleteButtonProps<
 }
 
 /**
- * react-admin DeleteWithUndoButton·DeleteWithConfirmButton을 합쳤다.
- * mutationMode는 prop → SaveContext → "undoable" 순이다. undoable이면 바로 지우고, 아니면 Confirm으로 묻는다.
+ * 삭제 실행·확인 대화상자 로직. DeleteButton과 RowActions 메뉴가 함께 쓴다.
+ * 권한이 없거나 레코드가 없으면 null이다. `confirm`은 메뉴 밖에 그려야 닫혀도 남는다.
  */
-export function DeleteButton<RecordType extends RaRecord = RaRecord>(
+export function useDeleteAction<RecordType extends RaRecord = RaRecord>(
   props: DeleteButtonProps<RecordType>,
 ) {
   const {
-    className,
     confirmContent,
     confirmTitle,
     confirmColor = "primary",
-    icon = <Icon icon="ra:delete" />,
     label: labelProp,
     mutationMode: mutationModeProp,
     mutationOptions,
-    onClick,
     redirect = "list",
     successMessage,
     translateOptions = {},
@@ -165,38 +162,54 @@ export function DeleteButton<RecordType extends RaRecord = RaRecord>(
   if (!record || record.id == null || !canAccess || isAccessPending) return null;
   const undoable = mutationMode === "undoable";
 
+  return {
+    label: String(label),
+    undoable,
+    isDisabled: undoable && isPending,
+    /** undoable이면 바로 지우고, 아니면 확인 대화상자를 연다. */
+    start: () => (undoable ? handleDelete() : setOpen(true)),
+    confirm: undoable ? null : (
+      <Confirm
+        isOpen={isOpen}
+        loading={isPending}
+        title={title.text}
+        content={content.text}
+        titleTranslateOptions={title.options}
+        contentTranslateOptions={content.options}
+        confirmColor={confirmColor}
+        onConfirm={handleDelete}
+        onClose={() => setOpen(false)}
+      />
+    ),
+  };
+}
+
+/**
+ * react-admin DeleteWithUndoButton·DeleteWithConfirmButton을 합쳤다.
+ * mutationMode는 prop → SaveContext → "undoable" 순이다. undoable이면 바로 지우고, 아니면 Confirm으로 묻는다.
+ */
+export function DeleteButton<RecordType extends RaRecord = RaRecord>(
+  props: DeleteButtonProps<RecordType>,
+) {
+  const { className, icon = <Icon icon="ra:delete" />, onClick } = props;
+  const action = useDeleteAction<RecordType>(props);
+  if (!action) return null;
   return (
     <>
       <Button
         className={["ra-delete-button", className].filter(Boolean).join(" ")}
         icon={icon}
-        isDisabled={undoable && isPending}
-        label={String(label)}
+        isDisabled={action.isDisabled}
+        label={action.label}
         onClick={(event) => {
           event.stopPropagation();
-          if (undoable) {
-            handleDelete();
-            onClick?.(event);
-          } else {
-            event.preventDefault();
-            setOpen(true);
-          }
+          if (!action.undoable) event.preventDefault();
+          action.start();
+          if (action.undoable) onClick?.(event);
         }}
         variant="destructive"
       />
-      {!undoable && (
-        <Confirm
-          isOpen={isOpen}
-          loading={isPending}
-          title={title.text}
-          content={content.text}
-          titleTranslateOptions={title.options}
-          contentTranslateOptions={content.options}
-          confirmColor={confirmColor}
-          onConfirm={handleDelete}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {action.confirm}
     </>
   );
 }

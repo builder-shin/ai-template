@@ -36,11 +36,12 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await login(page, account);
   await expect(page).toHaveURL("/posts");
 
-  const firstPage = page.getByText(
-    t("ra.navigation.page_range_info", { offsetBegin: 1, offsetEnd: 10, total: 11 }),
-    { exact: true },
-  );
+  const firstPage = page.getByText(t("app.navigation.page_of", { page: 1, pages: 2 }), {
+    exact: true,
+  });
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
+  // 필터 없는 첫 쪽에도 방금 만든 글 10개가 보이므로, 늦게 적용된 검색이 뒤의 쪽 이동·정렬을 1쪽으로 되돌리지 않게 반영을 기다린다.
+  await expect(page).toHaveURL(/filter=/);
   await expect(rows(page, prefix)).toHaveCount(10);
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);
   await page.getByRole("button", { name: await astryxKo("@astryx.pagination.next") }).click();
@@ -66,10 +67,8 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-10`);
   await expect(rows(page, prefix).last()).toContainText(`${prefix}-01`);
 
-  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
-  await page
-    .getByRole("menuitemcheckbox", { name: t("resources.posts.fields.status"), exact: true })
-    .click();
+  // 상태 필터는 도구 줄의 칩이다. 누르면 팝오버에 상태 선택 입력이 열린다.
+  await page.getByRole("button", { name: t("resources.posts.fields.status"), exact: true }).click();
   await page.getByRole("combobox", { name: t("resources.posts.fields.status") }).click();
   await page
     .getByRole("option", { name: t("resources.posts.status.published"), exact: true })
@@ -78,14 +77,18 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
   await expect(rows(page, prefix)).toContainText(`${prefix}-05`);
 });
 
-test("필터 메뉴의 쿼리 저장은 저장 대화상자의 이름 칸에 초점을 준다", async ({ request, page }) => {
+test("저장한 검색 메뉴의 쿼리 저장은 저장 대화상자의 이름 칸에 초점을 준다", async ({
+  request,
+  page,
+}) => {
   const t = await translator();
   const { account } = await admin(request);
   await login(page, account);
   await expect(page).toHaveURL("/posts");
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(`저장-${randomUUID()}`);
   await expect(page).toHaveURL(/filter=/);
-  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  // 저장한 검색 메뉴는 필터 칩 줄의 끝에 있다.
+  await page.getByRole("button", { name: t("ra.saved_queries.label"), exact: true }).click();
   await page.getByRole("menuitem", { name: t("ra.saved_queries.new_label"), exact: true }).click();
   const dialog = page.getByRole("dialog", { name: t("ra.saved_queries.new_dialog_title") });
   await expect(

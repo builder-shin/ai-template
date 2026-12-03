@@ -23,7 +23,6 @@ import {
   SimpleListConfigurable,
   TextInput,
   Title,
-  TitlePortal,
   usePreference,
   type LayoutProps,
 } from "..";
@@ -190,7 +189,6 @@ it("SimpleListConfigurable의 편집기로 바꾼 primaryText가 목록에 보�
 
 const MyAppBar = () => (
   <AppBar>
-    <TitlePortal />
     <InspectorButton />
   </AppBar>
 );

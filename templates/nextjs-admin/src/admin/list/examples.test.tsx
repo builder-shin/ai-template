@@ -69,6 +69,12 @@ function renderPosts(list: () => ReactNode, data: Record<string, RaRecord[]> = d
   );
 }
 
+/** 필터 칩. 표 머리 정렬 버튼과 이름이 같을 수 있어 칩만 고른다. */
+const filterChip = async (name: string) =>
+  (await screen.findAllByRole("button", { name })).find((b) =>
+    b.classList.contains("RaFilterChip"),
+  )!;
+
 it("DataTable 문서 예제: 글마다 작성자 참조와 수정 버튼을 보인다", async () => {
   const PostList = () => (
     <List>
@@ -182,10 +188,8 @@ it("FilterButton 문서 예제: 숨은 제목 필터를 기본값과 함께 더�
   renderPosts(PostList);
   const user = userEvent.setup();
 
-  await user.click(await screen.findByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  await user.click(item);
+  // 숨은 필터는 칩이다. 열면 react-admin FilterButton이 보일 때처럼 기본값이 들어간다.
+  await user.click(await filterChip("Title"));
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });
@@ -258,12 +262,12 @@ it("Pagination 문서 예제: rowsPerPageOptions로 준 쪽 크기를 고를 수
   );
   renderPosts(PostList, db(30));
 
-  expect(await screen.findByText("1-10 / 30")).toBeTruthy();
+  expect(await screen.findByText("1 / 3 페이지")).toBeTruthy();
   const user = userEvent.setup();
   await user.click(screen.getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: /25/, hidden: true }));
 
-  expect(await screen.findByText("1-25 / 30")).toBeTruthy();
+  expect(await screen.findByText("1 / 2 페이지")).toBeTruthy();
 });
 
 it("SimpleList 문서 예제: 세 줄 문구를 보이고 rowClick 함수로 편집·상세를 고른다", async () => {
@@ -583,10 +587,8 @@ it("Filter 문서 예제: Filter 요소 하나가 폼과 버튼에 같은 입력
   const user = userEvent.setup();
   expect(await screen.findByRole("textbox", { name: "Search" })).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
-  const item = await screen.findByRole("menuitemcheckbox", { name: "Title", hidden: true });
-  expect(item.getAttribute("aria-checked")).toBe("false");
-  await user.click(item);
+  // 숨은 필터는 칩이다. 열면 기본값이 들어간다.
+  await user.click(await filterChip("Title"));
 
   expect(await screen.findByDisplayValue("Hello, World!")).toBeTruthy();
 });

@@ -11,12 +11,9 @@ test("감사 로그는 행위 필터와 행위자 이름을 보이고 상세로 
 
   // 다른 시나리오의 기록과 섞이지 않게 내 계정의 기록만 본다. 행위는 화면의 필터로 고른다.
   await page.goto(`/audit-logs?filter=${encodeURIComponent(JSON.stringify({ actorId: userId }))}`);
-  await page.getByRole("button", { name: t("ra.action.add_filter"), exact: true }).click();
+  // 행위 필터는 도구 줄의 칩이다. "행위자" 칩(URL의 actorId 값이 붙는다)과 겹치지 않게 이름을 정확히 맞춘다.
   await page
-    .getByRole("menuitemcheckbox", {
-      name: t("resources.audit-logs.fields.action"),
-      exact: true,
-    })
+    .getByRole("button", { name: t("resources.audit-logs.fields.action"), exact: true })
     .click();
   const filtered = page.waitForRequest((item) => {
     const url = new URL(item.url());
@@ -27,6 +24,8 @@ test("감사 로그는 행위 필터와 행위자 이름을 보이고 상세로 
     .getByRole("combobox", { name: t("resources.audit-logs.fields.action"), exact: true })
     .click();
   await page.getByRole("option", { name: succeeded, exact: true }).click();
+  // 열린 팝오버가 표 행을 가리지 않게 닫는다.
+  await page.keyboard.press("Escape");
   expect(new URL((await filtered).url()).searchParams.get("filter[actor]")).toBe(userId);
 
   const rows = page.getByRole("row").filter({ hasText: succeeded });

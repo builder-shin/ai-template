@@ -2,6 +2,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { HStack } from "@astryxdesign/core/Stack";
 import {
+  FilterContext,
   FilterLiveForm,
   useFilterContext,
   useListContext,
@@ -17,6 +18,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { FilterButton } from "./FilterButton";
+import { FilterChip } from "./FilterChip";
+
+export { FilterChip, type FilterChipProps } from "./FilterChip";
 
 export interface FilterFormProps {
   className?: string;
@@ -26,25 +31,20 @@ export interface FilterFormProps {
 
 type FilterElement = ReactElement<{ source: string; alwaysOn?: boolean; defaultValue?: unknown }>;
 
-const isEmptyValue = (value: unknown): boolean => {
-  if (value === "" || value == null) return true;
-  if (typeof value === "object") return Object.values(value).every(isEmptyValue);
-  return false;
-};
-
-const get = (values: Record<string, unknown>, path: string) =>
-  path
-    .split(".")
-    .reduce<unknown>((value, key) => (value as Record<string, unknown>)?.[key], values);
-
 const emptyRecord = {};
+const noFilters: ReactNode[] = [];
 
 /** 목록 위 필터 입력. FilterLiveForm 안에 FilterFormBase를 그린다. */
 export function FilterForm({ className, filters: filtersProp, resource }: FilterFormProps) {
   const filters = useFilterContext() || filtersProp;
   return (
     <FilterLiveForm>
-      <HStack className={className} gap={2} vAlign="end" wrap="wrap">
+      <HStack
+        className={["RaFilterForm", className].filter(Boolean).join(" ")}
+        gap={2}
+        vAlign="end"
+        wrap="wrap"
+      >
         <FilterFormBase {...(filters ? { filters } : {})} {...(resource ? { resource } : {})} />
       </HStack>
     </FilterLiveForm>
@@ -53,11 +53,14 @@ export function FilterForm({ className, filters: filtersProp, resource }: Filter
 
 export type FilterFormBaseProps = FilterFormProps;
 
-/** alwaysOn, 보이게 한 필터, 값이 있는 필터만 FilterFormInput으로 그린다. 폼은 부모가 준다. */
+/**
+ * 도구 줄의 필터. alwaysOn은 입력을 바로, 나머지는 하나에 칩 하나(FilterChip)로 그리고
+ * 끝에 저장한 검색 메뉴를 둔다. 폼은 부모가 준다.
+ */
 export function FilterFormBase(props: FilterFormBaseProps) {
   const { filters } = props;
   const resource = useResourceContext(props);
-  const { displayedFilters = {}, filterValues, hideFilter } = useListContext();
+  const { hideFilter } = useListContext();
 
   useEffect(() => {
     filters?.forEach((filter) => {
@@ -78,29 +81,36 @@ export function FilterFormBase(props: FilterFormBaseProps) {
     [hideFilter],
   );
 
-  const displayedOrder = Object.keys(displayedFilters).filter((source) => displayedFilters[source]);
-  const rank = (filter: FilterElement) =>
-    filter.props.alwaysOn ? -1 : displayedOrder.indexOf(filter.props.source);
-  const shown = (filters ?? [])
-    .filter(
-      (filter): filter is FilterElement =>
-        isValidElement<FilterElement["props"]>(filter) &&
-        (!!filter.props.alwaysOn ||
-          !!displayedFilters[filter.props.source] ||
-          !isEmptyValue(get(filterValues, filter.props.source))),
-    )
-    .sort((a, b) => rank(a) - rank(b));
+  const elements = (filters ?? []).filter((filter): filter is FilterElement =>
+    isValidElement<FilterElement["props"]>(filter),
+  );
+  const key = (filter: FilterElement) => filter.key ?? filter.props.source;
 
   return (
     <>
-      {shown.map((filter) => (
-        <FilterFormInput
-          key={filter.key ?? filter.props.source}
-          filterElement={filter}
-          handleHide={handleHide}
+      {elements
+        .filter((filter) => filter.props.alwaysOn)
+        .map((filter) => (
+          <FilterFormInput
+            key={key(filter)}
+            filterElement={filter}
+            handleHide={handleHide}
+            {...(resource ? { resource } : {})}
+          />
+        ))}
+      {elements
+        .filter((filter) => !filter.props.alwaysOn)
+        .map((filter) => (
+          <FilterChip key={key(filter)} input={filter} />
+        ))}
+      {/* 칩이 필터를 맡으므로 FilterButton 메뉴에는 저장한 검색과 모두 지우기만 남긴다. */}
+      <FilterContext.Provider value={noFilters}>
+        <FilterButton
+          label="ra.saved_queries.label"
+          disableSaveQuery={!resource}
           {...(resource ? { resource } : {})}
         />
-      ))}
+      </FilterContext.Provider>
     </>
   );
 }

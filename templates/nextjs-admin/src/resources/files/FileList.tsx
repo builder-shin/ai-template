@@ -6,9 +6,10 @@ import {
   NumberField,
   ReferenceField,
   ReferenceInput,
+  RowActions,
   SearchInput,
-  SelectField,
   SelectInput,
+  StatusField,
   type Exporter,
 } from "@/admin";
 import { statusChoices } from "./resource";
@@ -43,12 +44,15 @@ export function FileList() {
           <NumberField source="size" options={sizeOptions} />
         </DataTable.Col>
         <DataTable.Col source="status" disableSort>
-          <SelectField source="status" choices={statusChoices} />
+          <StatusField source="status" choices={statusChoices} />
         </DataTable.Col>
         <DataTable.Col source="ownerId" disableSort>
           <ReferenceField source="ownerId" reference="users" />
         </DataTable.Col>
         <DataTable.Col source="createdAt" field={DateField} />
+        <DataTable.Col>
+          <RowActions />
+        </DataTable.Col>
       </DataTable>
     </List>
   );

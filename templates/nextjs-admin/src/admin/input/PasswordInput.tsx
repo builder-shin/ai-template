@@ -17,7 +17,11 @@ export function PasswordInput({
   const [visible, setVisible] = useState(initiallyVisible);
   const translate = useTranslate();
   return (
-    <HStack gap={1} vAlign="end" className={className ?? ""}>
+    <HStack
+      gap={1}
+      vAlign="end"
+      className={["RaPasswordInput", className].filter(Boolean).join(" ")}
+    >
       <TextInput type={visible ? "text" : "password"} {...rest} />
       <IconButton
         label={translate(

@@ -1,4 +1,4 @@
-import type { ResourceProps } from "@/admin";
+import { resourceIcons, type ResourceProps } from "@/admin";
 import { RoleCreate } from "./RoleCreate";
 import { RoleEdit } from "./RoleEdit";
 import { RoleList } from "./RoleList";
@@ -13,4 +13,6 @@ export const roles: ResourceProps = {
   edit: RoleEdit,
   create: RoleCreate,
   recordRepresentation: "name",
+  icon: resourceIcons.shield,
+  options: { group: "users" },
 };

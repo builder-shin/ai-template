@@ -25,7 +25,6 @@ import {
   SimpleFormConfigurable,
   TextInput,
   Title,
-  TitlePortal,
   type LayoutProps,
 } from "..";
 
@@ -122,7 +121,6 @@ it("편집기가 열린 Configurable이 사라지면 검사기는 기본 내용�
 
 const MyAppBar = () => (
   <AppBar>
-    <TitlePortal />
     <InspectorButton />
   </AppBar>
 );
@@ -173,7 +171,7 @@ it("편집 화면에서 바꾼 제목은 posts.edit.title에 남아 다른 레�
   await waitFor(() => expect(title()).toBe("글 고치기"));
 });
 
-it("편집 모드 밖의 제목은 앱 바 h6의 인라인 내용이라 말줄임과 잘림 툴팁이 그대로다", async () => {
+it("편집 모드 밖의 제목은 페이지 머리 h1의 인라인 내용이라 말줄임과 잘림 툴팁이 그대로다", async () => {
   // jsdom에는 배치가 없어 h6가 넘친 것처럼 잰다(Astryx useTruncation은 scrollWidth > offsetWidth를 본다).
   vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(200);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
@@ -184,8 +182,8 @@ it("편집 모드 밖의 제목은 앱 바 h6의 인라인 내용이라 말줄�
   const user = userEvent.setup();
   await waitFor(() => expect(title()).toBe("아주 긴 글 목록 제목"));
   const heading = document.getElementById("react-admin-title")!;
-  expect(heading.tagName).toBe("H6");
-  // 감싸는 블록이 없어 h6의 한 줄 말줄임이 제목 글자에 걸린다.
+  expect(heading.tagName).toBe("H1");
+  // 감싸는 블록이 없어 h1의 한 줄 말줄임이 제목 글자에 걸린다.
   expect(heading.querySelector("div")).toBeNull();
   expect(heading.children).toHaveLength(1);
   expect(heading.firstElementChild?.tagName).toBe("SPAN");

@@ -151,6 +151,10 @@ export function checkHarness(
       }
       continue;
     }
+    // Astryx 테마 편집기·theme add가 만드는 생성물은 크기와 억제를 검사하지 않는다.
+    // 편집기가 한 번만 쓰고 사람이 고치는 themes/<이름>/<이름>.theme.ts는 검사한다.
+    if (/^(?:src\/)?themes\//.test(path) && !/^themes\/[^/]+\/[^/]+\.theme\.ts$/.test(path))
+      continue;
     if (!/\.(?:[cm]?[jt]sx?)$/.test(path) || path === "next-env.d.ts") continue;
     const limit = /(?:\.test\.[^/]+$|^e2e\/|\/fixtures\/)/.test(path) ? 600 : 400;
     if (lineCount(content) > limit)

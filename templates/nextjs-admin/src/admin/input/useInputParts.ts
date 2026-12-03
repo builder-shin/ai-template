@@ -24,7 +24,10 @@ export function inputClassName(source: string, className?: string) {
 export function useInputParts(props: PartsProps, input: ReturnType<typeof useInput>) {
   const { className, helperText, label, placeholder, resource, source } = props;
   const translateLabel = useTranslateLabel();
-  const status = useInputStatus({ ...input.fieldState, isSubmitted: input.formState.isSubmitted });
+  // fieldState를 펼치면 isValidating 게터까지 읽어 폼이 검증 중 상태를 구독한다. 그러면 나중에 붙은 입력(필터 칩)의
+  // 등록이 렌더 중에 이 입력을 다시 그리게 해 "Cannot update a component while rendering" 경고가 난다.
+  const { error, isTouched } = input.fieldState;
+  const status = useInputStatus({ error, isTouched, isSubmitted: input.formState.isSubmitted });
   const description = useHelperText(helperText);
   const res = resource ? { resource } : {};
   const text = translateLabel({ label, source, ...res });

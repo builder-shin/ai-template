@@ -1,4 +1,4 @@
-import type { ResourceProps } from "@/admin";
+import { resourceIcons, type ResourceProps } from "@/admin";
 import { FileList } from "./FileList";
 import { FileShow } from "./FileShow";
 
@@ -9,4 +9,6 @@ export const files: ResourceProps = {
   list: FileList,
   show: FileShow,
   recordRepresentation: "filename",
+  icon: resourceIcons.folder,
+  options: { group: "content" },
 };

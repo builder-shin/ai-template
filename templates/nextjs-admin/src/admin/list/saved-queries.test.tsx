@@ -121,15 +121,15 @@ it("현재 필터를 이름으로 저장하면 SavedQueriesList에 항목이 생
 it("저장한 쿼리를 고르면 filter·sort·perPage로 getList를 부른다", async () => {
   const popular = saved("인기", 11, { sort: { field: "views", order: "DESC" }, perPage: 5 });
   const { getList, user } = setup(
-    <List filters={filters} actions={<FilterButton />} aside={<Aside />}>
+    <List filters={filters} aside={<Aside />}>
       <SimpleList primaryText={(record) => record.title} />
     </List>,
     [popular, saved("넷", 3)],
   );
   await screen.findByText("글 2");
 
-  // FilterButton 메뉴의 저장 쿼리는 filter·sort·perPage를 모두 적용한다.
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  // 칩 줄 끝 저장한 검색 메뉴(FilterButton)의 저장 쿼리는 filter·sort·perPage를 모두 적용한다.
+  await user.click(screen.getByRole("button", { name: "저장한 검색" }));
   await user.click(await screen.findByRole("menuitem", { name: "인기", hidden: true }));
   await waitFor(() =>
     expect(getList).toHaveBeenLastCalledWith(
@@ -206,9 +206,9 @@ it("저장한 쿼리를 지우면 확인 뒤 목록에서 사라진다", async (
   expect(store.getItem("posts.savedQueries")).toEqual([saved("다섯", 4)]);
 });
 
-it("FilterButton 메뉴는 현재 쿼리를 저장하거나 저장한 현재 쿼리를 지운다", async () => {
+it("칩 줄의 저장한 검색 메뉴(FilterButton)는 현재 쿼리를 저장하거나 저장한 현재 쿼리를 지운다", async () => {
   const { store, user } = setup(
-    <List filters={filters} actions={<FilterButton />} aside={<Aside />}>
+    <List filters={filters} aside={<Aside />}>
       <SimpleList primaryText={(record) => record.title} />
     </List>,
   );
@@ -216,7 +216,7 @@ it("FilterButton 메뉴는 현재 쿼리를 저장하거나 저장한 현재 쿼
   await user.click(screen.getByRole("button", { name: "Three" }));
   await waitFor(() => expect(screen.queryByText("글 2")).toBeNull());
 
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  await user.click(screen.getByRole("button", { name: "저장한 검색" }));
   await user.click(
     await screen.findByRole("menuitem", { name: "현재 검색 저장...", hidden: true }),
   );
@@ -231,7 +231,7 @@ it("FilterButton 메뉴는 현재 쿼리를 저장하거나 저장한 현재 쿼
   );
   await waitFor(() => expect(store.getItem("posts.savedQueries")).toHaveLength(1));
 
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  await user.click(screen.getByRole("button", { name: "저장한 검색" }));
   expect(screen.queryByRole("menuitem", { name: "현재 검색 저장...", hidden: true })).toBeNull();
   await user.click(await screen.findByRole("menuitem", { name: '검색 "셋" 제거', hidden: true }));
   await user.click(
@@ -247,7 +247,7 @@ it("FilterButton 메뉴는 현재 쿼리를 저장하거나 저장한 현재 쿼
 
 it("disableSaveQuery면 FilterButton에 저장 항목이 없다", async () => {
   const { user } = setup(
-    <List filters={filters} actions={<FilterButton disableSaveQuery />} aside={<Aside />}>
+    <List actions={<FilterButton filters={filters} disableSaveQuery />} aside={<Aside />}>
       <SimpleList primaryText={(record) => record.title} />
     </List>,
   );
@@ -284,7 +284,7 @@ const lucide = (element: Element) => element.querySelector("svg")?.getAttribute(
 
 it("FilterButton 저장·지우기 항목과 머리 버튼은 react-admin과 같은 뜻의 아이콘이다", async () => {
   const { user } = setup(
-    <List filters={filters} actions={<FilterButton />} aside={<Aside />}>
+    <List filters={filters} aside={<Aside />}>
       <SimpleList primaryText={(record) => record.title} />
     </List>,
     [saved("넷", 4)],
@@ -296,7 +296,7 @@ it("FilterButton 저장·지우기 항목과 머리 버튼은 react-admin과 같
   expect(lucide(screen.getByRole("button", { name: "현재 검색 저장..." }))).toContain(
     "lucide-circle-plus",
   );
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  await user.click(screen.getByRole("button", { name: "저장한 검색" }));
   // ra BookmarkAdd
   expect(
     lucide(await screen.findByRole("menuitem", { name: "현재 검색 저장...", hidden: true })),
@@ -307,7 +307,7 @@ it("FilterButton 저장·지우기 항목과 머리 버튼은 react-admin과 같
   expect(lucide(await screen.findByRole("button", { name: "저장한 검색 제거" }))).toContain(
     "lucide-circle-minus",
   );
-  await user.click(screen.getByRole("button", { name: "필터 추가" }));
+  await user.click(screen.getByRole("button", { name: "저장한 검색" }));
   // ra BookmarkRemove
   expect(
     lucide(await screen.findByRole("menuitem", { name: '검색 "넷" 제거', hidden: true })),

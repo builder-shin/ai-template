@@ -16,6 +16,8 @@ export default defineConfig(
     "**/generated/**",
     "src/lib/api/schema.d.ts",
     "src/astryx-themes.ts",
+    "themes/**",
+    "src/themes/**",
   ]),
   ...fixupConfigRules([...nextVitals, ...tseslint.configs.recommended]),
   {

@@ -10,6 +10,8 @@ import {
   ResourceContextProvider,
   ResourceDefinitionContextProvider,
   SelectField,
+  StatusField,
+  type StatusChoice,
   testDataProvider,
   TextField,
   type I18nProvider,
@@ -78,6 +80,27 @@ it("SelectField는 선택지 이름을 번역해 보인다", () => {
     { i18nProvider: i18n() },
   );
   expect(screen.getByText("초안")).toBeTruthy();
+});
+
+it("StatusField는 선택지 이름을 번역해 선택지 color의 Token으로 보이고, color가 없으면 기본색이다", () => {
+  const choices: StatusChoice[] = [
+    { id: "draft", name: "resources.posts.status.draft", color: "green" },
+    { id: "other", name: "기타" },
+  ];
+  for (const [status, text, color] of [
+    ["draft", "초안", "green"],
+    ["other", "기타", "default"],
+  ] as const) {
+    renderAdmin(
+      <RecordContextProvider value={{ id: 1, status }}>
+        <StatusField source="status" choices={choices} />
+      </RecordContextProvider>,
+      { i18nProvider: i18n() },
+    );
+    const token = screen.getByText(text).closest(".astryx-token");
+    expect(token?.getAttribute("data-color")).toBe(color);
+    cleanup();
+  }
 });
 
 it("ReferenceField는 참조 레코드를 getMany로 읽어 recordRepresentation으로 보이고 link={false}면 링크가 없다", async () => {
