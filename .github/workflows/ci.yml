@@ -217,7 +217,7 @@ jobs:
       - run: pnpm test:e2e
         env:
           E2E_TARGET: mock
-      # 실패한 테스트의 trace·화면 맥락을 남겨 CI에서만 나는 실패를 진단한다.
+      # 실패한 테스트의 화면 맥락(error-context.md)을 남겨 CI에서만 나는 실패를 진단한다.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ failure() }}
         with:
@@ -468,7 +468,7 @@ jobs:
           AI_AGENT: "1"
       - run: pnpm test:e2e
         working-directory: ${{ runner.temp }}/aitpl-combo
-      # 실패한 admin 테스트의 trace·화면 맥락을 남겨 CI에서만 나는 실패를 진단한다.
+      # 실패한 admin 테스트의 화면 맥락(error-context.md)을 남겨 CI에서만 나는 실패를 진단한다.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ failure() }}
         with:

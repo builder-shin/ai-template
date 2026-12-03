@@ -20,8 +20,7 @@ export default defineConfig({
     baseURL: applicationOrigin,
     locale: "ko-KR",
     headless: true,
-    // CI에서만 실패한 테스트의 trace를 남긴다(산출물로 올려 진단한다).
-    trace: process.env.CI ? "retain-on-failure" : "off",
+    trace: "off",
     screenshot: "off",
     video: "off",
   },

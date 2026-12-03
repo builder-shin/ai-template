@@ -40,6 +40,8 @@ test("목록은 검색·상태 필터·제목 정렬·페이지 이동을 한다
     exact: true,
   });
   await page.getByRole("searchbox", { name: t("ra.action.search") }).fill(prefix);
+  // 필터 없는 첫 쪽에도 방금 만든 글 10개가 보이므로, 늦게 적용된 검색이 뒤의 쪽 이동·정렬을 1쪽으로 되돌리지 않게 반영을 기다린다.
+  await expect(page).toHaveURL(/filter=/);
   await expect(rows(page, prefix)).toHaveCount(10);
   await expect(rows(page, prefix).first()).toContainText(`${prefix}-04`);
   await page.getByRole("button", { name: await astryxKo("@astryx.pagination.next") }).click();
