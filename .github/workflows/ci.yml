@@ -277,6 +277,13 @@ jobs:
       - name: Run the admin E2E against FastAPI
         timeout-minutes: 45
         run: pnpm admin-e2e fastapi --run-id "$ADMIN_E2E_RUN_ID"
+      # 실패한 테스트의 화면 맥락(error-context.md)을 남겨 CI에서만 나는 실패를 진단한다.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}
+        with:
+          name: admin-e2e-fastapi-${{ github.run_id }}-${{ github.run_attempt }}
+          path: templates/nextjs-admin/test-results/
+          if-no-files-found: warn
       - name: Clean up the dedicated FastAPI stack
         if: ${{ always() && steps.install-root.outcome == 'success' }}
         timeout-minutes: 5
@@ -343,6 +350,13 @@ jobs:
       - name: NestJS 대상 admin E2E 실행
         timeout-minutes: 45
         run: pnpm admin-e2e nestjs --run-id "$ADMIN_E2E_RUN_ID"
+      # 실패한 테스트의 화면 맥락(error-context.md)을 남겨 CI에서만 나는 실패를 진단한다.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}
+        with:
+          name: admin-e2e-nestjs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: templates/nextjs-admin/test-results/
+          if-no-files-found: warn
       - name: NestJS 전용 스택 정리
         if: ${{ always() && steps.install-root.outcome == 'success' }}
         timeout-minutes: 5
