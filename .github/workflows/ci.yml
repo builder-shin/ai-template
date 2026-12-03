@@ -468,6 +468,13 @@ jobs:
           AI_AGENT: "1"
       - run: pnpm test:e2e
         working-directory: ${{ runner.temp }}/aitpl-combo
+      # 실패한 admin 테스트의 trace·화면 맥락을 남겨 CI에서만 나는 실패를 진단한다.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}
+        with:
+          name: combo-admin-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aitpl-combo/apps/admin/test-results/
+          if-no-files-found: warn
       - name: 생성 프로젝트의 작업 트리 확인
         working-directory: ${{ runner.temp }}/aitpl-combo
         run: |
